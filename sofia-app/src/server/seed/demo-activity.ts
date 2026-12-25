@@ -823,7 +823,23 @@ function recentDaysAgo(rng: Random, maxDays: number, minDays = 0) {
   return Math.round(minDays + Math.pow(rng.next(), 1.15) * (maxDays - minDays));
 }
 
-function runInboundLead(builder: DemoBuilder, status: LeadStatus, variant: { recovery?: "LEAD" | "NO_SHOW"; staffBooked?: boolean }) {
+/*
+ * Missed appointments are few: left to chance, they pile up in one month and
+ * the demo announces "+1 100 %" no-shows. Their dates are set by hand, a
+ * little fewer in the last 30 days than in the 30 before.
+ */
+const NO_SHOW_DAYS_AGO = [5, 14, 24, 37, 45, 54, 71];
+/** Visits honoured after a first missed one, itself 6 to 14 days earlier. */
+const REBOOKED_VISIT_DAYS_AGO = [7, 27, 33, 40, 58, 66];
+
+interface InboundVariant {
+  recovery?: "LEAD" | "NO_SHOW";
+  staffBooked?: boolean;
+  /** Fixed date of a past appointment, instead of a random one. */
+  visitDaysAgo?: number;
+}
+
+function runInboundLead(builder: DemoBuilder, status: LeadStatus, variant: InboundVariant) {
   const { rng, clock } = builder;
   const channel = rng.weighted(CHANNEL_WEIGHTS);
   const language: Language =
@@ -840,7 +856,7 @@ function runInboundLead(builder: DemoBuilder, status: LeadStatus, variant: { rec
           ? clock.slot(rng, -rng.int(1, 2), -1)
           : status === "CANCELLED" && rng.chance(0.5)
             ? clock.slot(rng, rng.int(2, 10), 1)
-            : clock.slot(rng, -recentDaysAgo(rng, 85, 2), -1);
+            : clock.slot(rng, -(variant.visitDaysAgo ?? recentDaysAgo(rng, 85, 2)), -1);
     // Days between the first message and the appointment; recoveries need room
     // for the silence and the follow-up (or the missed first appointment).
     const leadDays =
@@ -1330,7 +1346,9 @@ export async function seedDemoActivity(tx: Transaction, ctx: DemoSeedContext): P
       const recovery = index < plan.lead ? "LEAD" : index < plan.lead + plan.noShow ? "NO_SHOW" : undefined;
       // A few clients still book by phone with the team: not attributed to SOFIA.
       const staffBooked = status === "COMPLETED" && index >= count - 6;
-      runInboundLead(builder, status, { recovery, staffBooked });
+      const visitDaysAgo =
+        status === "NO_SHOW" ? NO_SHOW_DAYS_AGO[index] : status === "COMPLETED" && recovery === "NO_SHOW" ? REBOOKED_VISIT_DAYS_AGO[index - plan.lead] : undefined;
+      runInboundLead(builder, status, { recovery, staffBooked, visitDaysAgo });
     }
   }
   runHumanRequests(builder);

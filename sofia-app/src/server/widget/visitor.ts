@@ -1,15 +1,17 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { z } from "zod";
 
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { visitorContactSchema, visitorMessageSchema } from "@/lib/validation/widget";
 import { conversationReference, fillText, isOriginAllowed, pickWidgetLanguage, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
 import { getLlmProvider } from "@/server/ai/config";
+import { extractEmails, extractPhones } from "@/server/ai/guards";
 import { handleInboundMessage, type InboundOutcome } from "@/server/ai/orchestrator";
 import type { LlmProvider } from "@/server/ai/provider";
 import { withTenant, type Transaction } from "@/server/db/context";
-import { consentRecords, conversations, integrations, leads, messages } from "@/server/db/schema";
+import { businessProfiles, consentRecords, conversations, integrations, leads, messages } from "@/server/db/schema";
 import { recordAudit, recordEvent } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
 import { generateToken, sha256Hex } from "@/server/security/crypto";
@@ -119,6 +121,80 @@ function toVisitorMessage(row: { id: string; direction: "INBOUND" | "OUTBOUND"; 
     body: row.body ?? "",
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+// ─── Contact details written in the conversation ────────────────────────────
+
+/** The phone number and email a visitor wrote in a message, leaving out the establishment's own. */
+export function readContactDetails(body: string, country: string, own: { phones: Array<string | null | undefined>; email: string | null | undefined }) {
+  const ownPhones = own.phones.map((phone) => (phone ? normalizePhone(phone, country) : null));
+  const phone =
+    extractPhones(body)
+      .map((candidate) => normalizePhone(candidate.value, country))
+      .find((candidate) => candidate !== null && !ownPhones.includes(candidate)) ?? null;
+  const email = extractEmails(body).find((candidate) => candidate !== own.email?.toLowerCase() && z.email().safeParse(candidate).success) ?? null;
+  return { phone, email };
+}
+
+const ALREADY_ON_FILE = "Coordonnées écrites dans la conversation, déjà présentes sur une autre fiche";
+
+async function isPointedOut(tx: Transaction, conversationId: string) {
+  const [note] = await tx
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.conversationId, conversationId), eq(messages.authorType, "SYSTEM"), sql`starts_with(${messages.body}, ${ALREADY_ON_FILE})`))
+    .limit(1);
+  return Boolean(note);
+}
+
+/**
+ * "Je m'appelle Julie, 06 12 34 56 78": what she wrote fills the blanks of her
+ * file, so nobody asks again. A number that already belongs to another file is
+ * only pointed out to the team: writing it is no proof of being that client.
+ */
+async function keepWrittenContact(tx: Transaction, widget: PublicWidget, conversation: { id: string; leadId: string }, body: string, now: Date) {
+  const [profile] = await tx
+    .select({ phone: businessProfiles.phone, whatsappNumber: businessProfiles.whatsappNumber, email: businessProfiles.email })
+    .from(businessProfiles)
+    .where(eq(businessProfiles.organizationId, widget.organizationId))
+    .limit(1);
+  const written = readContactDetails(body, widget.country, { phones: [profile?.phone, profile?.whatsappNumber], email: profile?.email });
+  if (!written.phone && !written.email) return;
+
+  const [lead] = await tx.select({ phone: leads.phone, email: leads.email }).from(leads).where(eq(leads.id, conversation.leadId)).limit(1);
+  if (!lead) return;
+  const isTaken = async (condition: SQL) =>
+    (
+      await tx
+        .select({ id: leads.id })
+        .from(leads)
+        .where(and(eq(leads.organizationId, widget.organizationId), ne(leads.id, conversation.leadId), condition))
+        .limit(1)
+    ).length > 0;
+
+  const changes: Partial<typeof leads.$inferInsert> = {};
+  const known: string[] = [];
+  if (written.phone && !lead.phone) {
+    if (await isTaken(eq(leads.phone, written.phone))) known.push(formatPhone(written.phone));
+    else changes.phone = written.phone;
+  }
+  if (written.email && !lead.email) {
+    if (await isTaken(eq(leads.email, written.email))) known.push(written.email);
+    else changes.email = written.email;
+  }
+  if (Object.keys(changes).length > 0) await tx.update(leads).set(changes).where(eq(leads.id, conversation.leadId));
+  // Said once: the visitor's window relies on it to stop asking.
+  if (known.length > 0 && !(await isPointedOut(tx, conversation.id))) {
+    await tx.insert(messages).values({
+      organizationId: widget.organizationId,
+      conversationId: conversation.id,
+      direction: "INBOUND",
+      authorType: "SYSTEM",
+      body: `${ALREADY_ON_FILE} : ${known.join(" · ")}. Vérifiez qu'il s'agit de la même cliente.`,
+      status: "RECEIVED",
+      createdAt: now,
+    });
+  }
 }
 
 // ─── Writing ────────────────────────────────────────────────────────────────
@@ -254,6 +330,7 @@ export async function postVisitorMessage(
       })
       .where(eq(conversations.id, conversation!.id));
     await tx.update(leads).set({ lastInteractionAt: now, updatedAt: now }).where(eq(leads.id, conversation!.leadId));
+    await keepWrittenContact(tx, widget, conversation!, body, now);
     await recordEvent(tx, {
       organizationId: widget.organizationId,
       type: "MESSAGE_RECEIVED",
@@ -381,7 +458,7 @@ export async function listVisitorMessages(
 
     const sofiaActive = widget.sofiaStatus === "ACTIVE";
     const humanActive = conversation.handlingMode === "HUMAN_ACTIVE";
-    const contactKnown = Boolean(lead?.phone || lead?.email);
+    const contactKnown = Boolean(lead?.phone || lead?.email) || (await isPointedOut(tx, conversation.id));
     const lastAction = (lastAnswer?.aiMetadata as { action?: { type?: string } } | null)?.action?.type;
     // SOFIA already gave up on this message: the window stops showing her writing and offers to leave contact details.
     const handedToTeam = Boolean(conversation.humanRequestedAt && lastVisible && conversation.humanRequestedAt >= lastVisible.createdAt);
