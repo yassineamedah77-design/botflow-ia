@@ -201,10 +201,126 @@
   }
 }
 
+/*
+ * Motion. Short, soft entrances that show what changed or where to look, in
+ * CSS only. Everything is visible without them: they start hidden only for
+ * the time of their own animation, and prefers-reduced-motion removes them.
+ */
+@keyframes sofia-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes sofia-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes sofia-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sofia-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes sofia-roll {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes sofia-drift {
+  from {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(8%, 7%, 0) scale(1.14);
+  }
+}
+@keyframes sofia-float {
+  from {
+    transform: translateY(-5px);
+  }
+  to {
+    transform: translateY(7px);
+  }
+}
+@keyframes sofia-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+/* "SOFIA is writing": shown for a moment just before her message. */
+@keyframes sofia-typing {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@layer utilities {
+  .motion-rise {
+    animation: sofia-rise 0.55s var(--ease-out-soft) backwards;
+  }
+  .motion-pop {
+    animation: sofia-pop 0.35s var(--ease-out-soft) backwards;
+  }
+  .motion-grow-x {
+    transform-origin: left;
+    animation: sofia-grow-x 0.9s var(--ease-out-soft) backwards;
+  }
+  .motion-grow-y {
+    transform-origin: bottom;
+    animation: sofia-grow-y 0.7s var(--ease-out-soft) backwards;
+  }
+  .motion-roll {
+    animation: sofia-roll 0.7s var(--ease-out-soft) backwards;
+  }
+  .motion-drift {
+    animation: sofia-drift 14s ease-in-out infinite alternate;
+  }
+  .motion-float {
+    animation: sofia-float 4.5s ease-in-out infinite alternate;
+  }
+  .motion-typing {
+    opacity: 0;
+    animation: sofia-typing 1.1s ease both;
+  }
+  .motion-typing-dot {
+    animation: sofia-typing-dot 1s ease-in-out infinite;
+  }
+  /* Sections that come up as they enter the screen, where the browser supports it. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .motion-reveal {
+        animation: sofia-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 5% entry 45%;
+      }
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

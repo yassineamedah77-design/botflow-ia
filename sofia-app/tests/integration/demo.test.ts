@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readWidgetSettings } from "@/lib/widget";
 import { validateSessionToken } from "@/server/auth/sessions";
 import { withSystem, withTenant } from "@/server/db/context";
-import { integrations, leads, memberships, organizations, services, users } from "@/server/db/schema";
+import { conversations, integrations, leads, memberships, messages, organizations, services, users } from "@/server/db/schema";
 import { resetEnvCache } from "@/server/env";
 import {
   createPreparedDemo,
@@ -17,8 +17,9 @@ import {
 } from "@/server/demo/prepared";
 import { consumeDemoAiBudget, createDemoSandbox, deleteExpiredSandboxes, DemoUnavailableError, SANDBOX_TTL_MS } from "@/server/demo/sandbox";
 import { resetRateLimit } from "@/server/security/rate-limit";
+import { createDemoEstablishment, type DemoUser } from "@/server/seed/maison-eclat";
 
-import { createEstablishment } from "./helpers";
+import { createEstablishment, uniqueEmail } from "./helpers";
 
 /*
  * The public prospect demo: every visitor gets a private, fully populated
@@ -199,4 +200,23 @@ describe("prospect clinics prepared for sales calls", () => {
     expect(await findPreparedDemo(LUMINA_SLUG)).toBeNull();
     await expect(createPreparedDemo(sorriso)).rejects.toThrow();
   });
+});
+
+describe("demo conversations", () => {
+  it("never names a French service in a Portuguese or English conversation", async () => {
+    const { organizationId } = await createDemoEstablishment({
+      users: (["OWNER", "ADMIN", "STAFF"] as const).map((role) => ({ email: uniqueEmail("langue"), name: `Langue ${role}`, role })) as [DemoUser, DemoUser, DemoUser],
+      passwordHash: "unused",
+      now: new Date(),
+    });
+    const rows = await withTenant(organizationId, (tx) =>
+      tx
+        .select({ language: conversations.language, body: messages.body })
+        .from(messages)
+        .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+        .where(and(eq(messages.organizationId, organizationId), inArray(conversations.language, ["pt", "en"]), eq(messages.authorType, "AI"))),
+    );
+    expect(rows.length).toBeGreaterThan(5);
+    for (const row of rows) expect(row.body).not.toMatch(/épilation|aisselles|jambes|soin visage|doux|massage drainant|consultation médecine|injections d'acide|toxine botulique|thérapie/i);
+  }, 60_000);
 });

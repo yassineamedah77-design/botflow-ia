@@ -93,6 +93,7 @@ export const WIDGET_LOADER = String.raw`(function () {
     panel.className = "panel";
     var frame = null;
     var isOpen = false;
+    var isReady = false;
 
     function post(type) {
       if (frame && frame.contentWindow) frame.contentWindow.postMessage({ sofia: true, type: type }, base);
@@ -107,6 +108,11 @@ export const WIDGET_LOADER = String.raw`(function () {
       frame.src = base + "/widget/" + encodeURIComponent(id) + "?lang=" + language + "&page=" + encodeURIComponent(String(location.href).slice(0, 500));
       panel.appendChild(frame);
       return frame;
+    }
+
+    // Focusing the window while it still loads leaves the keyboard on the host page: typed text would go nowhere.
+    function focusFrame() {
+      if (isOpen && isReady && frame) frame.focus();
     }
 
     function setBadge(count) {
@@ -125,7 +131,7 @@ export const WIDGET_LOADER = String.raw`(function () {
       launcher.appendChild(badge);
       setBadge(0);
       post("open");
-      setTimeout(function () { if (isOpen && frame) frame.focus(); }, 60);
+      setTimeout(focusFrame, 60);
     }
 
     function close() {
@@ -148,7 +154,7 @@ export const WIDGET_LOADER = String.raw`(function () {
       var data = event.data;
       if (!data || data.sofia !== true) return;
       if (data.type === "close") close();
-      else if (data.type === "ready") post(isOpen ? "open" : "close");
+      else if (data.type === "ready") { isReady = true; focusFrame(); post(isOpen ? "open" : "close"); }
       else if (data.type === "session") remember();
       else if (data.type === "unread") setBadge(Number(data.count) || 0);
     });

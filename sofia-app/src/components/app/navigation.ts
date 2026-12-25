@@ -48,11 +48,11 @@ export const NAVIGATION: NavSection[] = [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
       { label: "Inbox", href: "/inbox", icon: InboxIcon },
       { label: "Leads", href: "/leads", icon: UsersRoundIcon },
-      { label: "Rendez-vous", href: "/appointments", icon: CalendarDaysIcon, phase: 7 },
+      { label: "Rendez-vous", href: "/appointments", icon: CalendarDaysIcon },
       { label: "Automatisations", href: "/automations", icon: WorkflowIcon, phase: 8 },
       { label: "Réactivation", href: "/reactivation", icon: RefreshCcwIcon },
       { label: "Knowledge Base", href: "/knowledge", icon: BookOpenIcon },
-      { label: "Analytics", href: "/analytics", icon: BarChart3Icon, phase: 9 },
+      { label: "Analytics", href: "/analytics", icon: BarChart3Icon },
     ],
   },
   {

@@ -278,17 +278,14 @@ export function ContactPanel({
       <div className="grid gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Actions</p>
         <div className="grid grid-cols-2 gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} className="rounded-lg">
-                <Button variant="outline" size="sm" className="w-full" disabled>
-                  <CalendarPlusIcon aria-hidden />
-                  Créer RDV
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>L&apos;agenda et la prise de rendez-vous arrivent en phase 7.</TooltipContent>
-          </Tooltip>
+          {canWrite ? (
+            <Button variant="outline" size="sm" className="w-full" asChild>
+              <Link href={`/appointments?lead=${lead.id}`}>
+                <CalendarPlusIcon aria-hidden />
+                Créer RDV
+              </Link>
+            </Button>
+          ) : null}
           <Tooltip>
             <TooltipTrigger asChild>
               <span tabIndex={0} className="rounded-lg">

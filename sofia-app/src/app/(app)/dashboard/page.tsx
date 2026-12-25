@@ -81,7 +81,7 @@ function kpiGroups(current: DashboardMetrics, previous: DashboardMetrics, curren
           key: "generated",
           label: "RDV générés",
           value: count(current.appointmentsGenerated),
-          hint: "Rendez-vous réservés par SOFIA pendant la période. Déplacer un rendez-vous n'en crée pas un nouveau ; reprendre rendez-vous après un no-show, si.",
+          hint: "Rendez-vous obtenus par SOFIA pendant la période, y compris ceux que l'équipe a fixés à partir d'une demande recueillie par elle. Déplacer un rendez-vous n'en crée pas un nouveau ; reprendre rendez-vous après un no-show, si.",
           delta: change(current.appointmentsGenerated, previous.appointmentsGenerated),
         },
         {

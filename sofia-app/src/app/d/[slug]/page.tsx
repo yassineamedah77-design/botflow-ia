@@ -1,8 +1,10 @@
+import { cn } from "cn";
 import { and, asc, eq } from "drizzle-orm";
 import { ClockIcon, MapPinIcon, PhoneIcon, SparklesIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ConversationPreview, type PreviewMessage } from "@/components/brand/conversation-preview";
 import { WidgetPreview } from "@/components/channels/widget-preview";
 import { formatCurrency, formatDuration } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -25,6 +27,14 @@ const TEXTS = {
     intro: (assistant: string) => `Uma pergunta, uma marcação? A ${assistant} responde a qualquer hora, com as informações da clínica.`,
     tryTitle: "Experimente perguntar:",
     prompts: ["Quanto custa a limpeza de pele? Têm vaga esta semana?", "Qual é o vosso horário ao sábado?", "Fiz um peeling e tenho vermelhidão, é normal?", "É um robô?"],
+    example: "Exemplo de conversa",
+    conversation: (service: string, price: string, assistant: string): PreviewMessage[] => [
+      { from: "client", text: `Olá! Qual é o preço deste tratamento: ${service}?` },
+      { from: "sofia", text: `Olá, sou a ${assistant}, a assistente virtual. ${service}: ${price}. Quer fazer uma marcação?` },
+      { from: "client", text: "Sim, quinta-feira ao fim da tarde." },
+      { from: "sofia", text: "Fica registado: quinta-feira ao fim da tarde. A equipa confirma-lhe a hora em breve." },
+    ],
+    outcome: "Pedido enviado à equipa",
     services: "Tratamentos",
     onConsultation: "Preço indicado em consulta",
     hours: "Horário",
@@ -41,6 +51,14 @@ const TEXTS = {
     intro: (assistant: string) => `Une question, un rendez-vous ? ${assistant} vous répond à toute heure, avec les informations de l'établissement.`,
     tryTitle: "Essayez par exemple :",
     prompts: ["Combien coûte un nettoyage de peau ? Vous avez de la place cette semaine ?", "Vous êtes ouverts le samedi ?", "J'ai des rougeurs depuis mon peeling, c'est normal ?", "Vous êtes un robot ?"],
+    example: "Exemple de conversation",
+    conversation: (service: string, price: string, assistant: string): PreviewMessage[] => [
+      { from: "client", text: `Bonjour, quel est le prix de ce soin : ${service} ?` },
+      { from: "sofia", text: `Bonjour, je suis ${assistant}, l'assistante virtuelle. ${service} : ${price}. Souhaitez-vous prendre rendez-vous ?` },
+      { from: "client", text: "Oui, jeudi en fin de journée." },
+      { from: "sofia", text: "C'est noté : jeudi en fin de journée. L'équipe vous confirme l'horaire très vite." },
+    ],
+    outcome: "Demande transmise à l'équipe",
     services: "Nos soins",
     onConsultation: "Prix indiqué en consultation",
     hours: "Horaires",
@@ -85,6 +103,8 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
   const t = organization.defaultLanguage === "fr" ? TEXTS.fr : TEXTS.pt;
   const assistant = profile?.assistantName ?? "Sofia";
   const city = profile?.city ?? "";
+  // The example only quotes a price the clinic publishes.
+  const priced = catalog.find((service) => service.priceCents !== null && service.priceType !== "ON_CONSULTATION");
   const address = [profile?.addressLine, [profile?.postalCode, profile?.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
   return (
@@ -102,20 +122,39 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
       </header>
 
       <main>
-        <section className="mx-auto max-w-6xl px-4 pt-6 pb-14 sm:px-8 lg:pt-12">
-          <p className="text-xs font-semibold tracking-[0.2em] text-sofia-strong uppercase">{t.kicker(city)}</p>
-          <h1 className="mt-4 max-w-3xl font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">{t.title}</h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#6b5f58]">{t.intro(assistant)}</p>
-          <div className="mt-8 max-w-2xl rounded-2xl border border-[#eadfd6] bg-white/70 p-5">
-            <p className="text-sm font-semibold">{t.tryTitle}</p>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {t.prompts.map((prompt) => (
-                <li key={prompt} className="rounded-full border border-[#eadfd6] bg-white px-3 py-1.5 text-sm text-[#4a403b]">
-                  « {prompt} »
-                </li>
-              ))}
-            </ul>
+        <section className={cn("mx-auto max-w-6xl px-4 pt-6 pb-14 sm:px-8 lg:pt-12", priced && "grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center")}>
+          <div className="motion-rise">
+            <p className="text-xs font-semibold tracking-[0.2em] text-sofia-strong uppercase">{t.kicker(city)}</p>
+            <h1 className="mt-4 max-w-3xl font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">{t.title}</h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#6b5f58]">{t.intro(assistant)}</p>
+            <div className="mt-8 max-w-2xl rounded-2xl border border-[#eadfd6] bg-white/70 p-5">
+              <p className="text-sm font-semibold">{t.tryTitle}</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {t.prompts.map((prompt) => (
+                  <li key={prompt} className="rounded-full border border-[#eadfd6] bg-white px-3 py-1.5 text-sm text-[#4a403b]">
+                    « {prompt} »
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
+          {priced ? (
+            <div
+              className="motion-rise relative flex min-h-[28rem] items-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#f3d9c9] via-[#f7e9de] to-[#e8cdbb] p-5 sm:p-8"
+              style={{ animationDelay: "120ms" }}
+            >
+              <div className="motion-drift absolute -right-16 -bottom-16 size-72 rounded-full bg-white/50 blur-2xl" aria-hidden />
+              <div className="motion-drift absolute top-6 left-6 size-48 rounded-full bg-sofia/25 blur-3xl" style={{ animationDelay: "-6s" }} aria-hidden />
+              <div className="motion-float relative w-full">
+                <ConversationPreview
+                  tone="light"
+                  caption={t.example}
+                  messages={t.conversation(priced.name, formatCurrency(priced.priceCents!, organization.currency, t.locale), assistant)}
+                  outcome={t.outcome}
+                />
+              </div>
+            </div>
+          ) : null}
         </section>
 
         <section className="border-t border-[#eadfd6] bg-white/60">
@@ -123,7 +162,7 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
             <h2 className="font-heading text-3xl font-semibold tracking-tight">{t.services}</h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {catalog.map((service) => (
-                <li key={service.id} className="flex flex-col rounded-2xl border border-[#eadfd6] bg-white p-5">
+                <li key={service.id} className="motion-reveal flex flex-col rounded-2xl border border-[#eadfd6] bg-white p-5 transition-shadow duration-200 hover:shadow-lg">
                   <p className="font-semibold">{service.name}</p>
                   <p className="mt-3 text-sm font-semibold text-sofia-strong">
                     {service.priceCents !== null && service.priceType !== "ON_CONSULTATION"

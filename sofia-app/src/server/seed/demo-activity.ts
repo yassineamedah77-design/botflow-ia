@@ -493,6 +493,12 @@ class DemoBuilder {
     return SERVICE_PHRASES[slug]?.[language] ?? service.name;
   }
 
+  /** The service's own (French) name, or its translation without the article: "Depilação a laser das axilas". */
+  serviceName(service: ServiceCopy, language: Language) {
+    if (language === "fr") return service.name;
+    return capitalize(this.servicePhrase(service, language).replace(language === "pt" ? /^(o|a|os|as|uma?) / : /^(the|an?) /, ""));
+  }
+
   practitionerFor(service: DemoService) {
     return this.ctx.practitioners.find((practitioner) => practitioner.categories.includes(service.category ?? ""))?.id ?? null;
   }
@@ -721,7 +727,7 @@ class DemoBuilder {
     this.say(thread, chose, "CONTACT", this.rng.pick(copy.pick(this.clock.slotLabel(chosenSlot, thread.language))));
     if (options.stopAt === "choice") return chose;
     const confirmedAt = this.aiDelay(chose);
-    this.say(thread, confirmedAt, "AI", copy.confirm(thread.service, this.clock.slotLabel(chosenSlot, thread.language)));
+    this.say(thread, confirmedAt, "AI", copy.confirm({ ...thread.service, name: this.serviceName(thread.service, thread.language) }, this.clock.slotLabel(chosenSlot, thread.language)));
     return confirmedAt;
   }
 

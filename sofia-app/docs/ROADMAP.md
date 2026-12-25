@@ -44,7 +44,9 @@ API Instagram Messaging officielle (compte professionnel relié à une page Face
 
 ## Phase 7 — Rendez-vous
 
-Agenda interne SOFIA (créneaux calculés à partir des horaires, durées, praticiens, fermetures et rendez-vous existants, sans double réservation), adapters Google Calendar et Calendly, création / annulation / déplacement par SOFIA et par l'équipe, confirmations et rappels, vue calendrier dans l'interface.
+**Livré : l'agenda interne** (bilan dans [`AGENDA-ANALYTICS.md`](AGENDA-ANALYTICS.md)). Vue semaine, créneaux libres calculés sans double réservation, création, déplacement, annulation, présence et absence par l'équipe, chiffre d'affaires attribué à SOFIA quand la demande vient d'elle. **Reste à faire :** la réservation directe par SOFIA dans la conversation (après le banc de test sur le vrai modèle), Google Calendar et Calendly, les confirmations et rappels envoyés aux clientes.
+
+Périmètre complet : agenda interne SOFIA (créneaux calculés à partir des horaires, durées, praticiens, fermetures et rendez-vous existants, sans double réservation), adapters Google Calendar et Calendly, création / annulation / déplacement par SOFIA et par l'équipe, confirmations et rappels, vue calendrier dans l'interface.
 
 ## Phase 8 — Automatisations, relances, no-show, réactivation
 
@@ -53,6 +55,8 @@ Moteur de jobs en base avec cron, lead recovery (délais configurables, 2 h / 24
 **Canaux décidés :** les clientes sans accord WhatsApp sont relancées par email et par SMS, les deux envoyés par Brevo. Un seul compte couvre les emails de l'application, les campagnes email et les SMS en France et au Portugal, et les serveurs de Brevo sont tous dans l'Union européenne. Les campagnes partent d'un sous-domaine d'envoi distinct de celui des emails de l'application, pour qu'une campagne signalée comme indésirable n'empêche jamais un email de mot de passe d'arriver. En France, chaque SMS promotionnel porte une mention de désinscription (« STOP au 36XXX ») et part entre 8 h et 21 h 30, comme le fixe la charte Business Messaging de l'af2m en vigueur depuis le 1er mars 2026 (qui autorise désormais le dimanche et les jours fériés) ; un manquement coûte jusqu'à 750 € par message au titre du CPCE. Les règles portugaises seront vérifiées au même niveau de détail avant d'ouvrir ce pays.
 
 ## Phase 9 — Analytics et revenus récupérés
+
+**Livré : la page Analytics** (bilan dans [`AGENDA-ANALYTICS.md`](AGENDA-ANALYTICS.md)). Dates libres, analyses par prestation, par praticienne et par source, heures auxquelles les clientes écrivent, export pour Excel. **Reste à faire :** le suivi des cohortes et le rapport mensuel prêt à envoyer.
 
 Les KPI, graphiques et la comparaison de périodes du cahier des charges sont livrés dans le dashboard dès la Phase 2. Cette phase ajoute la page Analytics : plages de dates libres, analyses par prestation, par praticienne et par source, suivi des cohortes de leads, export des chiffres, rapport mensuel prêt à envoyer à l'institut. L'attribution automatique du chiffre d'affaires à chaque réservation de SOFIA (lead récupéré, rendez-vous généré, no-show récupéré, cliente réactivée) s'écrit au fil des phases 3, 7 et 8, au moment où chaque réservation est faite.
 

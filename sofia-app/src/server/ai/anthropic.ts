@@ -76,8 +76,16 @@ function parseStructuredOutput<T>(text: string, schema: LlmRequest<T>["output"])
   return parsed.data;
 }
 
+/** An account without credit is refused with a plain 400: the only sign is the message. */
+function isBillingError(error: unknown) {
+  return error instanceof Anthropic.BadRequestError && /credit balance|billing/i.test(error.message);
+}
+
 /** Outages, overload and rate limits: another model may still answer. Anything else is a bug or a configuration error. */
 function translateError(error: unknown): never {
+  if (isBillingError(error)) {
+    throw new LlmNotConfiguredError("The Anthropic account has no credit left (console.anthropic.com, Plans & Billing).");
+  }
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
     throw new LlmNotConfiguredError("The Anthropic API key was rejected (check ANTHROPIC_API_KEY and the account's billing).");
   }

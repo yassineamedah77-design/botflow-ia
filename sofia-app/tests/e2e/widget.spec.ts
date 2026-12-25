@@ -52,6 +52,9 @@ test.describe("website widget", () => {
     await expect(chat.getByText("l'assistante virtuelle de Maison Éclat")).toBeVisible();
     await expect(chat.getByText(/Assistante virtuelle : les réponses sont générées automatiquement/)).toBeVisible();
 
+    // Opening the window puts the cursor in the field: the visitor can type at once, without clicking.
+    await expect(visitor.locator('iframe[title="Conversation"]')).toBeFocused();
+    await expect(chat.getByRole("textbox", { name: "Écrivez votre message…" })).toBeFocused();
     await chat.getByRole("textbox", { name: "Écrivez votre message…" }).fill("Bonjour, je voudrais parler à quelqu'un de l'équipe.");
     await chat.getByRole("button", { name: "Envoyer", exact: true }).click();
     await expect(chat.getByTestId("widget-reply").last()).toContainText("Je préviens l'équipe");

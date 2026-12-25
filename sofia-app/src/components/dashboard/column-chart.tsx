@@ -180,7 +180,7 @@ export function ColumnChart({
                     </span>
                   ) : null}
                   {total > 0 ? (
-                    <div className="flex w-[min(24px,64%)] flex-col-reverse gap-[2px]" style={{ height: `${(total / top) * 100}%` }}>
+                    <div className="motion-grow-y flex w-[min(24px,64%)] flex-col-reverse gap-[2px]" style={{ animationDelay: `${Math.round((index / data.length) * 350)}ms`, height: `${(total / top) * 100}%` }}>
                       {visible.map((item, position) => (
                         <div
                           key={item.key}
