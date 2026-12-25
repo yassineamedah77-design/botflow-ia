@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readWidgetSettings } from "@/lib/widget";
 import { validateSessionToken } from "@/server/auth/sessions";
 import { withSystem, withTenant } from "@/server/db/context";
-import { conversations, integrations, leads, memberships, messages, organizations, services, users } from "@/server/db/schema";
+import { appointments, conversations, integrations, leads, memberships, messages, organizations, services, users } from "@/server/db/schema";
 import { resetEnvCache } from "@/server/env";
 import {
   createPreparedDemo,
@@ -72,6 +72,19 @@ describe("public demo", () => {
     expect(copy.leads.length).toBeGreaterThan(50);
     expect(copy.widget).toMatchObject({ status: "CONNECTED", displayName: "localhost" });
     expect(readWidgetSettings(copy.widget.config)).toMatchObject({ enabled: true, allowedDomains: ["localhost"] });
+  });
+
+  it("shows believable no-shows, a little fewer than the month before, whatever the day", async () => {
+    const DAY = 86_400_000;
+    for (let offset = 0; offset < 7; offset += 1) {
+      const now = new Date(Date.now() + offset * DAY);
+      const { organizationId } = await createDemoSandbox(visitor(`198.51.100.${60 + offset}`), now);
+      const dates = await withTenant(organizationId, (tx) => tx.select({ at: appointments.startsAt }).from(appointments).where(eq(appointments.status, "NO_SHOW")));
+      const between = (from: number, to: number) => dates.filter(({ at }) => at.getTime() >= now.getTime() - from * DAY && at.getTime() < now.getTime() - to * DAY).length;
+      const [recent, before] = [between(30, 0), between(60, 30)];
+      expect(recent, `day +${offset}: ${recent} vs ${before}`).toBeGreaterThanOrEqual(3);
+      expect(recent, `day +${offset}: ${recent} vs ${before}`).toBeLessThanOrEqual(before);
+    }
   });
 
   it("limits how many copies one visitor can create in a day", async () => {

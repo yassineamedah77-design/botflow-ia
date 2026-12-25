@@ -278,6 +278,41 @@ describe("a visitor on the widget", () => {
     expect((await listVisitorMessages(widget, { token: posted.token })).state).toMatchObject({ contactKnown: true, needsContact: false });
   });
 
+  it("keeps the number and email she writes in the conversation, and does not ask again", async () => {
+    const widget = await widgetOf(publicId);
+    const posted = await postVisitorMessage(
+      widget,
+      { token: null, body: "Le 04 91 00 00 00, c'est bien vous ? Je suis Inès, 06 45 12 78 90 ou Ines.Roche@example.org.", language: "fr" },
+      visitor,
+    );
+    const [lead] = await withTenant(owner.organizationId, (tx) =>
+      tx.select({ phone: leads.phone, email: leads.email }).from(leads).innerJoin(conversations, eq(conversations.leadId, leads.id)).where(eq(conversations.id, posted.conversationId)),
+    );
+    // The establishment's own number is not hers.
+    expect(lead).toEqual({ phone: "+33645127890", email: "ines.roche@example.org" });
+    expect((await listVisitorMessages(widget, { token: posted.token })).state).toMatchObject({ contactKnown: true, needsContact: false });
+  });
+
+  it("only points out to the team a written number that belongs to another file", async () => {
+    await withTenant(owner.organizationId, (tx) =>
+      tx.insert(leads).values({ organizationId: owner.organizationId, firstName: "Nadia", phone: "+33645127891", source: "IMPORT", isExistingClient: true }),
+    );
+    const widget = await widgetOf(publicId);
+    const posted = await postVisitorMessage(widget, { token: null, body: "Rappelez-moi au 06 45 12 78 91", language: "fr" }, visitor);
+    const [lead] = await withTenant(owner.organizationId, (tx) =>
+      tx.select({ firstName: leads.firstName, phone: leads.phone }).from(leads).innerJoin(conversations, eq(conversations.leadId, leads.id)).where(eq(conversations.id, posted.conversationId)),
+    );
+    expect(lead).toEqual({ firstName: null, phone: null });
+    await postVisitorMessage(widget, { token: posted.token, body: "Le 06 45 12 78 91, merci", language: "fr" }, visitor);
+    const notes = await withTenant(owner.organizationId, (tx) =>
+      tx.select({ body: messages.body }).from(messages).where(and(eq(messages.conversationId, posted.conversationId), eq(messages.authorType, "SYSTEM"))),
+    );
+    expect(notes.filter((note) => note.body?.includes("déjà présentes sur une autre fiche"))).toHaveLength(1);
+    const { messages: shown, state } = await listVisitorMessages(widget, { token: posted.token });
+    expect(state).toMatchObject({ contactKnown: true, needsContact: false });
+    expect(shown.some((message) => message.body.includes("autre fiche"))).toBe(false);
+  });
+
   it("ignores bots filling the hidden field, and tells the team about a WhatsApp hand-over once", async () => {
     const widget = await widgetOf(publicId);
     const posted = await postVisitorMessage(widget, { token: null, body: "Hello", language: "en" }, visitor);
