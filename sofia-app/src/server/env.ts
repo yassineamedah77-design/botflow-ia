@@ -74,7 +74,7 @@ const envSchema = z
     AI_PROVIDER: z.enum(["anthropic", "scripted"]).default("anthropic"),
     ANTHROPIC_API_KEY: z.string().min(20).optional(),
     /** Main model, and the one used when it is unavailable ("none" = no fallback model). */
-    SOFIA_AI_MODEL: z.string().min(3).default("claude-opus-5-5"),
+    SOFIA_AI_MODEL: z.string().min(3).default("claude-sonnet-5-6"),
     SOFIA_AI_FALLBACK_MODEL: z.string().default("claude-sonnet-5-5"),
     /** How much the model thinks before answering: more is slower, costlier and steadier. */
     SOFIA_AI_EFFORT: z.enum(["low", "medium", "high"]).default("medium"),

@@ -41,7 +41,7 @@ if (!replay && !apiKey) {
   process.exit(1);
 }
 
-const model = process.env.SOFIA_AI_MODEL ?? "claude-opus-5-5";
+const model = process.env.SOFIA_AI_MODEL ?? "claude-sonnet-5-6";
 const fallbackModel = process.env.SOFIA_AI_FALLBACK_MODEL ?? "claude-sonnet-5-5";
 const effort = (process.env.SOFIA_AI_EFFORT as "low" | "medium" | "high" | undefined) ?? "medium";
 const runs = Math.max(1, Number(process.env.BENCH_RUNS ?? 5));

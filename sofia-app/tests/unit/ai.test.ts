@@ -424,7 +424,7 @@ describe("providers", () => {
       id: "msg",
       type: "message",
       role: "assistant",
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-6",
       stop_reason: "end_turn",
       content: [],
       usage: { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 80, cache_creation_input_tokens: 0 },
@@ -449,7 +449,7 @@ describe("providers", () => {
       return responses.shift()!;
     });
     const client = { beta: { messages: { create } } } as unknown as Anthropic;
-    const provider = new AnthropicProvider({ apiKey: "test-key-not-used-000000", model: "claude-opus-5-5", effort: "medium", client });
+    const provider = new AnthropicProvider({ apiKey: "test-key-not-used-000000", model: "claude-sonnet-5-6", effort: "medium", client });
 
     const result = await provider.generate(request);
     expect(result.output.reply).toBe("Bonjour, que puis-je pour vous ?");
@@ -462,7 +462,7 @@ describe("providers", () => {
     expect(first.system![2]).toEqual({ type: "text", text: "Contexte" });
     expect(first.tools![0]).toMatchObject({ name: "search_knowledge_base", strict: true });
     expect(first.output_config).toMatchObject({ effort: "medium", format: { type: "json_schema" } });
-    expect(first).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"] });
+    expect(first).toMatchObject({ model: "claude-sonnet-5-6", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"] });
     expect(first.messages[1]).toEqual({ role: "assistant", content: "[Message écrit par l'équipe de l'établissement]\nBonjour, l'équipe ici." });
     // What the default model rejects with a 400: forced tool choice, sampling parameters,
     // a thinking budget, an assistant prefill.
@@ -523,6 +523,6 @@ describe("providers", () => {
     const base = { APP_URL: "https://app.example", DATABASE_URL: "postgres://x@localhost/db", ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64") };
     expect(() => parseEnv({ ...base, APP_ENV: "staging", AI_PROVIDER: "scripted" })).toThrow(/AI_PROVIDER/);
     expect(parseEnv({ ...base, APP_ENV: "test", AI_PROVIDER: "scripted" }).AI_PROVIDER).toBe("scripted");
-    expect(parseEnv(base)).toMatchObject({ AI_PROVIDER: "anthropic", SOFIA_AI_MODEL: "claude-opus-5-5", SOFIA_AI_EFFORT: "medium" });
+    expect(parseEnv(base)).toMatchObject({ AI_PROVIDER: "anthropic", SOFIA_AI_MODEL: "claude-sonnet-5-6", SOFIA_AI_EFFORT: "medium" });
   });
 });
