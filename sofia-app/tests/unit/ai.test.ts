@@ -481,6 +481,29 @@ describe("providers", () => {
     await expect(new AnthropicProvider({ apiKey: "x".repeat(24), model: "m", effort: "low", client: invalid }).generate(request)).rejects.toMatchObject({ reason: "invalid_output" });
   });
 
+  it("asks for no server-side fallback on the Haiku family, which has none", async () => {
+    const answer = message({ model: "test-haiku", content: [{ type: "text", text: JSON.stringify(turn({ reply: "Bonjour" })) }] as never });
+    const create = vi.fn().mockResolvedValue(answer);
+    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const onUsage = vi.fn();
+    const result = await new AnthropicProvider({ apiKey: "x".repeat(24), model: "test-haiku", effort: "low", client, onUsage }).generate(request);
+    expect(result.usedFallback).toBe(false);
+    expect(create.mock.calls[0]![0]).not.toHaveProperty("fallbacks");
+    expect(create.mock.calls[0]![0]).not.toHaveProperty("betas");
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith({ inputTokens: 100, outputTokens: 20, cacheReadTokens: 80, cacheWriteTokens: 0 }, "test-haiku");
+  });
+
+  it("asks once more when the API could not enforce the schema, then gives up", async () => {
+    const failed = message({ stop_reason: "schema_enforcement_failed" as never, content: [{ type: "text", text: "{" }] as never });
+    const good = message({ content: [{ type: "text", text: JSON.stringify(turn({ reply: "Bonjour" })) }] as never });
+    const provider = (create: unknown) =>
+      new AnthropicProvider({ apiKey: "x".repeat(24), model: "m", effort: "low", client: { beta: { messages: { create } } } as unknown as Anthropic });
+    await expect(provider(vi.fn().mockResolvedValueOnce(failed).mockResolvedValueOnce(good)).generate(request)).resolves.toMatchObject({ output: { reply: "Bonjour" } });
+    const always = vi.fn().mockResolvedValue(failed);
+    await expect(provider(always).generate(request)).rejects.toMatchObject({ reason: "invalid_output" });
+    expect(always).toHaveBeenCalledTimes(2);
+  });
+
   it("falls back to the next model only when one is unavailable", async () => {
     const answer = new QueueProvider([turn({ reply: "Secours" })]);
     const failover = new FailoverProvider([new QueueProvider([new LlmUnavailableError("overloaded")]), answer]);

@@ -11,15 +11,19 @@ on:
       runs:
         description: "Runs per scenario (variance needs several)"
         required: true
-        default: "5"
+        default: "1"
       scenarios:
         description: "Scenario ids separated by spaces (e.g. C1 C7), empty for all fifteen"
         required: false
         default: ""
-      model:
-        description: "Main model, empty for the application default"
-        required: false
-        default: ""
+      models:
+        description: "Models to compare, separated by spaces"
+        required: true
+        default: "claude-haiku-5-5 claude-sonnet-5-6"
+      budget:
+        description: "Most to spend in dollars, all models together"
+        required: true
+        default: "1"
       effort:
         description: "Thinking effort"
         type: choice
@@ -58,7 +62,10 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           RUNS: ${{ inputs.runs }}
           SCENARIOS: ${{ inputs.scenarios }}
-          MODEL: ${{ inputs.model }}
+          MODELS: ${{ inputs.models }}
+          BUDGET: ${{ inputs.budget }}
+          # Each model is measured alone: no other one answers in its place.
+          SOFIA_AI_FALLBACK_MODEL: none
           SOFIA_AI_EFFORT: ${{ inputs.effort }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
@@ -67,18 +74,33 @@ jobs:
           fi
           [[ "$RUNS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::runs must be a number from 1 to 99"; exit 1; }
           [[ "$SCENARIOS" =~ ^[A-Za-z0-9\ ]*$ ]] || { echo "::error::scenarios must be ids such as C1 C7"; exit 1; }
-          [[ "$MODEL" =~ ^[a-z0-9.-]*$ ]] || { echo "::error::model must be a model id such as claude-sonnet-5-5"; exit 1; }
+          [[ "$MODELS" =~ ^[a-z0-9.-]+(\ [a-z0-9.-]+)*$ ]] || { echo "::error::models must be model ids separated by one space"; exit 1; }
+          [[ "$BUDGET" =~ ^[0-9](\.[0-9]{1,2})?$ ]] || { echo "::error::budget must be an amount in dollars below 10, such as 1 or 0.5"; exit 1; }
           export BENCH_RUNS="$RUNS"
-          if [ -n "$MODEL" ]; then export SOFIA_AI_MODEL="$MODEL"; fi
+          # Word-split on purpose: one word per model.
+          # shellcheck disable=SC2206
+          models=($MODELS)
+          BENCH_MAX_USD=$(awk -v budget="$BUDGET" -v count="${#models[@]}" 'BEGIN { printf "%.4f", budget / count }')
+          export BENCH_MAX_USD
           mkdir -p bench-results
-          set +e
-          # Scenario ids are word-split on purpose: one argument per scenario.
-          # shellcheck disable=SC2086
-          npm run --silent ai:bench -- $SCENARIOS | tee bench-results/summary.txt
-          status=${PIPESTATUS[0]}
-          set -e
-          { echo '```'; cat bench-results/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+          failed=0
+          for model in "${models[@]}"; do
+            export SOFIA_AI_MODEL="$model"
+            summary="bench-results/summary-$model.txt"
+            set +e
+            # Scenario ids are word-split on purpose: one argument per scenario.
+            # shellcheck disable=SC2086
+            npm run --silent ai:bench -- $SCENARIOS | tee "$summary"
+            status=${PIPESTATUS[0]}
+            set -e
+            # 2 means that some answers missed a criterion: that is a result, not a breakdown.
+            if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then failed=1; fi
+            { echo "## $model"; echo; cat "$summary"; echo; } >> "$GITHUB_STEP_SUMMARY"
+            # Also as an annotation, readable from the commit's checks without opening the log.
+            text=$(sed -e 's/%/%25/g' "$summary" | awk '{ printf "%s%%0A", $0 }')
+            echo "::notice title=Bench $model::$text"
+          done
+          exit "$failed"
 
       - name: Keep the full report
         if: always()

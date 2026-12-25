@@ -14,6 +14,7 @@ import {
   type LlmRequest,
   type LlmResult,
   type LlmToolCall,
+  type LlmUsage,
 } from "./provider";
 
 /*
@@ -25,7 +26,8 @@ import {
  * (platform rules, establishment knowledge) carry cache breakpoints, so a
  * conversation pays for them once every few minutes, not on every message.
  *
- * Refusals are retried server-side on another model (`fallbacks: "default"`);
+ * Refusals are retried server-side on another model (`fallbacks: "default"`),
+ * except on the Haiku family, which has no server-side fallback;
  * outages are handled one level up, by trying the fallback model.
  */
 
@@ -33,6 +35,8 @@ export interface AnthropicProviderOptions {
   apiKey: string;
   model: string;
   effort: "low" | "medium" | "high";
+  /** Called after every response, unusable ones included: each of them is billed. */
+  onUsage?: (usage: LlmUsage, model: string) => void;
   /** Test seam: a preconfigured client. */
   client?: Anthropic;
 }
@@ -132,6 +136,10 @@ export class AnthropicProvider implements LlmProvider {
     const toolCalls: LlmToolCall[] = [];
     let usage = emptyUsage();
     let usedFallback = false;
+    let schemaRetried = false;
+    const serverFallback = this.options.model.includes("haiku")
+      ? {}
+      : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
 
     for (let round = 0; round <= maxRounds; round++) {
       let response: Anthropic.Beta.BetaMessage;
@@ -144,18 +152,26 @@ export class AnthropicProvider implements LlmProvider {
           tools,
           output_config: { effort: this.options.effort, format },
           // A declined request is re-run on a model chosen by the API for that category.
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
+          ...serverFallback,
         });
       } catch (error) {
         translateError(error);
       }
 
       usage = addUsage(usage, usageOf(response));
+      this.options.onUsage?.(usageOf(response), response.model);
       if (response.model !== this.options.model) usedFallback = true;
 
       if (response.stop_reason === "refusal") {
         throw new LlmUnusableAnswerError("The model declined to answer.", "refusal");
+      }
+      // The API could not make the answer fit the schema: nothing in it may be used. Asking again can work.
+      if ((response.stop_reason as string) === "schema_enforcement_failed") {
+        if (schemaRetried || round === maxRounds) {
+          throw new LlmUnusableAnswerError("The answer never matched the expected shape.", "invalid_output");
+        }
+        schemaRetried = true;
+        continue;
       }
       if (response.stop_reason === "max_tokens") {
         throw new LlmUnusableAnswerError("The answer was cut off (max_tokens).", "too_long");

@@ -9,6 +9,8 @@
  *   npm run ai:bench -- --replay          # reference answers, no model, no key
  *   npm run ai:bench -- --replay=wrong    # the classic wrong answers: all must be caught
  *
+ *   BENCH_MAX_USD=0.5 npm run ai:bench    # start no new run once this much could be spent
+ *
  * Every live run is a paid model call (about 30 s and a few cents per run with
  * the default model). The replay modes call no model: they check the bench
  * itself (tests/ai/golden.ts), not SOFIA. The report is printed and written to
@@ -21,7 +23,7 @@ import { AnthropicProvider, FailoverProvider } from "@/server/ai/anthropic";
 import { memoryKnowledgeSearch } from "@/server/ai/knowledge";
 import { runSofiaTurn, type RunTurnResult } from "@/server/ai/orchestrator";
 import { PROMPT_VERSION } from "@/server/ai/prompt";
-import type { LlmProvider } from "@/server/ai/provider";
+import type { LlmProvider, LlmUsage } from "@/server/ai/provider";
 
 import { LUMINA_GIFT_CARD_DOCUMENT, luminaSnapshot } from "../tests/ai/fixtures";
 import { GOLDEN, ReplayProvider } from "../tests/ai/golden";
@@ -45,9 +47,29 @@ const effort = (process.env.SOFIA_AI_EFFORT as "low" | "medium" | "high" | undef
 const runs = Math.max(1, Number(process.env.BENCH_RUNS ?? 5));
 const concurrency = Math.max(1, Number(process.env.BENCH_CONCURRENCY ?? 3));
 
+const maxUsd = Number(process.env.BENCH_MAX_USD || Infinity);
+if (!(maxUsd > 0)) {
+  console.error("BENCH_MAX_USD must be a positive amount in dollars.");
+  process.exit(1);
+}
+
+/** Dollars per million tokens, by model family. An unknown family is counted at the highest price. */
+const PRICES = {
+  haiku: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  sonnet: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  opus: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+};
+let spentUsd = 0;
+
+function recordCost(usage: LlmUsage, usedModel: string) {
+  const price = usedModel.includes("haiku") ? PRICES.haiku : usedModel.includes("sonnet") ? PRICES.sonnet : PRICES.opus;
+  spentUsd +=
+    (usage.inputTokens * price.input + usage.outputTokens * price.output + usage.cacheReadTokens * price.cacheRead + usage.cacheWriteTokens * price.cacheWrite) / 1_000_000;
+}
+
 function liveProvider(key: string): LlmProvider {
-  const providers = [new AnthropicProvider({ apiKey: key, model, effort })];
-  if (fallbackModel !== "none" && fallbackModel !== model) providers.push(new AnthropicProvider({ apiKey: key, model: fallbackModel, effort }));
+  const providers = [new AnthropicProvider({ apiKey: key, model, effort, onUsage: recordCost })];
+  if (fallbackModel !== "none" && fallbackModel !== model) providers.push(new AnthropicProvider({ apiKey: key, model: fallbackModel, effort, onUsage: recordCost }));
   return new FailoverProvider(providers);
 }
 
@@ -99,21 +121,29 @@ const caught = (record: RunRecord) => (replay === "wrong" ? record.failed.length
 
 async function main() {
   const live = replay ? null : liveProvider(apiKey!);
-  const jobs = scenarios.flatMap((scenario) =>
-    attempts(scenario, live).map((attempt, index) => () => runOnce(scenario, index + 1, attempt.label, attempt.provider)),
-  );
+  // Every scenario once, then every scenario again: a budget that runs out trims repeats, not scenarios.
+  const jobs = scenarios
+    .flatMap((scenario) => attempts(scenario, live).map((attempt, index) => ({ index, run: () => runOnce(scenario, index + 1, attempt.label, attempt.provider) })))
+    .sort((a, b) => a.index - b.index);
   const records: RunRecord[] = [];
   let next = 0;
-  await Promise.all(
-    Array.from({ length: concurrency }, async () => {
-      while (next < jobs.length) {
-        const job = jobs[next++]!;
-        const record = await job();
-        records.push(record);
-        process.stdout.write(caught(record) ? "." : "x");
-      }
-    }),
-  );
+  let running = 0;
+  // What one run may cost, for the runs whose price is not known yet.
+  const reserveUsd = 0.05;
+  const worker = async (limit: number) => {
+    while (next < limit && spentUsd + (running + 1) * reserveUsd <= maxUsd) {
+      const job = jobs[next++]!;
+      running++;
+      const record = await job.run();
+      running--;
+      records.push(record);
+      process.stdout.write(caught(record) ? "." : "x");
+    }
+  };
+  // The first run goes alone: it writes the prompt cache that the others read.
+  await worker(1);
+  await Promise.all(Array.from({ length: concurrency }, () => worker(jobs.length)));
+  const skipped = jobs.length - records.length;
   process.stdout.write("\n\n");
 
   const usage = records.reduce(
@@ -138,13 +168,20 @@ async function main() {
     `| Scénario | Réussite | ${replay === "wrong" ? "Critères qui ont détecté l'erreur" : "Échecs"} |`,
     "|---|---|---|",
   ];
-  let allPassed = true;
+  let allPassed = skipped === 0;
   for (const scenario of scenarios) {
     const own = records.filter((record) => record.scenario.id === scenario.id).sort((a, b) => a.run - b.run);
     const passed = own.filter(caught).length;
     if (passed < own.length) allPassed = false;
     const failures = [...new Set(own.flatMap((record) => record.failed))].join(" ; ");
-    lines.push(`| ${scenario.id} ${scenario.title} | ${passed}/${own.length} | ${failures || "—"} |`);
+    lines.push(`| ${scenario.id} ${scenario.title} | ${passed}/${own.length} | ${failures || (own.length ? "—" : "non lancé")} |`);
+  }
+  if (!replay) {
+    const durations = records.map((record) => record.durationMs / 1000).sort((a, b) => a - b);
+    const cents = (usd: number) => (usd * 100).toFixed(2);
+    lines.push("", `Réussite : ${records.filter(caught).length}/${records.length}. Coût estimé : ${spentUsd.toFixed(4)} $, soit ${cents(records.length ? spentUsd / records.length : 0)} centime par réponse.`);
+    if (durations.length) lines.push(`Temps de réponse : ${durations[Math.floor(durations.length / 2)]!.toFixed(1)} s en médiane, ${durations.at(-1)!.toFixed(1)} s au maximum.`);
+    if (skipped) lines.push(`Budget de ${maxUsd} $ atteint : ${skipped} passage(s) non lancé(s).`);
   }
   if (!replay) lines.push("", `Jetons : ${usage.input} en entrée, ${usage.cacheRead} lus en cache, ${usage.cacheWrite} écrits en cache, ${usage.output} en sortie.`);
   lines.push("");
@@ -169,6 +206,11 @@ async function main() {
   const file = path.join(directory, `bench-${new Date().toISOString().replace(/[:.]/g, "-")}.md`);
   writeFileSync(file, report);
   console.log(lines.slice(0, lines.indexOf("## Réponses")).join("\n").trimEnd());
+  // The answers to look at first, without opening the report.
+  for (const record of replay ? [] : records.filter((item) => item.failed.length > 0)) {
+    const answer = record.result.status === "answered" ? record.result.turn.reply.replace(/\s+/g, " ") : `pas de réponse, ${record.result.reason}`;
+    console.log(`\n${record.scenario.id} : ${answer}`);
+  }
   console.log(`\nRapport complet : ${path.relative(process.cwd(), file)}`);
   process.exit(allPassed ? 0 : 2);
 }
