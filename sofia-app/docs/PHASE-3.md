@@ -20,7 +20,17 @@ La Phase 3 donne à SOFIA son cerveau. Elle sait maintenant répondre à une cli
 
 ## Le choix du modèle
 
-SOFIA utilise Claude Opus 5.5 d'Anthropic, avec un effort de réflexion moyen. Si le modèle principal est indisponible, elle bascule automatiquement sur Claude Sonnet 5.5. Si le modèle refuse un message pour une raison de sécurité, l'API le fait traiter par un autre modèle (`fallbacks: "default"`). Les trois réglages se changent par variable d'environnement, sans toucher au code : `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL` et `SOFIA_AI_EFFORT`. Le banc de test permet de vérifier qu'un modèle moins cher ou un effort plus bas tient la qualité avant de l'adopter. Ordre de grandeur : quelques centimes par réponse avec Opus 5.5, moins quand la Knowledge Base est servie depuis le cache.
+SOFIA utilise Claude Sonnet 5.6 d'Anthropic, avec un effort de réflexion moyen. Si le modèle principal est indisponible, elle bascule automatiquement sur Claude Sonnet 5.5. Si le modèle refuse un message pour une raison de sécurité, l'API le fait traiter par un autre modèle (`fallbacks: "default"`). Les trois réglages se changent par variable d'environnement, sans toucher au code : `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL` et `SOFIA_AI_EFFORT`. Le banc de test permet de vérifier qu'un modèle moins cher ou un effort plus bas tient la qualité avant de l'adopter. 
+
+Ce choix a été mesuré le 25 décembre 2026, sur les quinze scénarios du banc puis sur les onze plus délicats, six fois chacun :
+
+| | Sonnet 5.6 | Haiku 5.5 |
+|---|---|---|
+| Réponses réussies | 81 sur 81 | 78 sur 81 |
+| Temps de réponse médian | 2,1 à 2,4 s | 3,3 à 3,4 s |
+| Coût moyen, cache actif | environ 0,5 centime | environ 0,05 centime |
+
+Les trois erreurs de Haiku 5.5 portaient sur des questions de santé : deux réactions après un soin transmises sans urgence haute, et une question médicale tranchée selon le critère automatique. Avec Sonnet 5.6, un message qui arrive après plusieurs minutes de calme réécrit le cache et coûte environ 2,5 centimes.
 
 Le plan prévoyait OpenAI comme roue de secours. Je recommande de garder deux modèles Claude : ils partagent le même format de réponse imposé et les mêmes outils, donc le comportement mesuré par le banc de test reste valable en secours. Avec OpenAI, il faudrait valider et maintenir un second prompt sur un second modèle, pour un gain de disponibilité faible. L'interface `LlmProvider` permet de l'ajouter plus tard si tu le souhaites.
 

@@ -1,3 +1,4 @@
+import { followUpObstacle } from "@/server/services/automations";
 import { ArrowLeftIcon, FlaskConicalIcon, InboxIcon, PlugIcon, TriangleAlertIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { CHANNEL_LABELS } from "@/lib/crm";
 import { inboxQuery, parseInboxFilters } from "@/lib/inbox-filters";
 import { requireTenant } from "@/server/auth/dal";
-import { channelAvailabilityPhase } from "@/server/channels";
 import { withTenant } from "@/server/db/context";
 import { getConversationThread, getInboxCounters, listConversations } from "@/server/services/inbox";
 import { listAssignableMembers } from "@/server/services/leads";
@@ -66,11 +66,11 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
     if (!thread) return null;
     if (thread.conversation.handlingMode !== "HUMAN_ACTIVE") return "SOFIA répond à cette conversation. Prenez-la pour répondre vous-même.";
     if (!thread.whatsappWindowOpen) {
-      return "La dernière réponse de la cliente date de plus de 24 h : WhatsApp n'autorise alors que les modèles de messages approuvés par Meta (phase 5).";
+      return "La dernière réponse de la cliente date de plus de 24 h : WhatsApp n'autorise alors que les modèles de messages approuvés par Meta.";
     }
-    // The website widget delivers replies itself; WhatsApp and Instagram connect in phases 5 and 6.
+    // The website widget delivers replies itself; WhatsApp and Instagram need their own connection.
     if (!ctx.organization.isDemo && thread.conversation.channel !== "WEBSITE") {
-      return `Pour répondre depuis SOFIA, ${CHANNEL_LABELS[thread.conversation.channel]} doit être connecté (phase ${channelAvailabilityPhase(thread.conversation.channel)}).`;
+      return `Pour répondre depuis SOFIA, ${CHANNEL_LABELS[thread.conversation.channel]} doit être connecté.`;
     }
     return null;
   })();
@@ -82,6 +82,8 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
       timeZone={timeZone}
       currency={ctx.organization.currency}
       canWrite={ctx.can("leads:write")}
+      canReply={ctx.can("conversations:reply")}
+      followUpObstacle={followUpObstacle(thread.lead)}
       members={data.members}
       currentUserId={ctx.user.id}
       canDeleteNotes={ctx.can("leads:delete")}

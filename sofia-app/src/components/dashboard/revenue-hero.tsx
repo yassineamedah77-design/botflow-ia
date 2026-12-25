@@ -7,6 +7,8 @@ import { deltaTone, formatDelta, relativeChange } from "@/lib/dashboard";
 import { formatCurrency } from "@/lib/format";
 import type { PendingRevenue, RecoveredRevenue } from "@/server/services/revenue";
 
+import { RollingNumber } from "./rolling-number";
+
 const REASONS: Array<{ type: AttributionType; label: string }> = [
   { type: "APPOINTMENT_GENERATED", label: "Rendez-vous générés" },
   { type: "LEAD_RECOVERED", label: "Leads récupérés" },
@@ -42,7 +44,7 @@ export function RevenueHero({
 
   return (
     <section aria-labelledby="revenue-title" className="relative overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-md sm:p-7">
-      <div className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-sofia/25 blur-[90px]" aria-hidden />
+      <div className="pointer-events-none absolute -top-24 -right-20 size-72 motion-drift rounded-full bg-sofia/30 blur-[90px]" aria-hidden />
 
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <h2 id="revenue-title" className="flex items-center gap-2 text-sm font-medium text-primary-foreground/70">
@@ -62,7 +64,7 @@ export function RevenueHero({
       </div>
 
       <p className="relative mt-4 font-heading text-[2.75rem] leading-none font-semibold tracking-tight sm:text-[3.25rem]">
-        {formatCurrency(revenue.totalCents, currency)}
+        <RollingNumber key={periodLabel} value={formatCurrency(revenue.totalCents, currency)} />
       </p>
       <p className="relative mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-primary-foreground/60">
         {tone === "none" ? (
@@ -86,7 +88,7 @@ export function RevenueHero({
       </p>
 
       <ul className="relative mt-7 space-y-3 border-t border-white/10 pt-5">
-        {REASONS.map((reason) => {
+        {REASONS.map((reason, index) => {
           const { amountCents, appointments } = revenue.byType[reason.type];
           return (
             <li key={reason.type} className="grid grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_auto] items-center gap-3 text-[0.8125rem]">
@@ -96,8 +98,8 @@ export function RevenueHero({
               </span>
               <span className="h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
                 <span
-                  className="block h-full rounded-full bg-viz-sofia"
-                  style={{ width: largest > 0 ? `${Math.max(amountCents > 0 ? 3 : 0, (amountCents / largest) * 100)}%` : 0 }}
+                  className="motion-grow-x block h-full rounded-full bg-viz-sofia"
+                  style={{ animationDelay: `${250 + index * 90}ms`, width: largest > 0 ? `${Math.max(amountCents > 0 ? 3 : 0, (amountCents / largest) * 100)}%` : 0 }}
                 />
               </span>
               <span className="text-right font-medium tabular-nums">{formatCurrency(amountCents, currency)}</span>

@@ -34,6 +34,8 @@ export const rateLimitPolicies = {
   contactImportsByOrganization: { limit: 30, windowSeconds: 60 * 60 },
   /** Messages sent to SOFIA from the test console, per establishment: each one is a paid model call. */
   sofiaTestsByOrganization: { limit: 200, windowSeconds: 24 * 60 * 60 },
+  /** Test emails of a campaign, sent to the person writing it. */
+  campaignTestsByUser: { limit: 10, windowSeconds: 60 * 60 },
   // Website widget (public, untrusted visitors).
   /** New widget conversations per visitor IP. */
   widgetConversationsByIp: { limit: 10, windowSeconds: 60 * 60 },

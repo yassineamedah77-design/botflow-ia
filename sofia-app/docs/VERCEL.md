@@ -45,8 +45,9 @@ Renseigne ensuite les variables d'environnement, séparément pour **Production*
 | `EMAIL_FROM` | Une adresse du sous-domaine d'envoi, par exemple `SOFIA <sofia@mail.botflow-ia.fr>` |
 | `SIGNUP_ENABLED` | `true` au lancement : l'inscription est aujourd'hui le seul moyen de créer un établissement, le tien comme ceux de tes clientes. Avec `false`, seules les invitations dans un établissement existant restent possibles |
 | `HEALTHCHECK_TOKEN` | Une valeur aléatoire, pour lire le détail de `/api/health` |
+| `CRON_SECRET` | Une valeur aléatoire (`openssl rand -hex 32`), pour Production : elle autorise le passage quotidien des emails automatiques. Vercel l'envoie de lui-même |
 | `ANTHROPIC_API_KEY` | La clé API Anthropic qui permet à SOFIA de répondre (console Anthropic, compte facturable). Sans elle, l'application fonctionne et l'équipe garde la main. Pour Preview, une clé séparée permet de suivre les coûts des tests à part |
-| `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL`, `SOFIA_AI_EFFORT` | Facultatifs : `claude-opus-5-5`, `claude-sonnet-5-5` et `medium` par défaut |
+| `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL`, `SOFIA_AI_EFFORT` | Facultatifs : `claude-sonnet-5-6`, `claude-sonnet-5-5` et `medium` par défaut |
 
 La liste complète, avec les valeurs par défaut, est dans `.env.example`. Une variable invalide est signalée dans les journaux de Vercel dès le démarrage, et l'application refuse alors de servir les pages plutôt que de fonctionner à moitié.
 
@@ -75,7 +76,7 @@ Dans Brevo, ajoute le sous-domaine d'envoi réservé à l'application, `mail.bot
 
 Pour `SMTP_URL`, Brevo donne un identifiant SMTP et une clé SMTP (menu « SMTP & API », onglet SMTP) ; la clé SMTP n'est pas ton mot de passe Brevo. L'identifiant est une adresse email : son `@` s'écrit `%40` dans l'URL, qui prend la forme `smtp://identifiant%40smtp-brevo.com:CLE-SMTP@smtp-relay.brevo.com:587`.
 
-Garde ce sous-domaine pour les emails de l'application uniquement. Les campagnes de réactivation de la Phase 8 partiront d'un autre sous-domaine du même compte Brevo, et la prospection commerciale à froid ne doit jamais partir de `botflow-ia.fr` : une campagne signalée comme indésirable abîmerait la réputation des emails dont tes clientes ont besoin.
+Garde ce sous-domaine pour les emails de l'application uniquement. Les campagnes de réactivation partent aujourd'hui de cette même adresse, en volume limité ; quand il grandira, elles iront sur un autre sous-domaine du même compte Brevo, et la prospection commerciale à froid ne doit jamais partir de `botflow-ia.fr` : une campagne signalée comme indésirable abîmerait la réputation des emails dont tes clientes ont besoin.
 
 ## 6. Vérifier
 
@@ -83,4 +84,4 @@ Après le premier déploiement, ouvre `https://sofia.botflow-ia.fr/api/health` :
 
 ## Ce qui viendra avec les phases suivantes
 
-Les relances automatiques, rappels et campagnes (Phase 8) s'appuieront sur une tâche planifiée qui appelle l'application chaque minute ; elle se configurera avec les Cron Jobs de Vercel (ou n8n). Les webhooks de WhatsApp et d'Instagram (phases 5 et 6) demanderont l'adresse publique en https de l'application, que ce déploiement fournit déjà.
+Les emails automatiques partent avec l'activité de l'application, complétés par une tâche planifiée une fois par jour, la limite du plan gratuit ; voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md) pour passer à toutes les cinq minutes avec le plan Pro. Les webhooks de WhatsApp et d'Instagram (phases 5 et 6) demanderont l'adresse publique en https de l'application, que ce déploiement fournit déjà.

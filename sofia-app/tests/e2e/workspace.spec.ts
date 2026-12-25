@@ -92,9 +92,9 @@ test.describe("onboarding", () => {
     if (wasOpen) await expect(page.getByRole("switch").nth(6)).not.toBeChecked();
     else await expect(page.getByRole("switch").nth(6)).toBeChecked();
 
-    // Steps that depend on later phases say so, without fake buttons.
+    // Connections that are not open yet say so, without fake buttons.
     await page.goto("/onboarding/whatsapp");
-    await expect(page.getByText("Disponible en phase 5", { exact: true })).toBeVisible();
+    await expect(page.getByText("Bientôt", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Connecter/ })).toHaveCount(0);
   });
 });

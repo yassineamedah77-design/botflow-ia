@@ -12,8 +12,8 @@ export interface ChannelSetup {
   channel: Channel;
   title: string;
   provider: "WHATSAPP_CLOUD" | "INSTAGRAM_MESSAGING" | "WEBSITE_WIDGET";
-  /** Delivery phase of the connection. */
-  phase: number;
+  /** What stands between the establishment and the connection, when it is not open yet. */
+  pending?: string;
   description: string;
   requirements: string[];
 }
@@ -24,7 +24,7 @@ export const CHANNEL_SETUP: Record<ChannelSlug, ChannelSetup> = {
     channel: "WHATSAPP",
     title: "WhatsApp",
     provider: "WHATSAPP_CLOUD",
-    phase: 5,
+    pending: "La connexion ouvrira dès que Meta aura validé l'application SOFIA. Vous pouvez déjà réunir les éléments demandés.",
     description: "SOFIA répond sur votre numéro WhatsApp Business, via l'API officielle de Meta.",
     requirements: [
       "Un compte Meta Business vérifié (justificatifs de l'entreprise)",
@@ -38,7 +38,7 @@ export const CHANNEL_SETUP: Record<ChannelSlug, ChannelSetup> = {
     channel: "INSTAGRAM",
     title: "Instagram",
     provider: "INSTAGRAM_MESSAGING",
-    phase: 6,
+    pending: "La connexion ouvrira dès que Meta aura validé l'application SOFIA. Vous pouvez déjà réunir les éléments demandés.",
     description: "SOFIA répond à vos messages privés Instagram via l'API officielle de Meta.",
     requirements: ["Un compte Instagram professionnel", "Ce compte relié à une page Facebook", "L'autorisation d'accès à la messagerie accordée à SOFIA"],
   },
@@ -47,7 +47,6 @@ export const CHANNEL_SETUP: Record<ChannelSlug, ChannelSetup> = {
     channel: "WEBSITE",
     title: "Site web",
     provider: "WEBSITE_WIDGET",
-    phase: 4,
     description: "Un widget de conversation premium sur votre site, ajouté avec une seule ligne de code.",
     requirements: [
       "L'accès à l'administration de votre site (WordPress, Wix, Webflow, Shopify ou code)",

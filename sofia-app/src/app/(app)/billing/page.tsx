@@ -52,8 +52,8 @@ export default async function BillingPage() {
       <Alert variant="info" className="mb-8">
         <LockIcon aria-hidden />
         <AlertDescription className="text-info/85">
-          Le paiement en ligne (Stripe) et le changement de formule depuis l&apos;application arrivent en phase 10. D&apos;ici
-          là, la formule est gérée avec l&apos;équipe BotFlow IA.
+          Votre formule est gérée directement avec l&apos;équipe BotFlow IA : pour en changer, écrivez-nous. Le paiement en ligne n&apos;est pas
+          encore ouvert.
         </AlertDescription>
       </Alert>
       <div className="grid gap-5 md:grid-cols-3">

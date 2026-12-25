@@ -45,9 +45,12 @@ export interface KpiItem {
   delta: Delta;
 }
 
-export function KpiTile({ item, comparison }: { item: KpiItem; comparison: string }) {
+export function KpiTile({ item, comparison, index = 0 }: { item: KpiItem; comparison: string; index?: number }) {
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-xs">
+    <div
+      className="motion-rise flex flex-col rounded-xl border border-border bg-card p-4 shadow-xs transition-[box-shadow,border-color] duration-200 hover:border-input hover:shadow-md"
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-[0.8125rem] leading-snug font-medium text-muted-foreground">{item.label}</h3>
         <Tooltip>
@@ -69,8 +72,8 @@ export function KpiGroup({ title, items, comparison }: { title: string; items: K
     <section aria-label={title}>
       <h3 className="mb-3 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">{title}</h3>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {items.map((item) => (
-          <KpiTile key={item.key} item={item} comparison={comparison} />
+        {items.map((item, index) => (
+          <KpiTile key={item.key} item={item} comparison={comparison} index={index} />
         ))}
       </div>
     </section>

@@ -1,9 +1,10 @@
-import { ArrowRightIcon, CrownIcon, InfoIcon, MegaphoneIcon, ShieldCheckIcon, UploadIcon, UserRoundXIcon } from "lucide-react";
+import { ArrowRightIcon, CrownIcon, InfoIcon, MailIcon, ShieldCheckIcon, UploadIcon, UserRoundXIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "cn";
 
 import { PageHeader } from "@/components/app/page-header";
+import { CampaignDialog, StopCampaignButton } from "@/components/automations/campaign-dialog";
 import { ChannelIcon } from "@/components/leads/lead-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCurrency, formatDate, formatRelativeTime } from "@/lib/format";
 import { requireTenant } from "@/server/auth/dal";
+import { messageLanguage } from "@/server/automations/messages";
 import { withTenant } from "@/server/db/context";
+import { getCampaignAudience } from "@/server/services/automations";
 import { getReactivationOverview, INACTIVITY_OPTIONS, parseInactivity, type ReactivationSegment } from "@/server/services/reactivation";
 
 export const metadata: Metadata = { title: "Réactivation" };
@@ -62,7 +65,10 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
   const ctx = await requireTenant();
   const days = parseInactivity((await props.searchParams).days);
   const now = new Date();
-  const overview = await withTenant(ctx.organization.id, (tx) => getReactivationOverview(tx, ctx.organization.id, days, now));
+  const { overview, audience } = await withTenant(ctx.organization.id, async (tx) => ({
+    overview: await getReactivationOverview(tx, ctx.organization.id, days, now),
+    audience: await getCampaignAudience(tx, ctx.organization.id, days, now),
+  }));
   const currency = ctx.organization.currency;
   const timeZone = ctx.organization.timezone;
   const segments = [overview.segments.neverReturned, overview.segments.lost];
@@ -208,22 +214,18 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <CardTitle>Campagnes de réactivation</CardTitle>
-                    <CardDescription>Message personnalisé, canal et date d&apos;envoi, puis SOFIA répond et propose un rendez-vous.</CardDescription>
+                    <CardDescription>Un email personnalisé à vos clientes inactives. Les rendez-vous pris dans les 30 jours sont comptés ici.</CardDescription>
                   </div>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span tabIndex={0} className="rounded-lg">
-                        <Button disabled>
-                          <MegaphoneIcon aria-hidden />
-                          Nouvelle campagne
-                        </Button>
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
-                      Disponible en phase 8, une fois WhatsApp connecté (modèles de messages approuvés par Meta) et l&apos;envoi d&apos;emails et SMS
-                      marketing en place.
-                    </TooltipContent>
-                  </Tooltip>
+                  {ctx.can("campaigns:manage") ? (
+                    <CampaignDialog
+                      key={days}
+                      days={days}
+                      audience={audience}
+                      establishment={ctx.organization.name}
+                      language={messageLanguage(ctx.organization.defaultLanguage)}
+                      isDemo={ctx.organization.isDemo}
+                    />
+                  ) : null}
                 </div>
               </CardHeader>
               <CardContent>
@@ -235,12 +237,13 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
                       <li key={campaign.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                         <div className="min-w-0">
                           <p className="flex items-center gap-2 font-medium">
-                            <ChannelIcon channel={campaign.channel} />
+                            {campaign.channel === "EMAIL" || campaign.channel === "SMS" ? <MailIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Email" /> : <ChannelIcon channel={campaign.channel} />}
                             <span className="truncate">{campaign.name}</span>
                           </p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            {campaign.startedAt ? `Envoyée le ${formatDate(campaign.startedAt, { timeZone })}` : "Brouillon"} ·{" "}
-                            {campaign.recipients} destinataires · {campaign.replied} réponses · {campaign.booked} rendez-vous · {campaign.optedOut} STOP
+                            {campaign.status === "RUNNING" ? "Envoi en cours" : campaign.status === "CANCELLED" ? "Arrêtée" : campaign.startedAt ? `Envoyée le ${formatDate(campaign.startedAt, { timeZone })}` : "Brouillon"} ·{" "}
+                            {campaign.channel === "EMAIL" ? `${campaign.sent} envoyés sur ${campaign.recipients}` : `${campaign.recipients} destinataires · ${campaign.replied} réponses`} · {campaign.booked}{" "}
+                            rendez-vous · {campaign.optedOut} {campaign.channel === "EMAIL" ? "désinscriptions" : "STOP"}
                           </p>
                         </div>
                         <div className="text-left sm:text-right">
@@ -248,6 +251,7 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
                           {campaign.revenue.estimated > 0 ? (
                             <p className="text-xs text-muted-foreground tabular">+ {formatCurrency(campaign.revenue.estimated, currency)} à venir</p>
                           ) : null}
+                          {campaign.status === "RUNNING" && ctx.can("campaigns:manage") ? <StopCampaignButton campaignId={campaign.id} /> : null}
                         </div>
                       </li>
                     ))}

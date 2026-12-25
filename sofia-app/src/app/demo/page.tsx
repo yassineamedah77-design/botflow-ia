@@ -74,7 +74,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
 
             <ol className="mt-8 grid gap-5">
               {STEPS.map(({ icon: Icon, title, text }, index) => (
-                <li key={title} className="flex gap-4">
+                <li key={title} className="motion-rise flex gap-4" style={{ animationDelay: `${150 + index * 120}ms` }}>
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sofia-soft text-sofia-strong">
                     <Icon className="size-4" aria-hidden />
                   </span>
@@ -88,7 +88,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
               ))}
             </ol>
 
-            <div className="mt-9 grid gap-3">
+            <div className="motion-rise mt-9 grid gap-3" style={{ animationDelay: "520ms" }}>
               {ongoing ? (
                 <>
                   <Link href="/demo/institut" className={buttonVariants({ size: "lg" })}>

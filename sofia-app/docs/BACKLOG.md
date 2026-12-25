@@ -1,20 +1,18 @@
 # Backlog de SOFIA
 
-Ce document rassemble tout ce qui reste à faire en dehors du code des phases : ce que toi seul peux faire (comptes, clés, contrats), ce qui est à optimiser dans ce qui existe déjà, et ce qui mériterait d'être ajouté. Il est mis à jour à chaque phase. Le plan des phases elles-mêmes reste dans [`ROADMAP.md`](ROADMAP.md). Dernière mise à jour : fin de la Phase 4 (widget site web), octobre 2026.
+Ce document rassemble tout ce qui reste à faire en dehors du code des phases : ce que toi seul peux faire (comptes, clés, contrats), ce qui est à optimiser dans ce qui existe déjà, et ce qui mériterait d'être ajouté. Il est mis à jour à chaque phase. Le plan des phases elles-mêmes reste dans [`ROADMAP.md`](ROADMAP.md). Dernière mise à jour : agenda et Analytics, décembre 2026.
 
 ## 1. Ce que toi seul peux faire
 
-### Bloquant aujourd'hui : la clé API Anthropic
+### Bloquant aujourd'hui : le crédit Anthropic
+
+**État au 25 décembre 2026 :** la clé est en place et reconnue sur la démo, mais le compte Anthropic n'a plus de crédit, donc SOFIA ne répond pas. Il faut en acheter dans console.anthropic.com, rubrique « Plans & Billing ». Rien n'est à changer dans SOFIA ensuite. En attendant, chaque message sans réponse est signalé à l'équipe.
 
 Sans elle, SOFIA ne peut pas être activée en production (le contrôle « Moteur d'IA configuré » de Réglages → SOFIA reste rouge) et le banc de test ne peut pas mesurer le vrai modèle. Le widget fonctionne déjà, mais seule l'équipe y répond.
 
 Crée la clé dans la console Anthropic (console.anthropic.com), sur un compte avec un moyen de paiement et du crédit, puis fixe une limite de dépense mensuelle dans la même console : c'est le garde-fou budgétaire au-dessus de celui de SOFIA (1 000 réponses par jour et par établissement sur le widget). Une seconde clé pour les prévisualisations permet de suivre le coût des tests à part, mais elle est facultative.
 
-Le plus sûr est que tu ajoutes la clé toi-même, à deux endroits, plutôt que de me l'envoyer dans la conversation, où elle resterait dans l'historique. Dans Vercel, projet `sofia-saas`, Settings → Environment Variables : `ANTHROPIC_API_KEY`, environnement Production. Une variable ajoutée ne s'applique qu'aux nouveaux déploiements : relance le dernier déploiement (Deployments → Redeploy), ou attends la prochaine fusion. Dans GitHub, dépôt `botflow-ia`, Settings → Secrets and variables → Actions : un secret `ANTHROPIC_API_KEY`. Ce secret sert au workflow « SOFIA AI bench », qui lance le banc de test contre le vrai modèle uniquement quand on le déclenche à la main, et garde le rapport complet trente jours. Dis-moi quand c'est fait : je lance le banc, je t'envoie les résultats et le coût mesuré, puis tu peux activer SOFIA sur ton établissement.
-
-### Mettre la démo prospects en ligne
-
-La démo est prête dans le code. Il reste à créer sa base Neon et son projet Vercel, puis à brancher `demo.botflow-ia.fr`, comme l'explique [`DEMO.md`](DEMO.md). Si tu autorises le connecteur Neon dans Claude, je peux créer la base moi-même ; sinon, c'est un quart d'heure de ton côté.
+Le plus sûr est que tu ajoutes la clé toi-même, à deux endroits, plutôt que de me l'envoyer dans la conversation, où elle resterait dans l'historique. Dans Vercel, projet `sofia-saas`, Settings → Environment Variables : `ANTHROPIC_API_KEY`, environnement Production. Une variable ajoutée ne s'applique qu'aux nouveaux déploiements : relance le dernier déploiement (Deployments → Redeploy), ou attends la prochaine fusion. Dans GitHub, dépôt `botflow-ia`, Settings → Secrets and variables → Actions : un secret `ANTHROPIC_API_KEY`. Ce secret sert au workflow « SOFIA AI bench », qui lance le banc de test contre le vrai modèle uniquement quand on le déclenche à la main, et garde le rapport complet trente jours. Il compare un ou plusieurs modèles sur les mêmes questions et cesse de lancer des réponses quand le budget choisi (1 $ par défaut, tous modèles compris) est presque atteint. Dis-moi quand c'est fait : je lance le banc, je t'envoie les résultats et le coût mesuré, puis tu peux activer SOFIA sur ton établissement.
 
 ### Ménage des accès
 
@@ -52,7 +50,7 @@ Rien de ce tableau ne bloque le lancement. Chaque ligne dit quand l'amélioratio
 | Calcul des réponses du widget | La réponse de SOFIA est calculée juste après l'envoi du message, dans la même fonction, limitée à 60 secondes. Si cette fonction est interrompue, le message reste sans réponse : la visiteuse peut réécrire après 75 secondes, et la conversation reste visible dans l'inbox | Passer ces réponses par la file de tâches de la Phase 8, avec nouvelles tentatives et alerte à l'équipe si la réponse n'arrive pas | Phase 8, avec le moteur de tâches |
 | Limites anti-abus | Comptées dans PostgreSQL : une écriture en base par message reçu | Un stockage en mémoire partagé (Redis, par exemple Upstash) | Si la base devient le goulot d'étranglement |
 | Robots sur le widget | Limites par adresse IP, champ piège et contrôle de l'origine des messages | Un contrôle invisible anti-robots (Vercel BotID ou Cloudflare Turnstile) sur le premier message | Dès qu'un abus réel apparaît dans les journaux |
-| Coût et qualité du modèle | Claude Opus 5.5 avec un effort moyen, Claude Sonnet 5.5 en secours | Avec la clé, mesurer au banc de test la qualité et le coût par message, essayer un effort plus bas et Sonnet 5.5 comme modèle principal, et vérifier que la Knowledge Base est bien servie depuis le cache (les jetons lus en cache sont enregistrés à chaque réponse) | Dès que la clé est là |
+| Coût et qualité du modèle | Claude Sonnet 5.6 avec un effort moyen, choisi après mesure au banc de test (81 réponses réussies sur 81, voir [`PHASE-3.md`](PHASE-3.md)), Claude Sonnet 5.5 en secours | Essayer un effort plus bas, et comparer le coût réel par message à la mesure | Après les premières semaines d'usage réel |
 | Budget quotidien du widget | 1 000 réponses de SOFIA par jour et par établissement, identique pour tous | Un budget par plan (STARTER, GROWTH, PRO), réglable par établissement depuis l'espace Super Admin | Phase 10, avec les plans |
 | Recherche dans les documents | Recherche par mots, insensible aux accents | Recherche par le sens (pgvector) | Quand un établissement dépasse quelques dizaines de documents |
 | Documents de la Knowledge Base | Collés en texte | Import de PDF et de pages web | Quand une cliente le demande |
@@ -61,6 +59,8 @@ Rien de ce tableau ne bloque le lancement. Chaque ligne dit quand l'amélioratio
 | Site vitrine (racine du dépôt) | 26 erreurs de lint relevées à l'audit, et la route `/api/lead` écrit le formulaire complet dans les journaux de Vercel | Corriger le lint, et ne plus écrire de données personnelles en clair dans les journaux (point RGPD) | À planifier, c'est hors de SOFIA |
 
 ## 3. À ajouter
+
+**Interface en portugais.** SOFIA parle portugais aux clientes, mais le tableau de bord n'existe qu'en français. À prévoir avant de vendre à une clinique portugaise dont la gérante ne lit pas le français.
 
 Ces idées ne sont pas dans le plan des phases. Elles sont classées par intérêt commercial ; aucune n'est commencée sans ton accord.
 

@@ -140,7 +140,11 @@ export const automationType = pgEnum("automation_type", [
   "APPOINTMENT_REMINDER",
   "NO_SHOW_RECOVERY",
   "REACTIVATION",
+  "APPOINTMENT_CONFIRMATION",
 ]);
+
+/** How an automatic message leaves SOFIA. Wider than `channel`: email carries no conversation. */
+export const outreachChannel = pgEnum("outreach_channel", ["EMAIL", "SMS", "WHATSAPP", "INSTAGRAM", "WEBSITE"]);
 
 export const followupStatus = pgEnum("followup_status", [
   "SCHEDULED",

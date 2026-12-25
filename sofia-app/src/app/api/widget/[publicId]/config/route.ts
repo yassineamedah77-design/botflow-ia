@@ -1,6 +1,7 @@
 import { after, type NextRequest } from "next/server";
 
 import { isOriginAllowed } from "@/lib/widget";
+import { runAllAutomationsWhileActive } from "@/server/automations/triggers";
 import { appOrigin } from "@/server/widget/http";
 import { isWidgetOpen, loadPublicWidgetCached } from "@/server/widget/public";
 import { recordWidgetSeen } from "@/server/widget/visitor";
@@ -25,7 +26,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/widget/[
   // SOFIA's own pages (the preview): browsers send no Origin on a same-origin GET.
   const fromSofia = origin === appOrigin() || (!origin && request.headers.get("sec-fetch-site") === "same-origin");
   const allowed = fromSofia || isOriginAllowed(origin, widget.settings.allowedDomains);
-  if (allowed) after(() => recordWidgetSeen(widget, origin));
+  if (allowed) {
+    after(() => recordWidgetSeen(widget, origin));
+    runAllAutomationsWhileActive();
+  }
   return Response.json(
     {
       enabled: isWidgetOpen(widget) && allowed,

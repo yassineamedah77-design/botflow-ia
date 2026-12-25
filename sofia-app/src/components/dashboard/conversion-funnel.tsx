@@ -52,8 +52,8 @@ export function ConversionFunnel({
                 </div>
                 <div className="h-2.5 rounded-full bg-muted" aria-hidden>
                   <div
-                    className={`h-full rounded-full ${STEP_COLORS[index]}`}
-                    style={{ width: `${step.value > 0 ? Math.max(2, (step.value / incoming) * 100) : 0}%` }}
+                    className={`motion-grow-x h-full rounded-full ${STEP_COLORS[index]}`}
+                    style={{ animationDelay: `${150 + index * 110}ms`, width: `${step.value > 0 ? Math.max(2, (step.value / incoming) * 100) : 0}%` }}
                   />
                 </div>
               </li>

@@ -325,6 +325,10 @@ export async function handleInboundMessage(
     humanAlreadyRequested: Boolean(conversation.humanRequestedAt),
     now,
     requestId: conversationId,
+  }).catch((error: unknown): Extract<RunTurnResult, { status: "failed" }> => {
+    // Whatever went wrong, the customer must not be left without anyone: the team is told below.
+    logger.error("SOFIA turn crashed", { err: error, organizationId, conversationId });
+    return { status: "failed", reason: "unavailable", detail: error instanceof Error ? error.message : "Unexpected error" };
   });
 
   if (result.status === "failed") {
@@ -335,7 +339,7 @@ export async function handleInboundMessage(
         organizationId,
         type: "HUMAN_REQUESTED",
         title: "SOFIA n'a pas pu répondre",
-        body: result.reason === "not_configured" ? "Le moteur d'IA n'est pas configuré : répondez à cette cliente." : "Répondez à cette cliente : SOFIA n'a pas pu formuler de réponse fiable.",
+        body: result.reason === "not_configured" ? "Le moteur d'IA est indisponible (clé API ou crédit Anthropic à vérifier) : répondez à cette cliente." : "Répondez à cette cliente : SOFIA n'a pas pu formuler de réponse fiable.",
         linkUrl: `/inbox?conversation=${conversationId}`,
         entityType: "conversation",
         entityId: conversationId,

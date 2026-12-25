@@ -78,6 +78,57 @@ function layout({ preheader, heading, paragraphs, action, footnote }: LayoutOpti
 </html>`;
 }
 
+interface CustomerLayoutOptions {
+  language: string;
+  senderName: string;
+  preheader: string;
+  heading: string;
+  /** Already escaped. */
+  paragraphs: string[];
+  details: Array<{ label: string; value: string }>;
+  action?: { label: string; url: string };
+  sentBy: string;
+  unsubscribe?: { label: string; url: string };
+}
+
+/** Emails to an establishment's own clients: its name, not SOFIA's, at the top. */
+export function customerLayout(options: CustomerLayoutOptions) {
+  const paragraph = (value: string) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${COLORS.ink};">${value}</p>`;
+  const details = options.details.length
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:4px 0 20px;background:${COLORS.background};border-radius:12px;">${options.details
+        .map(
+          (detail) =>
+            `<tr><td style="padding:11px 16px;font-size:13px;color:${COLORS.muted};vertical-align:top;width:92px;">${escapeHtml(detail.label)}</td><td style="padding:11px 16px 11px 0;font-size:15px;line-height:1.45;font-weight:600;color:${COLORS.ink};">${escapeHtml(detail.value)}</td></tr>`,
+        )
+        .join("")}</table>`
+    : "";
+  const action = options.action
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:4px 0 8px;"><tr><td style="border-radius:10px;background:${COLORS.ink};"><a href="${escapeHtml(options.action.url)}" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:${COLORS.background};text-decoration:none;">${escapeHtml(options.action.label)}</a></td></tr></table>`
+    : "";
+  const [first = "", second = "", ...others] = options.paragraphs;
+  return `<!doctype html>
+<html lang="${escapeHtml(options.language)}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(options.heading)}</title></head>
+<body style="margin:0;padding:0;background:${COLORS.background};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(options.preheader)}</span>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${COLORS.background};padding:40px 16px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
+      <tr><td style="padding:0 4px 20px;font-size:16px;font-weight:600;color:${COLORS.ink};">${escapeHtml(options.senderName)}</td></tr>
+      <tr><td style="background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:16px;padding:32px 28px;">
+        <h1 style="margin:0 0 20px;font-size:21px;line-height:1.3;font-weight:600;color:${COLORS.ink};">${escapeHtml(options.heading)}</h1>
+        ${paragraph(first)}${second ? paragraph(second) : ""}${details}${others.map(paragraph).join("")}${action}
+      </td></tr>
+      <tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.6;color:${COLORS.muted};">
+        ${escapeHtml(options.sentBy)}${options.unsubscribe ? `<br><a href="${escapeHtml(options.unsubscribe.url)}" style="color:${COLORS.muted};">${escapeHtml(options.unsubscribe.label)}</a>` : ""}
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+}
+
 function text(lines: Array<string | undefined>) {
   return lines.filter((line) => line !== undefined).join("\n");
 }

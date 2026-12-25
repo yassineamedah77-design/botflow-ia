@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { ConversationPreview } from "@/components/brand/conversation-preview";
 import { WidgetPreview } from "@/components/channels/widget-preview";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDuration } from "@/lib/format";
@@ -74,7 +75,7 @@ export default async function DemoInstitutePage() {
 
       <main>
         <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-8 pb-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:pt-14">
-          <div>
+          <div className="motion-rise">
             <p className="text-xs font-semibold tracking-[0.2em] text-sofia-strong uppercase">Institut de beauté · Paris 4e</p>
             <h1 className="mt-4 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">
               Révélez l&apos;éclat naturel de votre peau.
@@ -94,10 +95,22 @@ export default async function DemoInstitutePage() {
               </ul>
             </div>
           </div>
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#f3d9c9] via-[#f7e9de] to-[#e8cdbb]" aria-hidden>
-            <div className="absolute -right-16 -bottom-16 size-72 rounded-full bg-white/40 blur-2xl" />
-            <div className="absolute top-10 left-10 size-40 rounded-full bg-sofia/20 blur-3xl" />
-            <p className="absolute bottom-8 left-8 font-heading text-3xl font-semibold text-[#7a4a35]/70">Maison Éclat</p>
+          <div className="motion-rise relative flex min-h-[30rem] items-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#f3d9c9] via-[#f7e9de] to-[#e8cdbb] p-6 sm:p-9" style={{ animationDelay: "120ms" }}>
+            <div className="motion-drift absolute -right-16 -bottom-16 size-72 rounded-full bg-white/50 blur-2xl" aria-hidden />
+            <div className="motion-drift absolute top-6 left-6 size-48 rounded-full bg-sofia/25 blur-3xl" style={{ animationDelay: "-6s" }} aria-hidden />
+            <div className="motion-float relative w-full">
+              <ConversationPreview
+                tone="light"
+                caption="Exemple de conversation"
+                messages={[
+                  { from: "client", text: "Bonjour, combien coûte un Hydrafacial ?" },
+                  { from: "sofia", text: "L'Hydrafacial Signature est à 180 € pour 1 heure. Souhaitez-vous prendre rendez-vous ?" },
+                  { from: "client", text: "Oui, samedi matin si possible" },
+                  { from: "sofia", text: "C'est noté : samedi matin. L'équipe vous confirme l'horaire très vite." },
+                ]}
+                outcome="Demande transmise à l'équipe"
+              />
+            </div>
           </div>
         </section>
 
@@ -106,7 +119,7 @@ export default async function DemoInstitutePage() {
             <h2 className="font-heading text-3xl font-semibold tracking-tight">Nos soins</h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {catalog.map((service) => (
-                <li key={service.id} className="flex flex-col rounded-2xl border border-[#eadfd6] bg-white p-5">
+                <li key={service.id} className="motion-reveal flex flex-col rounded-2xl border border-[#eadfd6] bg-white p-5 transition-shadow duration-200 hover:shadow-lg">
                   <p className="text-xs font-medium tracking-wide text-[#9a8a80] uppercase">{service.category}</p>
                   <p className="mt-1.5 font-semibold">{service.name}</p>
                   {service.description ? <p className="mt-2 flex-1 text-sm leading-relaxed text-[#6b5f58]">{service.description}</p> : null}
@@ -121,7 +134,7 @@ export default async function DemoInstitutePage() {
         </section>
 
         <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-8 md:grid-cols-2">
-          <div id="horaires">
+          <div id="horaires" className="motion-reveal">
             <h2 className="flex items-center gap-2 font-heading text-2xl font-semibold tracking-tight">
               <ClockIcon className="size-5 text-sofia-strong" aria-hidden />
               Horaires
@@ -140,7 +153,7 @@ export default async function DemoInstitutePage() {
               })}
             </dl>
           </div>
-          <div id="contact">
+          <div id="contact" className="motion-reveal">
             <h2 className="font-heading text-2xl font-semibold tracking-tight">Nous trouver</h2>
             <ul className="mt-5 grid gap-3 text-sm text-[#4a403b]">
               <li className="flex gap-2">

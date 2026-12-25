@@ -53,7 +53,7 @@ export type ConsoleAnswer =
   | { status: "unavailable"; message: string };
 
 const UNAVAILABLE_MESSAGES = {
-  not_configured: "SOFIA n'est pas encore reliée à son modèle d'intelligence artificielle : la clé API Anthropic doit être configurée sur le serveur.",
+  not_configured: "SOFIA n'a pas accès à son modèle d'intelligence artificielle : vérifiez la clé API Anthropic du serveur et le crédit du compte (console.anthropic.com, Plans & Billing).",
   unavailable: "Le modèle d'intelligence artificielle ne répond pas en ce moment. Réessayez dans un instant : en conversation réelle, la cliente serait transmise à votre équipe.",
   refusal: "Le modèle a refusé de répondre à ce message. En conversation réelle, la cliente serait transmise à votre équipe.",
   invalid_output: "La réponse du modèle était inexploitable. En conversation réelle, la cliente serait transmise à votre équipe.",

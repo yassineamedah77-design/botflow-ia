@@ -383,8 +383,10 @@ export async function listVisitorMessages(
     const humanActive = conversation.handlingMode === "HUMAN_ACTIVE";
     const contactKnown = Boolean(lead?.phone || lead?.email);
     const lastAction = (lastAnswer?.aiMetadata as { action?: { type?: string } } | null)?.action?.type;
+    // SOFIA already gave up on this message: the window stops showing her writing and offers to leave contact details.
+    const handedToTeam = Boolean(conversation.humanRequestedAt && lastVisible && conversation.humanRequestedAt >= lastVisible.createdAt);
     const awaitingReply =
-      sofiaActive && !humanActive && lastVisible?.direction === "INBOUND" && now.getTime() - lastVisible.createdAt.getTime() < ANSWER_WINDOW_MS;
+      sofiaActive && !humanActive && !handedToTeam && lastVisible?.direction === "INBOUND" && now.getTime() - lastVisible.createdAt.getTime() < ANSWER_WINDOW_MS;
     const teamAnswers = !sofiaActive || humanActive || Boolean(conversation.humanRequestedAt);
     return {
       messages: rows.map(toVisitorMessage),

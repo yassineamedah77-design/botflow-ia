@@ -10,7 +10,7 @@ La clinique a aussitôt sa page publique, par exemple `https://demo.botflow-ia.f
 
 Clínica Lumina est la clinique fictive permanente, à Braga, avec la limpeza de pele à 60 €. Le bouton « Remettre Clínica Lumina à zéro » la recrée vide, à la même adresse `/d/clinica-lumina`. Les cliniques préparées ne sont pas effacées au bout de 24 heures : tu les supprimes toi-même après l'appel.
 
-Deux limites, voulues. SOFIA ne propose pas de créneau précis, car elle n'a pas encore d'agenda (Phase 7) : elle note la demande avec le jour et le moment souhaités, et l'équipe confirme. Et le temps de réponse sera mesuré dès que la clé Anthropic sera en place ; s'il dépasse 20 secondes, `SOFIA_AI_EFFORT=low` sur le projet de démo le réduit.
+Deux limites, voulues. SOFIA ne propose pas elle-même de créneau précis : elle note la demande avec le jour et le moment souhaités, et l'équipe l'inscrit dans l'agenda. Et le temps de réponse sera mesuré dès que la clé Anthropic sera en place ; s'il dépasse 20 secondes, `SOFIA_AI_EFFORT=low` sur le projet de démo le réduit.
 
 ## Ce qui protège la démo
 
@@ -44,6 +44,8 @@ Il faut un second projet Vercel et une seconde base Neon, en suivant [`VERCEL.md
 | `ENCRYPTION_KEY` | Une nouvelle clé (`openssl rand -base64 32`), différente de celle de la production |
 | `ANTHROPIC_API_KEY` | Idéalement une clé dédiée à la démo, pour suivre son coût à part |
 | `DEMO_ADMIN_KEY` | La clé de ta page des cliniques, longue et aléatoire (`openssl rand -base64 32`) ; sans elle, la page n'existe pas |
+
+**Les versions d'essai.** Le projet de démo n'a pas de base pour les prévisualisations : `ignoreCommand`, dans `vercel.json`, les saute pour ce projet seulement (reconnu par son identifiant). La branche `main` se déploie toujours, et la plateforme garde ses prévisualisations.
 
 **Le domaine.** Ajoute `demo.botflow-ia.fr` au projet, puis le `CNAME` indiqué par Vercel chez Infomaniak, comme pour `sofia.botflow-ia.fr`.
 
