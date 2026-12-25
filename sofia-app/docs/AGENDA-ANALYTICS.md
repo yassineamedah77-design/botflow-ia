@@ -12,7 +12,7 @@ Un rendez-vous se confirme, se déplace ou s'annule. Une fois l'heure passée, l
 
 **Ce qui est attribué à SOFIA.** Quand SOFIA a recueilli une demande de rendez-vous dans les 14 jours précédents et que l'équipe fixe l'horaire, le rendez-vous compte comme obtenu grâce à elle. Le montant reste « en attente » jusqu'à la venue de la cliente. Un rendez-vous pris par l'équipe sans demande recueillie par SOFIA ne lui est jamais attribué.
 
-**Limites.** La cliente n'est pas prévenue automatiquement : l'interface le dit. SOFIA recueille la demande mais ne réserve pas elle-même. Google Calendar et Calendly ne sont pas reliés.
+**Limites.** La cliente reçoit une confirmation par email si l'automatisation est activée, voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md). SOFIA recueille la demande mais ne réserve pas elle-même. Google Calendar et Calendly ne sont pas reliés.
 
 ## Analytics
 
