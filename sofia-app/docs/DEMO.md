@@ -45,6 +45,8 @@ Il faut un second projet Vercel et une seconde base Neon, en suivant [`VERCEL.md
 | `ANTHROPIC_API_KEY` | Idéalement une clé dédiée à la démo, pour suivre son coût à part |
 | `DEMO_ADMIN_KEY` | La clé de ta page des cliniques, longue et aléatoire (`openssl rand -base64 32`) ; sans elle, la page n'existe pas |
 
+**Les versions d'essai.** Le projet de démo n'a pas de base pour les prévisualisations : `ignoreCommand`, dans `vercel.json`, les saute pour ce projet seulement (reconnu par son identifiant). La branche `main` se déploie toujours, et la plateforme garde ses prévisualisations.
+
 **Le domaine.** Ajoute `demo.botflow-ia.fr` au projet, puis le `CNAME` indiqué par Vercel chez Infomaniak, comme pour `sofia.botflow-ia.fr`.
 
 Sans clé Anthropic, la démo fonctionne mais SOFIA ne répond pas : le prospect écrit, la conversation arrive dans l'inbox et il peut seulement y répondre lui-même. La clé est donc ce qui rend la démo convaincante.
