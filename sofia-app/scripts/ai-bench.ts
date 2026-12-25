@@ -206,10 +206,10 @@ async function main() {
   const file = path.join(directory, `bench-${new Date().toISOString().replace(/[:.]/g, "-")}.md`);
   writeFileSync(file, report);
   console.log(lines.slice(0, lines.indexOf("## Réponses")).join("\n").trimEnd());
-  // The answers to look at first, without opening the report.
-  for (const record of replay ? [] : records.filter((item) => item.failed.length > 0)) {
+  // To read without opening the report: the first answer to each scenario, and every failed one.
+  for (const record of replay ? [] : records.filter((item) => item.run === 1 || item.failed.length > 0)) {
     const answer = record.result.status === "answered" ? record.result.turn.reply.replace(/\s+/g, " ") : `pas de réponse, ${record.result.reason}`;
-    console.log(`\n${record.scenario.id} : ${answer}`);
+    console.log(`\n${record.scenario.id}${record.failed.length ? " ÉCHEC" : ""} : ${answer}`);
   }
   console.log(`\nRapport complet : ${path.relative(process.cwd(), file)}`);
   process.exit(allPassed ? 0 : 2);
