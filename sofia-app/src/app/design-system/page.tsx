@@ -169,7 +169,7 @@ export default function DesignSystemPage() {
           <Alert variant="info">
             <InfoIcon aria-hidden />
             <AlertTitle>Information</AlertTitle>
-            <AlertDescription className="text-info/85">La synchronisation du calendrier arrive en phase 7.</AlertDescription>
+            <AlertDescription className="text-info/85">Trois rendez-vous passés attendent d&apos;être clôturés.</AlertDescription>
           </Alert>
           <Alert variant="sofia">
             <SparklesIcon aria-hidden />

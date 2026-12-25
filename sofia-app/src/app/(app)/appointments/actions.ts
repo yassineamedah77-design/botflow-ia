@@ -6,6 +6,7 @@ import type { ActionState } from "@/lib/forms/action-state";
 import { formatDateTime } from "@/lib/format";
 import { appointmentFormSchema, appointmentMoveSchema, appointmentOutcomeSchema, slotQuerySchema } from "@/lib/validation/appointments";
 import { actionFailure, formObject, validationFailure } from "@/server/actions";
+import { runAutomationsSoon } from "@/server/automations/triggers";
 import { getActionTenant } from "@/server/auth/dal";
 import { getRequestMeta } from "@/server/security/request";
 import {
@@ -49,6 +50,7 @@ export async function createAppointmentAction(_state: ActionState, formData: For
   try {
     const ctx = await getActionTenant();
     const { startsAt } = await createAppointment(ctx, parsed.data, await getRequestMeta());
+    runAutomationsSoon(ctx.organization.id);
     revalidateAgenda();
     return { status: "success", message: `Rendez-vous enregistré : ${formatDateTime(startsAt, { timeZone: ctx.organization.timezone })}.` };
   } catch (error) {
@@ -62,6 +64,7 @@ export async function moveAppointmentAction(input: { appointmentId: string; day:
   try {
     const ctx = await getActionTenant();
     const { startsAt } = await moveAppointment(ctx, parsed.data, await getRequestMeta());
+    runAutomationsSoon(ctx.organization.id);
     revalidateAgenda();
     return { status: "success", message: `Nouveau créneau : ${formatDateTime(startsAt, { timeZone: ctx.organization.timezone })}.` };
   } catch (error) {
@@ -80,7 +83,9 @@ export async function setAppointmentOutcomeAction(input: { appointmentId: string
   const parsed = appointmentOutcomeSchema.safeParse(input);
   if (!parsed.success) return { status: "error", message: "Rendez-vous introuvable." };
   try {
-    await setAppointmentOutcome(await getActionTenant(), parsed.data, await getRequestMeta());
+    const ctx = await getActionTenant();
+    await setAppointmentOutcome(ctx, parsed.data, await getRequestMeta());
+    runAutomationsSoon(ctx.organization.id);
     revalidateAgenda();
     return { status: "success", message: OUTCOME_MESSAGES[parsed.data.outcome] };
   } catch (error) {

@@ -14,6 +14,7 @@ import { formatPhone } from "@/lib/phone";
 import { formatClockTime } from "@/lib/pricing";
 import { zonedParts, zonedTimeToUtc } from "@/lib/timezone";
 import { requireTenant } from "@/server/auth/dal";
+import { loadAutomationSettings } from "@/server/automations/engine";
 import { withTenant } from "@/server/db/context";
 import { countAppointmentsToClose, getAgendaSettings, getLeadOption, listAppointments } from "@/server/services/appointments";
 
@@ -58,11 +59,12 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
   };
   const leadId = typeof lead === "string" && UUID_PATTERN.test(lead) ? lead : null;
 
-  const { items, settings, toClose, initialLead } = await withTenant(organizationId, async (tx) => ({
+  const { items, settings, toClose, initialLead, confirmationOn } = await withTenant(organizationId, async (tx) => ({
     items: await listAppointments(tx, organizationId, range),
     settings: await getAgendaSettings(tx, organizationId),
     toClose: await countAppointmentsToClose(tx, organizationId, now),
     initialLead: leadId ? await getLeadOption(tx, organizationId, leadId) : null,
+    confirmationOn: (await loadAutomationSettings(tx, organizationId)).APPOINTMENT_CONFIRMATION.isEnabled,
   }));
 
   const visible = items.filter((item) => item.status !== "CANCELLED");
@@ -130,6 +132,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
               today={today}
               initialDay={day}
               initialLead={initialLead}
+              confirmationOn={confirmationOn}
               defaultOpen={Boolean(initialLead)}
             />
           ) : null
@@ -189,6 +192,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
             nowMinute={nowParts.hour * 60 + nowParts.minute}
             today={today}
             canWrite={canWrite}
+            confirmationOn={confirmationOn}
           />
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground" aria-label="Couleurs de l'agenda">
             {LEGEND.map(([label, color]) => (

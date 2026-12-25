@@ -10,7 +10,7 @@ La clinique a aussitôt sa page publique, par exemple `https://demo.botflow-ia.f
 
 Clínica Lumina est la clinique fictive permanente, à Braga, avec la limpeza de pele à 60 €. Le bouton « Remettre Clínica Lumina à zéro » la recrée vide, à la même adresse `/d/clinica-lumina`. Les cliniques préparées ne sont pas effacées au bout de 24 heures : tu les supprimes toi-même après l'appel.
 
-Deux limites, voulues. SOFIA ne propose pas de créneau précis, car elle n'a pas encore d'agenda (Phase 7) : elle note la demande avec le jour et le moment souhaités, et l'équipe confirme. Et le temps de réponse sera mesuré dès que la clé Anthropic sera en place ; s'il dépasse 20 secondes, `SOFIA_AI_EFFORT=low` sur le projet de démo le réduit.
+Deux limites, voulues. SOFIA ne propose pas elle-même de créneau précis : elle note la demande avec le jour et le moment souhaités, et l'équipe l'inscrit dans l'agenda. Et le temps de réponse sera mesuré dès que la clé Anthropic sera en place ; s'il dépasse 20 secondes, `SOFIA_AI_EFFORT=low` sur le projet de démo le réduit.
 
 ## Ce qui protège la démo
 

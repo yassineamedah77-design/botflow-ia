@@ -38,13 +38,14 @@ export const PROVISIONED_INTEGRATIONS: IntegrationProvider[] = [
 
 /**
  * Default automation settings from the specification. All are disabled until
- * a channel is connected and the establishment turns them on.
+ * the establishment turns them on.
  */
 export const DEFAULT_AUTOMATION_CONFIG: Record<AutomationType, Record<string, unknown>> = {
   LEAD_RECOVERY: { steps: [{ delayMinutes: 120 }, { delayMinutes: 1440 }, { delayMinutes: 4320 }] },
   APPOINTMENT_REMINDER: { steps: [{ minutesBefore: 2880 }, { minutesBefore: 1440 }, { minutesBefore: 180 }] },
   NO_SHOW_RECOVERY: { steps: [{ delayMinutes: 60 }, { delayMinutes: 1440 }] },
   REACTIVATION: { inactivityDays: [60, 90, 120] },
+  APPOINTMENT_CONFIRMATION: {},
 };
 
 export function slugify(value: string): string {
@@ -197,7 +198,8 @@ export async function getSetupChecklist(tx: Transaction, organizationId: string)
     profile: Boolean(profile?.phone && profile.addressLine && profile.city),
     services: (serviceCount?.value ?? 0) > 0,
     hours: (hoursCount?.value ?? 0) > 0,
-    calendar: connected("GOOGLE_CALENDAR") || connected("CALENDLY"),
+    // The SOFIA agenda is built in: it offers slots as soon as it has services and hours.
+    calendar: (serviceCount?.value ?? 0) > 0 && (hoursCount?.value ?? 0) > 0,
     whatsapp: connected("WHATSAPP_CLOUD"),
     instagram: connected("INSTAGRAM_MESSAGING"),
     widget: connected("WEBSITE_WIDGET"),

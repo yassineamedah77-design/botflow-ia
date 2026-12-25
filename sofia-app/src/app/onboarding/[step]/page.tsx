@@ -24,7 +24,7 @@ import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { EstablishmentForm } from "@/components/onboarding/establishment-form";
 import { HoursEditor } from "@/components/onboarding/hours-editor";
 import { ServicesManager } from "@/components/onboarding/services-manager";
-import { StepList, stepPhase } from "@/components/onboarding/step-list";
+import { StepList, stepSoon } from "@/components/onboarding/step-list";
 import { SofiaActivation } from "@/components/sofia/sofia-activation";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -84,13 +84,13 @@ function Requirement({ done, children }: { done: boolean; children: React.ReactN
   );
 }
 
-function PhaseNotice({ phase, children }: { phase: number; children: React.ReactNode }) {
+function SoonNotice({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 rounded-xl border border-dashed border-input bg-muted/30 p-5">
       <ClockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="text-sm leading-relaxed text-muted-foreground">
         <Badge variant="muted" className="mb-2">
-          Disponible en phase {phase}
+          Bientôt
         </Badge>
         <p>{children}</p>
       </div>
@@ -119,7 +119,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
   const previous = ONBOARDING_STEPS[index - 1];
   const next = ONBOARDING_STEPS[index + 1];
   const canEdit = ctx.can("knowledge:write");
-  const phase = stepPhase(step);
+  const soon = stepSoon(step);
   const statusOf = (provider: string) => data.integrations.find((integration) => integration.provider === provider)?.status ?? "NOT_CONNECTED";
   const pricedServices = data.services.filter((service) => describePrice(service.priceType, service.priceCents).configured);
   const unpricedServices = data.services.filter((service) => !describePrice(service.priceType, service.priceCents).configured);
@@ -163,8 +163,8 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
                 horaires se renseignent dès aujourd&apos;hui : comptez une dizaine de minutes.
               </p>
               <p>
-                Le widget de votre site et l&apos;activation de SOFIA sont disponibles. Le calendrier, WhatsApp et Instagram arrivent avec les prochaines
-                versions et sont marqués « Phase » : rien n&apos;est simulé, chaque coche correspond à votre configuration réelle.
+                Le widget de votre site, l&apos;agenda et l&apos;activation de SOFIA sont prêts. WhatsApp et Instagram, marqués « Bientôt », ouvriront après la
+                validation de Meta. Rien n&apos;est simulé : chaque coche correspond à votre configuration réelle.
               </p>
             </CardContent>
           </Card>
@@ -222,31 +222,26 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
         <div className="grid gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Trois façons de gérer vos rendez-vous</CardTitle>
-              <CardDescription>Vous choisirez celle qui correspond à votre organisation actuelle.</CardDescription>
+              <CardTitle>L&apos;agenda SOFIA</CardTitle>
+              <CardDescription>Inclus, sans rien installer : il se construit avec ce que vous avez déjà renseigné.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <ul className="grid gap-4">
-                {[
-                  { title: "Agenda SOFIA", text: "Inclus : un agenda par praticienne, avec vos horaires et la durée de chaque prestation." },
-                  { title: "Google Calendar", text: "SOFIA lit vos disponibilités et ajoute les rendez-vous dans votre agenda existant." },
-                  { title: "Calendly", text: "Si vous réservez déjà avec Calendly, SOFIA s'appuie sur vos types de rendez-vous." },
-                ].map((option) => (
-                  <li key={option.title} className="flex gap-3">
-                    <CalendarClockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span>
-                      <span className="block text-sm font-medium text-foreground">{option.title}</span>
-                      <span className="mt-0.5 block text-[0.8125rem] leading-relaxed text-muted-foreground">{option.text}</span>
-                    </span>
-                  </li>
-                ))}
+            <CardContent className="grid gap-5">
+              <ul className="grid gap-3">
+                <Requirement done={data.checklist.services}>Vos prestations, pour la durée de chaque rendez-vous</Requirement>
+                <Requirement done={data.checklist.hours}>Vos horaires, pour ne proposer que des créneaux ouverts</Requirement>
               </ul>
+              <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
+                <CalendarClockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Quand une cliente demande un rendez-vous, SOFIA vous transmet sa demande et votre équipe l&apos;inscrit dans l&apos;agenda. Un même créneau ne
+                peut pas être réservé deux fois chez la même praticienne.
+              </p>
+              {data.checklist.calendar ? (
+                <Link href="/appointments" className={buttonVariants({ variant: "outline", className: "w-fit" })}>
+                  Ouvrir l&apos;agenda
+                </Link>
+              ) : null}
             </CardContent>
           </Card>
-          <PhaseNotice phase={7}>
-            Le calendrier arrive avec le module Rendez-vous. D&apos;ici là, SOFIA ne réserve rien à votre place : aucun créneau n&apos;est proposé sans
-            agenda connecté.
-          </PhaseNotice>
         </div>
       );
       break;
@@ -334,10 +329,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
               </p>
             </CardContent>
           </Card>
-          <PhaseNotice phase={channel.phase}>
-            La connexion {channel.title === "Site web" ? "du widget" : channel.title} sera disponible en phase {channel.phase}. Le statut
-            « Connecté » ne s&apos;affichera qu&apos;après une connexion réellement vérifiée.
-          </PhaseNotice>
+          <SoonNotice>{channel.pending} Le statut « Connecté » ne s&apos;affichera qu&apos;après une connexion réellement vérifiée.</SoonNotice>
         </div>
       );
       break;
@@ -437,7 +429,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
           </div>
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Étape {index + 1} sur {ONBOARDING_STEPS.length}
-            {phase ? ` · phase ${phase}` : ""}
+            {soon ? " · bientôt" : ""}
           </p>
           <h1 className="mt-2 text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">{definition.title}</h1>
           <p className="mt-2 max-w-2xl text-[0.9375rem] leading-relaxed text-muted-foreground">{DESCRIPTIONS[step]}</p>

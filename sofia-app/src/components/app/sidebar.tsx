@@ -80,11 +80,6 @@ function NavLink({
           </span>
         </span>
       ) : null}
-      {item.phase ? (
-        <span className="rounded-full bg-sand px-1.5 py-0.5 text-[0.6875rem] leading-none font-medium text-muted-foreground">
-          Bientôt
-        </span>
-      ) : null}
       {channelStatus ? <StatusDot status={channelStatus} /> : null}
     </Link>
   );

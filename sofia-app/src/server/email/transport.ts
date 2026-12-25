@@ -15,6 +15,8 @@ export interface EmailMessage {
   text: string;
   /** Template name, for logs and provider analytics. */
   template: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
 }
 
 export interface EmailTransport {
@@ -37,7 +39,8 @@ class SmtpTransport implements EmailTransport {
       subject: message.subject,
       html: message.html,
       text: message.text,
-      headers: { "X-Sofia-Template": message.template },
+      replyTo: message.replyTo,
+      headers: { ...message.headers, "X-Sofia-Template": message.template },
     });
     return { messageId: info.messageId };
   }

@@ -20,9 +20,8 @@ import type { Permission } from "@/lib/auth/roles";
 type IconComponent = React.ComponentType<{ className?: string }>;
 
 /**
- * Sidebar structure from the specification (§17). `phase` marks modules not
- * built yet: they stay visible with a "Bientôt" tag and open an honest page
- * describing what is coming — never a fake interface.
+ * Sidebar structure from the specification (§17). Every entry opens a working
+ * page: nothing is listed before it exists.
  */
 
 export type ChannelKey = "whatsapp" | "instagram" | "website";
@@ -31,8 +30,6 @@ export interface NavItem {
   label: string;
   href: string;
   icon: IconComponent;
-  /** Delivery phase when the module is not available yet. */
-  phase?: number;
   permission?: Permission;
   channel?: ChannelKey;
 }
@@ -49,7 +46,7 @@ export const NAVIGATION: NavSection[] = [
       { label: "Inbox", href: "/inbox", icon: InboxIcon },
       { label: "Leads", href: "/leads", icon: UsersRoundIcon },
       { label: "Rendez-vous", href: "/appointments", icon: CalendarDaysIcon },
-      { label: "Automatisations", href: "/automations", icon: WorkflowIcon, phase: 8 },
+      { label: "Automatisations", href: "/automations", icon: WorkflowIcon },
       { label: "Réactivation", href: "/reactivation", icon: RefreshCcwIcon },
       { label: "Knowledge Base", href: "/knowledge", icon: BookOpenIcon },
       { label: "Analytics", href: "/analytics", icon: BarChart3Icon },

@@ -23,6 +23,7 @@ import {
   services,
   users,
 } from "@/server/db/schema";
+import { enableAllAutomations } from "@/server/automations/engine";
 import { provisionOrganization, slugify } from "@/server/services/organizations";
 
 import { seedDemoActivity, type DemoSeedSummary } from "./demo-activity";
@@ -276,6 +277,8 @@ export async function createDemoEstablishment(input: {
       .update(organizations)
       .set({ allowedLanguages: ["fr", "en", "pt"], defaultLanguage: "fr", isDemo: true })
       .where(eq(organizations.id, organizationId));
+
+    await enableAllAutomations(tx, organizationId, now);
 
     for (const demoUser of team.slice(1)) {
       await tx.insert(memberships).values({ organizationId, userId: userIds.get(demoUser.email)!, role: demoUser.role });

@@ -25,6 +25,7 @@ import {
 import { env } from "@/server/env";
 import { generateToken } from "@/server/security/crypto";
 import type { RequestMeta } from "@/server/security/request";
+import { enableAllAutomations } from "@/server/automations/engine";
 import { provisionOrganization, slugify } from "@/server/services/organizations";
 import { forgetWidgetEmbedding } from "@/server/widget/public";
 
@@ -97,6 +98,7 @@ export async function createPreparedDemo(input: PreparedDemoInput, options: { sl
         onboardingCompletedAt: now,
       })
       .where(eq(organizations.id, organizationId));
+    await enableAllAutomations(tx, organizationId, now);
     await tx
       .update(businessProfiles)
       .set({

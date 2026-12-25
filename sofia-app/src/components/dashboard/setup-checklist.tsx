@@ -41,7 +41,7 @@ export function SetupChecklist({ state, className }: { state: SetupChecklistStat
                 {item.label}
                 <span className="sr-only">{checked ? " — terminé" : " — à faire"}</span>
               </Link>
-              {item.phase && !checked ? <span className="text-[0.6875rem] text-muted-foreground">Phase {item.phase}</span> : null}
+              {item.soon && !checked ? <span className="text-[0.6875rem] text-muted-foreground">Bientôt</span> : null}
             </li>
           );
         })}
@@ -74,7 +74,7 @@ export function SetupProgress({ state }: { state: SetupChecklistState }) {
               <>
                 {" "}
                 Prochaine étape : <span className="font-medium text-foreground">{next.label}</span>
-                {next.phase ? ` (disponible en phase ${next.phase})` : ""}.
+                {next.soon ? " (bientôt)" : ""}.
               </>
             ) : null}
           </p>

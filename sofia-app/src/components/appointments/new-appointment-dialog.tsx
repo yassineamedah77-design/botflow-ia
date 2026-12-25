@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarPlusIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { createAppointmentAction, freeSlotsAction, searchLeadsAction } from "@/app/(app)/appointments/actions";
@@ -33,6 +33,8 @@ interface FormProps {
   today: string;
   initialDay: string;
   initialLead: LeadOption | null;
+  /** The establishment sends confirmation emails. */
+  confirmationOn: boolean;
 }
 
 export function NewAppointmentDialog({ defaultOpen = false, ...props }: FormProps & { defaultOpen?: boolean }) {
@@ -49,8 +51,9 @@ export function NewAppointmentDialog({ defaultOpen = false, ...props }: FormProp
         <DialogHeader>
           <DialogTitle>Nouveau rendez-vous</DialogTitle>
           <DialogDescription>
-            Seuls les créneaux libres sont proposés, selon vos horaires, la durée du soin et l&apos;équipe. La cliente n&apos;est pas prévenue
-            automatiquement.
+            Seuls les créneaux libres sont proposés, selon vos horaires, la durée du soin et l&apos;équipe. {props.confirmationOn
+              ? "La cliente reçoit une confirmation par email si sa fiche contient une adresse."
+              : "La cliente n'est pas prévenue : activez la confirmation dans Automatisations."}
           </DialogDescription>
         </DialogHeader>
         <AppointmentForm {...props} onDone={() => setOpen(false)} />
@@ -81,11 +84,14 @@ function AppointmentForm({ services, practitioners, today, initialDay, initialLe
     setSlots(result.status === "ok" ? { status: "ready", slots: result.slots } : { status: "error", message: result.message });
   };
 
-  useEffect(() => {
-    if (state.status !== "success") return;
-    toast.success(state.message ?? "Rendez-vous enregistré.");
+  // Once per answer: the parent re-rendering must not announce it again.
+  const succeeded = useEffectEvent((message: string | undefined) => {
+    toast.success(message ?? "Rendez-vous enregistré.");
     onDone();
-  }, [state, onDone]);
+  });
+  useEffect(() => {
+    if (state.status === "success") succeeded(state.message);
+  }, [state]);
 
   return (
     <form action={formAction} className="grid gap-5">

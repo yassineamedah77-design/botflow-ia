@@ -63,6 +63,9 @@ const envSchema = z
     /** When set, /api/health returns detailed checks only with this bearer token. */
     HEALTHCHECK_TOKEN: z.string().min(16).optional(),
 
+    /** Unlocks /api/cron/automations. Vercel Cron sends it by itself once the variable is set. */
+    CRON_SECRET: z.string().min(16).optional(),
+
     /**
      * Language model behind SOFIA. `anthropic` calls Claude with
      * ANTHROPIC_API_KEY; `scripted` answers from fixed rules without any

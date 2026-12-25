@@ -206,6 +206,17 @@
  * CSS only. Everything is visible without them: they start hidden only for
  * the time of their own animation, and prefers-reduced-motion removes them.
  */
+@keyframes sofia-flow {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(200%); }
+}
+.flow-pulse {
+  animation: sofia-flow 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-pulse { animation: none; opacity: 0; }
+}
+
 @keyframes sofia-rise {
   from {
     opacity: 0;

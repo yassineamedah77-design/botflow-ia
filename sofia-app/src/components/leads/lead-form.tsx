@@ -1,7 +1,7 @@
 "use client";
 
 import { InfoIcon } from "lucide-react";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 
 import { FormField } from "@/components/forms/form-field";
@@ -107,12 +107,14 @@ export function LeadForm({
   const consentLocked = defaults.marketingConsent === "WITHDRAWN" || optedOut;
   const [consent, setConsent] = useState(defaults.marketingConsent === "WITHDRAWN" ? "DENIED" : value("marketingConsent"));
 
+  // Once per answer: the parent re-rendering must not announce it again.
+  const succeeded = useEffectEvent((message: string | undefined) => {
+    toast.success(message ?? "Enregistré.");
+    onSuccess?.();
+  });
   useEffect(() => {
-    if (state.status === "success") {
-      toast.success(state.message ?? "Enregistré.");
-      onSuccess?.();
-    }
-  }, [state, onSuccess]);
+    if (state.status === "success") succeeded(state.message);
+  }, [state]);
 
   return (
     <form action={formAction} className="grid gap-5">

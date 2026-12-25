@@ -41,7 +41,7 @@ describe("onboarding checklist", () => {
       await tx.insert(businessHours).values({ organizationId, dayOfWeek: 2, opensAt: "09:00", closesAt: "18:00" });
     });
     const filled = await withTenant(organizationId, (tx) => getSetupChecklist(tx, organizationId));
-    expect(filled).toMatchObject({ profile: true, services: true, hours: true, whatsapp: false, instagram: false, widget: false, calendar: false, sofiaActive: false });
+    expect(filled).toMatchObject({ profile: true, services: true, hours: true, whatsapp: false, instagram: false, widget: false, calendar: true, sofiaActive: false });
   });
 });
 

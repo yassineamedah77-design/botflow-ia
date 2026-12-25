@@ -1,14 +1,14 @@
-import { BotIcon, CalendarPlusIcon, ExternalLinkIcon, RepeatIcon, SearchIcon, UserRoundIcon } from "lucide-react";
+import { BotIcon, CalendarPlusIcon, ExternalLinkIcon, SearchIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
 import type * as React from "react";
 
+import { FollowUpButton } from "@/components/automations/follow-up-button";
 import { LeadAssigneeSelect, LeadNotes } from "@/components/leads/lead-actions";
 import { ChannelIcon, LeadAvatar, LeadStatusBadge } from "@/components/leads/lead-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CHANNELS, CHANNEL_LABELS, LEAD_SOURCE_LABELS } from "@/lib/crm";
 import { formatCurrency, formatRelativeTime } from "@/lib/format";
 import { INBOX_VIEWS, INBOX_VIEW_LABELS, inboxQuery, type InboxFilters } from "@/lib/inbox-filters";
@@ -228,6 +228,8 @@ export function ContactPanel({
   timeZone,
   currency,
   canWrite,
+  canReply,
+  followUpObstacle,
   members,
   currentUserId,
   canDeleteNotes,
@@ -237,6 +239,9 @@ export function ContactPanel({
   timeZone: string;
   currency: string;
   canWrite: boolean;
+  canReply: boolean;
+  /** Why this contact cannot receive a follow-up email, if so. */
+  followUpObstacle: string | null;
   members: Array<{ id: string; name: string }>;
   currentUserId: string;
   canDeleteNotes: boolean;
@@ -286,17 +291,7 @@ export function ContactPanel({
               </Link>
             </Button>
           ) : null}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} className="rounded-lg">
-                <Button variant="outline" size="sm" className="w-full" disabled>
-                  <RepeatIcon aria-hidden />
-                  Relancer
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>Les relances automatiques arrivent en phase 8. Vous pouvez déjà prendre la conversation et répondre.</TooltipContent>
-          </Tooltip>
+          {canReply ? <FollowUpButton leadId={lead.id} obstacle={followUpObstacle} /> : null}
         </div>
         {canWrite ? <LeadAssigneeSelect leadId={lead.id} assigneeId={lead.assignedToUserId} members={members} /> : null}
         <Button variant="ghost" size="sm" asChild className="justify-start">

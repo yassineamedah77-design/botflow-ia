@@ -53,3 +53,48 @@ test.describe("agenda and analytics", () => {
     expect((await download).suggestedFilename()).toMatch(/^sofia-analytics-.*\.csv$/);
   });
 });
+
+test.describe("automatic emails", () => {
+  test("switches an automation, previews its email, and shows a booking's confirmation", async ({ page }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/automations");
+    const reminder = page.getByTestId("automation-APPOINTMENT_REMINDER");
+    const toggle = reminder.getByRole("switch");
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(page.getByText("Rappel avant le rendez-vous : désactivé.")).toBeVisible();
+    await page.reload();
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await expect(page.getByText("Rappel avant le rendez-vous : activé.")).toBeVisible();
+    await reminder.getByRole("button", { name: "Voir l'email" }).click();
+    await expect(page.getByRole("dialog").getByText("Bonjour Marie,")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Vous êtes dans la démonstration")).toBeVisible();
+    await expect(page.getByTestId("recent-messages")).toBeVisible();
+  });
+
+  test("launches a campaign to inactive clients", async ({ page }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/reactivation?days=90");
+    await page.getByRole("button", { name: "Nouvelle campagne" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nom de la campagne").fill("Retour e2e");
+    await dialog.getByRole("button", { name: /Envoyer à \d+ personnes?/ }).click();
+    await expect(page.getByText(/Campagne lancée : \d+ destinataire/)).toHaveCount(1);
+    await expect(page.getByText("Retour e2e").first()).toBeVisible();
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByText(/\d+ envoyés sur \d+/).first()).toBeVisible();
+    }).toPass({ timeout: 15_000 });
+  });
+
+  test("refuses an unknown unsubscribe link and a cron call without its secret", async ({ page, request }) => {
+    await page.goto("/desinscription?token=nope");
+    await expect(page.getByRole("heading", { name: "Lien incomplet" })).toBeVisible();
+    expect((await request.get("/api/cron/automations")).status()).toBe(401);
+    expect((await request.post("/api/unsubscribe?token=nope")).status()).toBe(404);
+  });
+});

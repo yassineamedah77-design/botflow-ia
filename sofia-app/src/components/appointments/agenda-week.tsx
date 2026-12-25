@@ -62,7 +62,7 @@ const TONES: Record<AppointmentStatus, string> = {
   RESCHEDULED: "border-l-border bg-muted/60 text-muted-foreground line-through",
 };
 
-export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWrite }: { days: AgendaDay[]; firstHour: number; lastHour: number; nowMinute: number | null; today: string; canWrite: boolean }) {
+export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWrite, confirmationOn }: { days: AgendaDay[]; firstHour: number; lastHour: number; nowMinute: number | null; today: string; canWrite: boolean; confirmationOn: boolean }) {
   const [selected, setSelected] = useState<AgendaItem | null>(null);
   const [open, setOpen] = useState(false);
   const show = (item: AgendaItem) => {
@@ -195,14 +195,14 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
-          {selected ? <AppointmentDetails key={selected.id} item={selected} today={today} canWrite={canWrite} onDone={() => setOpen(false)} /> : null}
+          {selected ? <AppointmentDetails key={selected.id} item={selected} today={today} canWrite={canWrite} confirmationOn={confirmationOn} onDone={() => setOpen(false)} /> : null}
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function AppointmentDetails({ item, today, canWrite, onDone }: { item: AgendaItem; today: string; canWrite: boolean; onDone: () => void }) {
+function AppointmentDetails({ item, today, canWrite, confirmationOn, onDone }: { item: AgendaItem; today: string; canWrite: boolean; confirmationOn: boolean; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
   const [moving, setMoving] = useState(false);
   const [confirming, setConfirming] = useState<"NO_SHOW" | "CANCELLED" | null>(null);
@@ -274,7 +274,7 @@ function AppointmentDetails({ item, today, canWrite, onDone }: { item: AgendaIte
         <div className="rounded-xl border border-border bg-muted/40 p-4">
           <p className="text-sm leading-relaxed">
             {confirming === "CANCELLED"
-              ? "Annuler ce rendez-vous ? Le créneau redevient libre. La cliente n'est pas prévenue automatiquement."
+              ? `Annuler ce rendez-vous ? Le créneau redevient libre. ${confirmationOn ? "La cliente est prévenue par email si sa fiche contient une adresse." : "La cliente n'est pas prévenue automatiquement."}`
               : "Marquer la cliente comme absente ? Le montant ne sera pas compté."}
           </p>
           <div className="mt-3 flex justify-end gap-2">

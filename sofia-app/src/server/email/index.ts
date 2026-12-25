@@ -19,6 +19,15 @@ function maskEmail(address: string) {
   return `${local.slice(0, 2)}***@${domain}`;
 }
 
+/** The configured address, shown under the establishment's name when it writes to its clients. */
+export function senderAddress(name?: string) {
+  const configured = env().EMAIL_FROM;
+  // Quotes, separators and line breaks would let a name rewrite the header.
+  const safe = name?.replace(/[\u0000-\u001f"\\<>,;:]/g, " ").replace(/\s+/g, " ").trim();
+  if (!safe) return configured;
+  return `"${safe}" <${/<([^>]+)>/.exec(configured)?.[1] ?? configured}>`;
+}
+
 /**
  * Sends a transactional email and records the outcome in the event log
  * (template and masked recipient only, never the content or links).
@@ -29,14 +38,14 @@ function maskEmail(address: string) {
 export async function sendEmail(
   to: string,
   email: RenderedEmail,
-  context: { organizationId?: string | null } = {},
+  context: { organizationId?: string | null; fromName?: string; replyTo?: string; headers?: Record<string, string> } = {},
 ): Promise<SendEmailResult> {
   const transport = getEmailTransport();
   const started = Date.now();
   let timer: NodeJS.Timeout | undefined;
   try {
     const result = await Promise.race([
-      transport.send({ ...email, to, from: env().EMAIL_FROM }),
+      transport.send({ ...email, to, from: senderAddress(context.fromName), replyTo: context.replyTo, headers: context.headers }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`Email transport timed out after ${SEND_TIMEOUT_MS} ms`)), SEND_TIMEOUT_MS);
       }),

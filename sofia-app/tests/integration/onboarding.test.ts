@@ -101,7 +101,7 @@ describe("onboarding: what SOFIA may tell customers", () => {
 
   it("ticks the checklist from the real configuration", async () => {
     const checklist = await withTenant(owner.organizationId, (tx) => getSetupChecklist(tx, owner.organizationId));
-    expect(checklist).toMatchObject({ profile: true, services: true, hours: true, calendar: false, whatsapp: false, sofiaActive: false });
+    expect(checklist).toMatchObject({ profile: true, services: true, hours: true, calendar: true, whatsapp: false, sofiaActive: false });
   });
 
   it("archives rather than deletes, so history keeps the service", async () => {

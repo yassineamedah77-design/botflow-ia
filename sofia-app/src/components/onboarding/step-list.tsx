@@ -4,9 +4,9 @@ import Link from "next/link";
 
 import { ONBOARDING_STEPS, SETUP_ITEMS, type OnboardingSlug, type SetupChecklistState } from "@/lib/onboarding";
 
-/** Phase of a step whose feature is not built yet. */
-export function stepPhase(slug: OnboardingSlug): number | undefined {
-  return SETUP_ITEMS.find((item) => item.step === slug)?.phase;
+/** Whether the connection of a step is not open yet. */
+export function stepSoon(slug: OnboardingSlug): boolean {
+  return SETUP_ITEMS.find((item) => item.step === slug)?.soon ?? false;
 }
 
 export function stepDone(slug: OnboardingSlug, state: SetupChecklistState): boolean {
@@ -14,14 +14,14 @@ export function stepDone(slug: OnboardingSlug, state: SetupChecklistState): bool
   return item ? state[item.key] : false;
 }
 
-/** The ten steps, with their real state: done, current, or waiting for a later phase. */
+/** The ten steps, with their real state: done, current, or not open yet. */
 export function StepList({ current, state }: { current: OnboardingSlug; state: SetupChecklistState }) {
   return (
     <nav aria-label="Étapes de la mise en route">
       <ol className="space-y-1">
         {ONBOARDING_STEPS.map((step, index) => {
           const done = stepDone(step.slug, state);
-          const phase = stepPhase(step.slug);
+          const soon = stepSoon(step.slug);
           const active = step.slug === current;
           return (
             <li key={step.slug}>
@@ -43,8 +43,8 @@ export function StepList({ current, state }: { current: OnboardingSlug; state: S
                   {done ? <CheckIcon className="size-3" strokeWidth={3} /> : index + 1}
                 </span>
                 <span className="flex-1 truncate">{step.title}</span>
-                {phase && !done ? <span className="text-[0.6875rem] font-normal text-muted-foreground">Phase {phase}</span> : null}
-                <span className="sr-only">{done ? "(terminé)" : phase ? `(disponible en phase ${phase})` : ""}</span>
+                {soon && !done ? <span className="text-[0.6875rem] font-normal text-muted-foreground">Bientôt</span> : null}
+                <span className="sr-only">{done ? "(terminé)" : soon ? "(bientôt)" : ""}</span>
               </Link>
             </li>
           );
