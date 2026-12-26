@@ -85,7 +85,7 @@ export function OrganizationSettingsForm({
 
         <fieldset className="grid gap-3">
           <legend className="text-sm font-medium">Langues autorisées</legend>
-          <p className="-mt-1 text-[0.8125rem] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             SOFIA détecte la langue de chaque cliente et répond dans celle-ci, uniquement parmi les langues cochées.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -93,7 +93,7 @@ export function OrganizationSettingsForm({
               <Label
                 key={language}
                 htmlFor={`language-${language}`}
-                className="flex h-10 items-center gap-2.5 rounded-lg border border-input bg-card px-3.5 font-normal shadow-xs has-[[data-state=checked]]:border-foreground/40"
+                className="flex h-10 items-center gap-2.5 rounded-lg border border-input bg-card px-3.5 font-normal has-[[data-state=checked]]:border-foreground/40"
               >
                 <Checkbox
                   id={`language-${language}`}

@@ -73,7 +73,7 @@ export default async function PreparedDemosPage() {
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {demo.name}
-                    <span className="ml-2 text-xs font-normal text-muted-foreground uppercase">{demo.language}</span>
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">{demo.language === "pt" ? "Portugais" : demo.language === "en" ? "Anglais" : "Français"}</span>
                   </p>
                   <p className="text-[0.8125rem] text-muted-foreground">
                     {[demo.city, `créée le ${formatDate(demo.createdAt)}`, `${demo.conversations} conversation${demo.conversations > 1 ? "s" : ""}`]

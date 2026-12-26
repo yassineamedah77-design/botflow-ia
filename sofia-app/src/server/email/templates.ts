@@ -23,12 +23,12 @@ export function escapeHtml(value: string) {
 }
 
 const COLORS = {
-  background: "#FAF8F5",
+  background: "#F4F3F1",
   card: "#FFFFFF",
-  ink: "#141413",
-  muted: "#6F6A62",
-  border: "#E8E1D6",
-  accent: "#D97757",
+  ink: "#171415",
+  muted: "#6B6566",
+  border: "#E4E1DE",
+  accent: "#E0552B",
 };
 
 interface LayoutOptions {
@@ -61,7 +61,7 @@ function layout({ preheader, heading, paragraphs, action, footnote }: LayoutOpti
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${COLORS.background};padding:40px 16px;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
-      <tr><td style="padding:0 4px 20px;font-size:15px;font-weight:700;letter-spacing:0.08em;color:${COLORS.ink};">
+      <tr><td style="padding:0 4px 20px;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.ink};">
         SOFIA<span style="color:${COLORS.accent};">.</span>
       </td></tr>
       <tr><td style="background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:16px;padding:32px 28px;">

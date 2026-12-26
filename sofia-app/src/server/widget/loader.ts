@@ -51,7 +51,7 @@ export const WIDGET_LOADER = String.raw`(function () {
   function mount(config) {
     var language = pickLanguage(config.languages || ["fr"], config.defaultLanguage || "fr");
     var labels = LABELS[language];
-    var accent = /^#[0-9a-fA-F]{6}$/.test(config.accentColor || "") ? config.accentColor : "#d97757";
+    var accent = /^#[0-9a-fA-F]{6}$/.test(config.accentColor || "") ? config.accentColor : "#e0552b";
     var side = config.position === "left" ? "left" : "right";
 
     var host = document.createElement("div");
@@ -69,7 +69,7 @@ export const WIDGET_LOADER = String.raw`(function () {
       ".launcher:focus-visible{outline:3px solid " + accent + ";outline-offset:3px}" +
       ".badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;" +
       "background:#e5484d;color:#fff;font:600 12px/20px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;border:2px solid #fff;display:none}" +
-      ".panel{position:fixed;bottom:92px;" + side + ":20px;width:384px;height:min(640px,calc(100vh - 116px));border-radius:20px;overflow:hidden;background:#faf8f5;" +
+      ".panel{position:fixed;bottom:92px;" + side + ":20px;width:384px;height:min(640px,calc(100vh - 116px));border-radius:20px;overflow:hidden;background:#f6f5f3;" +
       "box-shadow:0 24px 64px rgba(22,21,20,.2),0 4px 14px rgba(22,21,20,.1);opacity:0;transform:translateY(12px) scale(.98);transform-origin:bottom " + side + ";" +
       "pointer-events:none;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}" +
       ".panel.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .2s ease,transform .2s ease}" +

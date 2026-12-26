@@ -108,30 +108,30 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
   const address = [profile?.addressLine, [profile?.postalCode, profile?.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
   return (
-    <div lang={organization.defaultLanguage} className="min-h-dvh bg-[#faf7f2] text-[#2b2522]">
-      <div className="sticky top-0 z-10 border-b border-sofia/25 bg-sofia-soft/95 backdrop-blur">
-        <p className="mx-auto flex max-w-6xl items-start gap-2 px-4 py-2.5 text-sm text-sofia-strong sm:items-center sm:px-8">
-          <SparklesIcon className="mt-0.5 size-4 shrink-0 sm:mt-0" aria-hidden />
+    <div lang={organization.defaultLanguage} className="min-h-dvh bg-background text-foreground">
+      <div className="sticky top-0 z-10 border-b border-border bg-muted">
+        <p className="mx-auto flex max-w-6xl items-start gap-2 px-4 py-2.5 text-sm sm:items-center sm:px-8">
+          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-sofia sm:mt-0" aria-hidden />
           {t.banner(organization.name, assistant)}
         </p>
       </div>
 
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 sm:px-8">
         <p className="font-heading text-xl font-semibold tracking-tight">{organization.name}</p>
-        {profile?.phone ? <p className="hidden text-sm text-[#6b5f58] sm:block">{formatPhone(profile.phone)}</p> : null}
+        {profile?.phone ? <p className="hidden text-sm text-muted-foreground sm:block">{formatPhone(profile.phone)}</p> : null}
       </header>
 
       <main>
         <section className={cn("mx-auto max-w-6xl px-4 pt-6 pb-14 sm:px-8 lg:pt-12", priced && "grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center")}>
           <div className="motion-rise">
-            <p className="text-xs font-semibold tracking-[0.2em] text-sofia-strong uppercase">{t.kicker(city)}</p>
-            <h1 className="mt-4 max-w-3xl font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">{t.title}</h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#6b5f58]">{t.intro(assistant)}</p>
-            <div className="mt-8 max-w-2xl rounded-2xl border border-[#eadfd6] bg-white/70 p-5">
+            <p className="text-[0.9375rem] text-muted-foreground">{t.kicker(city)}</p>
+            <h1 className="mt-4 max-w-3xl font-heading text-4xl leading-[1.04] font-semibold tracking-[-0.04em] text-balance sm:text-[3.5rem]">{t.title}</h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">{t.intro(assistant)}</p>
+            <div className="mt-8 max-w-2xl rounded-xl bg-muted p-5">
               <p className="text-sm font-semibold">{t.tryTitle}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {t.prompts.map((prompt) => (
-                  <li key={prompt} className="rounded-full border border-[#eadfd6] bg-white px-3 py-1.5 text-sm text-[#4a403b]">
+                  <li key={prompt} className="rounded-full border border-border bg-white px-3 py-1.5 text-sm text-foreground">
                     « {prompt} »
                   </li>
                 ))}
@@ -140,14 +140,11 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
           </div>
           {priced ? (
             <div
-              className="motion-rise relative flex min-h-[28rem] items-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#f3d9c9] via-[#f7e9de] to-[#e8cdbb] p-5 sm:p-8"
+              className="motion-rise relative flex min-h-[28rem] items-center overflow-hidden rounded-2xl bg-wine p-5 sm:p-8"
               style={{ animationDelay: "120ms" }}
             >
-              <div className="motion-drift absolute -right-16 -bottom-16 size-72 rounded-full bg-white/50 blur-2xl" aria-hidden />
-              <div className="motion-drift absolute top-6 left-6 size-48 rounded-full bg-sofia/25 blur-3xl" style={{ animationDelay: "-6s" }} aria-hidden />
-              <div className="motion-float relative w-full">
+              <div className="relative w-full">
                 <ConversationPreview
-                  tone="light"
                   caption={t.example}
                   messages={t.conversation(priced.name, formatCurrency(priced.priceCents!, organization.currency, t.locale), assistant)}
                   outcome={t.outcome}
@@ -157,18 +154,18 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
           ) : null}
         </section>
 
-        <section className="border-t border-[#eadfd6] bg-white/60">
+        <section className="border-t border-border bg-canvas">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8">
             <h2 className="font-heading text-3xl font-semibold tracking-tight">{t.services}</h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {catalog.map((service) => (
-                <li key={service.id} className="motion-reveal flex flex-col rounded-2xl border border-[#eadfd6] bg-white p-5 transition-shadow duration-200 hover:shadow-lg">
+                <li key={service.id} className="flex flex-col rounded-xl border border-border bg-card p-5">
                   <p className="font-semibold">{service.name}</p>
-                  <p className="mt-3 text-sm font-semibold text-sofia-strong">
+                  <p className="mt-3 text-sm font-medium tabular-nums">
                     {service.priceCents !== null && service.priceType !== "ON_CONSULTATION"
                       ? formatCurrency(service.priceCents, organization.currency, t.locale)
                       : t.onConsultation}
-                    {service.durationMinutes ? <span className="font-normal text-[#9a8a80]"> · {formatDuration(service.durationMinutes)}</span> : null}
+                    {service.durationMinutes ? <span className="font-normal text-muted-foreground"> · {formatDuration(service.durationMinutes)}</span> : null}
                   </p>
                 </li>
               ))}
@@ -186,9 +183,9 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
               {t.days.map((day, index) => {
                 const ranges = hours.filter((range) => range.dayOfWeek === index + 1);
                 return (
-                  <div key={day} className="flex justify-between gap-4 border-b border-[#eadfd6] pb-2">
+                  <div key={day} className="flex justify-between gap-4 border-b border-border pb-2">
                     <dt>{day}</dt>
-                    <dd className="text-[#6b5f58]">
+                    <dd className="text-muted-foreground">
                       {ranges.length ? ranges.map((range) => `${formatClockTime(range.opensAt)} – ${formatClockTime(range.closesAt)}`).join(", ") : t.closed}
                     </dd>
                   </div>
@@ -198,7 +195,7 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
           </div>
           <div>
             <h2 className="font-heading text-2xl font-semibold tracking-tight">{t.contact}</h2>
-            <ul className="mt-5 grid gap-3 text-sm text-[#4a403b]">
+            <ul className="mt-5 grid gap-3 text-sm text-foreground">
               {address ? (
                 <li className="flex gap-2">
                   <MapPinIcon className="size-4 shrink-0 text-sofia-strong" aria-hidden />
@@ -216,7 +213,7 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
         </section>
       </main>
 
-      <footer className="border-t border-[#eadfd6] px-4 py-8 pb-28 text-center text-xs text-[#9a8a80]">{t.footer}</footer>
+      <footer className="border-t border-border px-4 py-8 pb-28 text-center text-xs text-muted-foreground">{t.footer}</footer>
 
       <WidgetPreview publicId={organization.widgetPublicId} />
     </div>

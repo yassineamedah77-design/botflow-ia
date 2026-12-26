@@ -11,7 +11,7 @@ export type WidgetLanguage = (typeof WIDGET_LANGUAGES)[number];
 
 export const MAX_ALLOWED_DOMAINS = 10;
 export const VISITOR_MESSAGE_MAX_LENGTH = 1000;
-export const DEFAULT_ACCENT_COLOR = "#d97757";
+export const DEFAULT_ACCENT_COLOR = "#e0552b";
 
 export interface WidgetSettings {
   /** Off: the launcher no longer shows on the website and the chat refuses new messages. */
@@ -289,15 +289,15 @@ export function fillText(template: string, values: { org?: string; assistant?: s
 }
 
 /** White or near-black text on the accent color, whichever reads better (WCAG relative luminance). */
-export function readableTextColor(hex: string): "#ffffff" | "#161514" {
+export function readableTextColor(hex: string): "#ffffff" | "#171415" {
   const channel = (offset: number) => {
     const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   };
   if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return "#ffffff";
   const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  // Contrast with white is (1.05) / (L + 0.05); with #161514 (L ≈ 0.008) it is (L + 0.05) / 0.058.
-  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.058 ? "#ffffff" : "#161514";
+  // Contrast with white is (1.05) / (L + 0.05); with #171415 (L ≈ 0.008) it is (L + 0.05) / 0.058.
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.058 ? "#ffffff" : "#171415";
 }
 
 /** wa.me link digits from a stored number ("+33 6 12 34 56 78" → "33612345678"), or null. */

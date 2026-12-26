@@ -144,9 +144,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
                   { icon: HandIcon, title: "Elle passe la main", text: "Dès qu'une question sort de son cadre : médical, réclamation, cas particulier." },
                 ].map((item) => (
                   <li key={item.title} className="flex gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sofia-soft text-sofia-strong">
-                      <item.icon className="size-4" aria-hidden />
-                    </span>
+                    <item.icon className="mt-0.5 size-4.5 shrink-0 text-sofia" aria-hidden />
                     <span>
                       <span className="block text-sm font-medium text-foreground">{item.title}</span>
                       <span className="mt-0.5 block text-[0.8125rem] leading-relaxed text-muted-foreground">{item.text}</span>
@@ -255,7 +253,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
             <CardHeader>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+                  <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
                     <GlobeIcon className="size-5" aria-hidden />
                   </span>
                   <div>
@@ -300,7 +298,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
             <CardHeader>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+                  <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
                     <Icon className="size-5" />
                   </span>
                   <div>
@@ -416,7 +414,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
       <aside className="hidden lg:block">
         <div className="sticky top-24 grid gap-8">
           <StepList current={step} state={data.checklist} />
-          <SetupChecklist state={data.checklist} className="rounded-xl border border-border bg-card p-4 shadow-xs" />
+          <SetupChecklist state={data.checklist} className="rounded-xl border border-border bg-card p-4" />
         </div>
       </aside>
 
@@ -427,7 +425,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
               <div className="h-full rounded-full bg-sofia" style={{ width: `${((index + 1) / ONBOARDING_STEPS.length) * 100}%` }} />
             </div>
           </div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+          <p className="text-sm text-muted-foreground">
             Étape {index + 1} sur {ONBOARDING_STEPS.length}
             {soon ? " · bientôt" : ""}
           </p>

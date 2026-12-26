@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { DownloadIcon, LockIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,11 +5,12 @@ import Link from "next/link";
 import { BreakdownCard } from "@/components/analytics/breakdown-card";
 import { MessageHoursCard } from "@/components/analytics/message-hours-card";
 import { PageHeader } from "@/components/app/page-header";
-import { KpiGroup, type KpiItem } from "@/components/dashboard/kpi";
+import { KpiStrip, type KpiItem } from "@/components/dashboard/kpi";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { segmentedItem, segmentedTrack } from "@/components/ui/segmented";
 import { ANALYTICS_PRESETS, resolveAnalyticsPeriod } from "@/lib/analytics";
 import { LEAD_SOURCE_LABELS } from "@/lib/crm";
 import { relativeChange, type Delta } from "@/lib/dashboard";
@@ -116,17 +116,14 @@ export default async function AnalyticsPage(props: PageProps<"/analytics">) {
           <p className="mt-1 text-sm text-muted-foreground">{period.comparison}</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <nav aria-label="Période" className="flex rounded-lg border border-border bg-card p-0.5 shadow-xs">
+          <nav aria-label="Période" className={segmentedTrack}>
             {ANALYTICS_PRESETS.map((option) => (
               <Link
                 key={option.key}
                 href={`/analytics?days=${option.key}`}
                 scroll={false}
                 aria-current={period.preset === option.key ? "page" : undefined}
-                className={cn(
-                  "flex-1 rounded-md px-3 py-1.5 text-center text-[0.8125rem] font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40",
-                  period.preset === option.key && "bg-primary text-primary-foreground hover:text-primary-foreground",
-                )}
+                className={segmentedItem(period.preset === option.key)}
               >
                 {option.label}
               </Link>
@@ -143,7 +140,7 @@ export default async function AnalyticsPage(props: PageProps<"/analytics">) {
       </div>
 
       <div className="space-y-8">
-        <KpiGroup title="Résultats" items={items} comparison={period.comparison} />
+        <KpiStrip title="Résultats" items={items} comparison={period.comparison} />
         <MessageHoursCard data={hours} />
         <div className="grid gap-6 lg:grid-cols-2">
           <BreakdownCard

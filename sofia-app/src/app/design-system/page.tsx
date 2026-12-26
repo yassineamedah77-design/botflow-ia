@@ -20,21 +20,21 @@ import { env } from "@/server/env";
 export const metadata: Metadata = { title: "Design system" };
 
 const COLORS = [
-  { name: "Ink", token: "--foreground", hex: "#161514", role: "Texte, actions principales" },
-  { name: "Paper", token: "--background", hex: "#FAF8F5", role: "Fond de l'application" },
-  { name: "Card", token: "--card", hex: "#FFFFFF", role: "Surfaces, cartes" },
-  { name: "Sand", token: "--secondary", hex: "#F2EDE6", role: "Surfaces secondaires" },
-  { name: "Sand strong", token: "--sand-strong", hex: "#B9A88F", role: "Accents neutres, graphiques" },
-  { name: "Border", token: "--border", hex: "#E9E3D9", role: "Séparateurs" },
-  { name: "SOFIA", token: "--sofia", hex: "#D97757", role: "IA uniquement : marque, statut, focus" },
-  { name: "SOFIA soft", token: "--sofia-soft", hex: "#FBEEE8", role: "Fonds liés à SOFIA" },
+  { name: "Encre", token: "--foreground", hex: "#171415", role: "Texte, actions principales" },
+  { name: "Papier", token: "--background", hex: "#FFFFFF", role: "La page et ses cartes" },
+  { name: "Porcelaine", token: "--canvas", hex: "#F4F3F1", role: "Autour de la page, menu" },
+  { name: "Filet", token: "--border", hex: "#E8E5E2", role: "Séparateurs, contours de cartes" },
+  { name: "Corail", token: "--sofia", hex: "#E0552B", role: "SOFIA uniquement : marque, statut, focus" },
+  { name: "Corail profond", token: "--sofia-strong", hex: "#A83A17", role: "Petits textes et pastilles SOFIA" },
+  { name: "Bordeaux", token: "--wine", hex: "#43121F", role: "La surface forte, une seule par écran" },
+  { name: "Beige", token: "--sand", hex: "#EBE6DF", role: "Avatars, jauges vides" },
 ];
 
 const FEEDBACK = [
-  { name: "Succès", className: "bg-success", hex: "#2E7D57" },
-  { name: "Attention", className: "bg-warning", hex: "#A8691A" },
-  { name: "Erreur", className: "bg-destructive", hex: "#B42318" },
-  { name: "Information", className: "bg-info", hex: "#3A6EA5" },
+  { name: "Succès", className: "bg-success", hex: "#22744E" },
+  { name: "Attention", className: "bg-warning", hex: "#94590C" },
+  { name: "Erreur", className: "bg-destructive", hex: "#B3261E" },
+  { name: "Information", className: "bg-info", hex: "#2F6699" },
 ];
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
@@ -56,15 +56,15 @@ export default function DesignSystemPage() {
         <Logo size="lg" withTagline />
         <h1 className="mt-10 text-4xl font-semibold">Design system</h1>
         <p className="mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-muted-foreground">
-          SaaS B2B premium, univers beauté, technologie IA. Beaucoup d&apos;espace, des cartes sobres, des ombres très
-          légères, et un seul accent coloré : l&apos;orange SOFIA, réservé à ce qui relève de l&apos;IA.
+          De l&apos;encre sur du papier blanc, posé sur un fond porcelaine. Le corail appartient à SOFIA. Le bordeaux porte le chiffre qui compte, une
+          seule fois par écran. Tout le reste est calme.
         </p>
       </header>
 
-      <Section title="Couleurs" description="Noir profond, blanc cassé, beige. L'orange est utilisé avec parcimonie.">
+      <Section title="Couleurs" description="Huit couleurs, chacune avec un seul rôle.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {COLORS.map((color) => (
-            <div key={color.name} className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+            <div key={color.name} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="h-20 border-b border-border" style={{ background: color.hex }} />
               <div className="p-3.5">
                 <p className="text-sm font-medium">{color.name}</p>
@@ -86,16 +86,15 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section title="Typographie" description="DM Sans pour les titres et les chiffres clés, Inter pour l'interface.">
+      <Section title="Typographie" description="Geist partout, la police de botflow-ia.fr. La taille et la graisse font la hiérarchie, jamais les capitales.">
         <div className="space-y-5">
-          <p className="font-heading text-5xl font-semibold tracking-tight tabular">12 480 €</p>
-          <h1 className="text-[2rem] font-semibold">Titre de page — DM Sans 32</h1>
-          <h2 className="text-xl font-semibold">Titre de section — DM Sans 20</h2>
+          <p className="text-[4.25rem] leading-none font-semibold tracking-[-0.035em]">12 480 €</p>
+          <h1 className="text-[1.875rem] font-semibold tracking-[-0.03em]">Titre de page, 30</h1>
+          <h2 className="text-lg font-semibold">Titre de section, 18</h2>
           <p className="max-w-2xl text-[0.9375rem] leading-relaxed">
-            Texte courant — Inter 15. SOFIA répond à vos clientes 24 h/24, récupère les leads perdus et remplit votre agenda.
+            Texte courant, 15. SOFIA répond à vos clientes 24 h/24, récupère les leads perdus et remplit votre agenda.
           </p>
-          <p className="text-sm text-muted-foreground">Texte secondaire — Inter 14, gris chaud.</p>
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">Surtitre — Inter 12</p>
+          <p className="text-sm text-muted-foreground">Texte secondaire, 14, gris.</p>
         </div>
       </Section>
 
@@ -169,12 +168,12 @@ export default function DesignSystemPage() {
           <Alert variant="info">
             <InfoIcon aria-hidden />
             <AlertTitle>Information</AlertTitle>
-            <AlertDescription className="text-info/85">Trois rendez-vous passés attendent d&apos;être clôturés.</AlertDescription>
+            <AlertDescription>Trois rendez-vous passés attendent d&apos;être clôturés.</AlertDescription>
           </Alert>
           <Alert variant="sofia">
             <SparklesIcon aria-hidden />
             <AlertTitle>SOFIA</AlertTitle>
-            <AlertDescription className="text-sofia-strong/85">SOFIA a besoin des prix pour répondre aux demandes de tarifs.</AlertDescription>
+            <AlertDescription>SOFIA a besoin des prix pour répondre aux demandes de tarifs.</AlertDescription>
           </Alert>
           <Alert variant="warning">
             <CircleAlertIcon aria-hidden />
@@ -194,7 +193,7 @@ export default function DesignSystemPage() {
           <Card>
             <CardHeader>
               <CardTitle>Carte standard</CardTitle>
-              <CardDescription>Bordure beige, ombre très légère, coins 14 px.</CardDescription>
+              <CardDescription>À plat, sur un filet. L&apos;ombre est réservée à ce qui flotte.</CardDescription>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">Contenu de la carte.</CardContent>
             <CardFooter className="justify-end">
@@ -203,10 +202,10 @@ export default function DesignSystemPage() {
               </Button>
             </CardFooter>
           </Card>
-          <div className="rounded-2xl bg-primary p-6 text-primary-foreground shadow-md">
-            <p className="text-sm text-primary-foreground/70">Carte héros</p>
+          <div className="rounded-xl bg-wine p-6 text-wine-foreground">
+            <p className="text-sm text-white/75">Surface forte</p>
             <p className="mt-3 font-heading text-4xl font-semibold tabular">12 480 €</p>
-            <p className="mt-1 text-sm text-primary-foreground/60">Réservée à l&apos;indicateur principal</p>
+            <p className="mt-1 text-sm text-white/75">Réservée à l&apos;indicateur principal</p>
           </div>
           <Card>
             <CardHeader>

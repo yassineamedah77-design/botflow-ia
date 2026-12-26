@@ -7,12 +7,12 @@ import { buttonVariants } from "@/components/ui/button";
 export function DemoBanner({ organizationName, preparedSlug }: { organizationName: string; preparedSlug?: string | null }) {
   if (preparedSlug) return <PreparedClinicBanner organizationName={organizationName} slug={preparedSlug} />;
   return (
-    <div className="border-b border-sofia/25 bg-sofia-soft px-4 py-2.5 sm:px-8 lg:px-10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 text-sm text-sofia-strong sm:flex-row sm:items-center sm:justify-between">
+    <div className="border-b border-border bg-muted px-4 py-2 sm:px-8 lg:px-10">
+      <div className="mx-auto flex max-w-[72rem] flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-start gap-2 sm:items-center">
-          <SparklesIcon className="mt-0.5 size-4 shrink-0 sm:mt-0" aria-hidden />
+          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-sofia sm:mt-0" aria-hidden />
           <span>
-            <strong className="font-semibold">Démo SOFIA</strong> · Votre copie privée de {organizationName}, effacée sous 24 heures.
+            <strong className="font-medium">Démo SOFIA.</strong> Votre copie privée de {organizationName}, effacée sous 24 heures.
           </span>
         </p>
         <div className="flex flex-wrap gap-2">
@@ -22,7 +22,7 @@ export function DemoBanner({ organizationName, preparedSlug }: { organizationNam
           </Link>
           <Link
             href="/demo"
-            className={buttonVariants({ size: "sm", variant: "outline", className: "border-sofia/30 bg-transparent text-sofia-strong hover:bg-sofia/10" })}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
           >
             Recommencer
           </Link>
@@ -35,12 +35,12 @@ export function DemoBanner({ organizationName, preparedSlug }: { organizationNam
 /** A clinic prepared for a sales call: back to its page, or to the list of clinics. */
 function PreparedClinicBanner({ organizationName, slug }: { organizationName: string; slug: string }) {
   return (
-    <div className="border-b border-sofia/25 bg-sofia-soft px-4 py-2.5 sm:px-8 lg:px-10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 text-sm text-sofia-strong sm:flex-row sm:items-center sm:justify-between">
+    <div className="border-b border-border bg-muted px-4 py-2 sm:px-8 lg:px-10">
+      <div className="mx-auto flex max-w-[72rem] flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-start gap-2 sm:items-center">
-          <SparklesIcon className="mt-0.5 size-4 shrink-0 sm:mt-0" aria-hidden />
+          <SparklesIcon className="mt-0.5 size-4 shrink-0 text-sofia sm:mt-0" aria-hidden />
           <span>
-            <strong className="font-semibold">Démo SOFIA</strong> · {organizationName}, clinique préparée pour un rendez-vous.
+            <strong className="font-medium">Démo SOFIA.</strong> {organizationName}, clinique préparée pour un rendez-vous.
           </span>
         </p>
         <div className="flex flex-wrap gap-2">
@@ -50,7 +50,7 @@ function PreparedClinicBanner({ organizationName, slug }: { organizationName: st
           </Link>
           <Link
             href="/demo/cliniques"
-            className={buttonVariants({ size: "sm", variant: "outline", className: "border-sofia/30 bg-transparent text-sofia-strong hover:bg-sofia/10" })}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
           >
             Mes cliniques
           </Link>

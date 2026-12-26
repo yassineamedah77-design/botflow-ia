@@ -35,7 +35,7 @@ export default async function WidgetPreviewPage() {
           <AlertDescription>Le widget est désactivé dans ses réglages : il ne s&apos;affiche donc pas ici non plus.</AlertDescription>
         </Alert>
       ) : null}
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs" aria-hidden>
+      <div className="overflow-hidden rounded-2xl border border-border bg-card" aria-hidden>
         <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-3">
           <span className="size-2.5 rounded-full bg-border" />
           <span className="size-2.5 rounded-full bg-border" />

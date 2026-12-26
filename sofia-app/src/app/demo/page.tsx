@@ -49,15 +49,14 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const ongoing = (await getCurrentTenant())?.organization.isDemo ?? false;
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="flex min-h-dvh flex-col px-5 py-7 sm:px-10 lg:px-14">
         <header>
           <Logo withTagline />
         </header>
         <main className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[460px] animate-in duration-500 fade-in slide-in-from-bottom-2">
-            <p className="text-xs font-semibold tracking-[0.2em] text-sofia-strong uppercase">Démonstration</p>
-            <h1 className="mt-3 font-heading text-[2rem] leading-[1.15] font-semibold tracking-tight text-balance">
+            <h1 className="text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.04em] text-balance">
               Voyez SOFIA travailler pour un institut, en deux minutes.
             </h1>
             <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
@@ -75,7 +74,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
             <ol className="mt-8 grid gap-5">
               {STEPS.map(({ icon: Icon, title, text }, index) => (
                 <li key={title} className="motion-rise flex gap-4" style={{ animationDelay: `${150 + index * 120}ms` }}>
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sofia-soft text-sofia-strong">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <div>
@@ -117,13 +116,12 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         </main>
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} BotFlow IA</span>
-          <span aria-hidden>·</span>
           <a href="https://botflow-ia.fr" className="underline-offset-4 hover:underline">
             botflow-ia.fr
           </a>
         </footer>
       </div>
-      <BrandPanel />
+      <BrandPanel picture="conversation" />
     </div>
   );
 }

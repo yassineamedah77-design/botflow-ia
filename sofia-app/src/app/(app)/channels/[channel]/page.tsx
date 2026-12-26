@@ -53,7 +53,7 @@ export default async function ChannelPage(props: PageProps<"/channels/[channel]"
         eyebrow="Canaux"
         title={
           <span className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
               <Icon className="size-5" />
             </span>
             {definition.title}

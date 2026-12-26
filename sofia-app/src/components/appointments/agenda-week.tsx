@@ -76,7 +76,7 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
   return (
     <>
       {/* Desktop: the week as a grid */}
-      <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block">
+      <div className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
         <div className="grid grid-cols-[3.25rem_repeat(7,minmax(0,1fr))] border-b border-border">
           <span aria-hidden />
           {days.map((day) => (
@@ -85,7 +85,7 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
               <p
                 className={cn(
                   "mx-auto mt-1 flex size-8 items-center justify-center rounded-full font-heading text-base font-semibold tabular-nums",
-                  day.isToday && "bg-sofia text-sofia-foreground",
+                  day.isToday && "bg-sofia-strong text-sofia-foreground",
                 )}
               >
                 {day.dayNumber}
@@ -129,7 +129,7 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
                       type="button"
                       onClick={() => show(item)}
                       className={cn(
-                        "flex size-full flex-col overflow-hidden rounded-md border border-l-[3px] border-border/80 px-1.5 py-1 text-left text-[0.6875rem] leading-tight shadow-xs transition-[box-shadow,transform] duration-200 outline-none hover:z-10 hover:-translate-y-px hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50",
+                        "flex size-full flex-col overflow-hidden rounded-md border border-l-[3px] border-border/80 px-1.5 py-1 text-left text-[0.6875rem] leading-tight transition-[box-shadow,transform] duration-200 outline-none hover:z-10 hover:-translate-y-px hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring",
                         TONES[item.status],
                         item.attribution && item.status === "CONFIRMED" && "border-l-sofia bg-sofia-soft/70",
                       )}
@@ -174,7 +174,7 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
                       type="button"
                       onClick={() => show(item)}
                       className={cn(
-                        "flex w-full items-center justify-between gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3 text-left text-sm shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        "flex w-full items-center justify-between gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         TONES[item.status],
                         item.attribution && item.status === "CONFIRMED" && "border-l-sofia",
                       )}

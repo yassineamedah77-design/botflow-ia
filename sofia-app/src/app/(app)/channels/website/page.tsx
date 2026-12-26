@@ -57,7 +57,7 @@ export default async function WebsiteChannelPage() {
         eyebrow="Canaux"
         title={
           <span className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
               <GlobeIcon className="size-5" aria-hidden />
             </span>
             Site web

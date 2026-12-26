@@ -40,7 +40,7 @@ export function SlotPicker({ state, value, onChange, idle }: { state: SlotState;
           onClick={() => onChange(time)}
           style={{ animationDelay: `${Math.min(index, 14) * 18}ms` }}
           className={cn(
-            "motion-pop h-9 rounded-lg border border-border bg-card text-[0.8125rem] font-medium tabular-nums transition-[background-color,border-color,transform] duration-150 outline-none hover:-translate-y-px hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/40",
+            "motion-pop h-9 rounded-lg border border-border bg-card text-[0.8125rem] font-medium tabular-nums transition-[background-color,border-color,transform] duration-150 outline-none hover:-translate-y-px hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring",
             value === time && "border-primary bg-primary text-primary-foreground hover:border-primary",
           )}
         >

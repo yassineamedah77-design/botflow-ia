@@ -84,16 +84,10 @@ export default async function LeadPage(props: PageProps<"/leads/[id]">) {
                 </Badge>
               ))}
             </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <LeadOrigin source={lead.source} channel={lead.channel} withLabel />
-              <span aria-hidden>·</span>
               <span>Contact depuis le {formatDate(lead.createdAt, { timeZone })}</span>
-              {lead.isExistingClient ? (
-                <>
-                  <span aria-hidden>·</span>
-                  <span>Client·e de l&apos;établissement</span>
-                </>
-              ) : null}
+              {lead.isExistingClient ? <span>Client·e de l&apos;établissement</span> : null}
             </p>
           </div>
         </div>

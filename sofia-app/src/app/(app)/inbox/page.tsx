@@ -1,18 +1,18 @@
-import { followUpObstacle } from "@/server/services/automations";
 import { ArrowLeftIcon, FlaskConicalIcon, InboxIcon, PlugIcon, TriangleAlertIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "cn";
 
+import { LogoSymbol } from "@/components/brand/logo";
 import { Composer, ContactSheet, HandoffButton, InboxAutoRefresh, MarkConversationRead, ThreadScroller } from "@/components/inbox/inbox-client";
 import { ContactPanel, ConversationList, MessageList } from "@/components/inbox/inbox-parts";
 import { ChannelIcon, LeadAvatar } from "@/components/leads/lead-bits";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CHANNEL_LABELS } from "@/lib/crm";
 import { inboxQuery, parseInboxFilters } from "@/lib/inbox-filters";
 import { requireTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
+import { followUpObstacle } from "@/server/services/automations";
 import { getConversationThread, getInboxCounters, listConversations } from "@/server/services/inbox";
 import { listAssignableMembers } from "@/server/services/leads";
 
@@ -36,7 +36,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
   if (data.counters.total === 0) {
     return (
       <div className="mx-auto grid max-w-xl gap-5 px-4 py-16 text-center">
-        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-sand">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
           <InboxIcon className="size-6 text-foreground/70" aria-hidden />
         </span>
         <h1 className="text-2xl font-semibold">Aucune conversation pour l&apos;instant</h1>
@@ -91,10 +91,10 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
   ) : null;
 
   return (
-    <div data-fullbleed className="flex h-[calc(100dvh-3.5rem)] min-h-0 lg:h-dvh">
+    <div data-fullbleed className="flex h-full min-h-0">
       <InboxAutoRefresh />
       <aside
-        className={cn("w-full shrink-0 border-r border-border bg-card/40 lg:block lg:w-[22rem]", thread ? "hidden" : "block")}
+        className={cn("w-full shrink-0 border-r border-border lg:block lg:w-[21rem]", thread ? "hidden" : "block")}
         aria-label="Liste des conversations"
       >
         <ConversationList items={data.list.items} hasMore={data.list.hasMore} filters={filters} counters={data.counters} now={now} />
@@ -137,7 +137,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
               </div>
             ) : null}
             {ctx.organization.isDemo ? (
-              <div className="flex items-center gap-2 border-b border-border bg-info-soft/60 px-5 py-2 text-xs text-info">
+              <div className="flex items-center gap-2 border-b border-border bg-muted px-5 py-2 text-xs text-muted-foreground">
                 <FlaskConicalIcon className="size-3.5 shrink-0" aria-hidden />
                 Établissement de démonstration : contacts fictifs, aucun message n&apos;est réellement envoyé.
               </div>
@@ -151,20 +151,19 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
             {ctx.can("conversations:reply") ? <Composer conversationId={thread.conversation.id} disabledReason={replyBlocked} /> : null}
           </>
         ) : (
-          <div className="m-auto grid max-w-sm gap-2 px-6 text-center">
-            <p className="font-medium">Sélectionnez une conversation</p>
-            <p className="text-sm text-muted-foreground">
-              {data.counters.human > 0 ? (
-                <>
-                  <Badge variant="destructive" className="mr-1">
-                    {data.counters.human}
-                  </Badge>
-                  conversation{data.counters.human > 1 ? "s attendent" : " attend"} une personne de l&apos;équipe.
-                </>
-              ) : (
-                "SOFIA traite les conversations ; vous pouvez prendre la main à tout moment."
-              )}
+          <div className="m-auto flex max-w-sm flex-col items-center px-6 text-center">
+            <LogoSymbol className="size-10" />
+            <p className="mt-5 text-lg font-semibold tracking-[-0.02em]">Sélectionnez une conversation</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {data.counters.human > 0
+                ? `${data.counters.human} conversation${data.counters.human > 1 ? "s attendent" : " attend"} une réponse de l'équipe.`
+                : "SOFIA traite les conversations. Vous pouvez prendre la main à tout moment."}
             </p>
+            {data.counters.human > 0 && filters.view !== "human" ? (
+              <Button variant="outline" size="sm" className="mt-5" asChild>
+                <Link href={inboxQuery({ ...filters, before: null }, { view: "human" })}>Voir {data.counters.human > 1 ? "celles" : "celle"} à traiter</Link>
+              </Button>
+            ) : null}
           </div>
         )}
       </section>

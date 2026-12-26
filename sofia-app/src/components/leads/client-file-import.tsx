@@ -182,7 +182,7 @@ export function ClientFileImport() {
             }}
             className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-input bg-card px-6 py-14 text-center transition-colors hover:border-sofia/50 hover:bg-sofia-soft/30"
           >
-            <span className="flex size-12 items-center justify-center rounded-full bg-sand">
+            <span className="flex size-12 items-center justify-center rounded-full bg-muted">
               <FileSpreadsheetIcon className="size-6 text-foreground/70" aria-hidden />
             </span>
             <span className="font-medium">Déposez votre fichier clients ici, ou cliquez pour le choisir</span>
