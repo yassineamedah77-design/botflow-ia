@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { WidgetChat } from "@/components/widget/widget-chat";
 import { fillText, pickWidgetLanguage, WIDGET_TEXTS, whatsappDigits } from "@/lib/widget";
+import { readDemoTrial } from "@/server/demo/trial";
 import { isWidgetOpen, loadPublicWidget } from "@/server/widget/public";
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default async function WidgetPage(props: PageProps<"/widget/[publicId]">)
       whatsapp={widget.settings.whatsappButton ? whatsappDigits(widget.whatsappNumber) : null}
       privacyUrl={widget.settings.privacyUrl}
       pageUrl={typeof search.page === "string" ? search.page.slice(0, 500) : null}
+      trial={await readDemoTrial(widget.organizationId)}
     />
   );
 }

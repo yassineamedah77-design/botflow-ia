@@ -125,6 +125,6 @@ export const CONSENT_SOURCE_LABELS: Record<string, string> = {
   client_file_import: "Fichier clients importé",
   staff_manual: "Saisi par l'équipe",
   stop_keyword: "Réponse STOP",
-  widget_checkbox: "Case cochée sur le widget",
+  widget_checkbox: "Case cochée sur votre site",
   whatsapp_optin: "Accord donné sur WhatsApp",
 };

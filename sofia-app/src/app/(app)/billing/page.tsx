@@ -15,7 +15,7 @@ const PLANS = [
     key: "STARTER",
     name: "Starter",
     tagline: "SOFIA sur votre site",
-    features: ["Widget site web", "Knowledge Base", "Inbox et CRM"],
+    features: ["SOFIA sur votre site", "Knowledge Base", "Inbox et CRM"],
   },
   {
     key: "GROWTH",

@@ -1,7 +1,8 @@
 import "server-only";
 
-import { eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 
+import { DEMO_CLINIC_DAILY_REPLIES, DEMO_TRIAL_REPLIES } from "@/lib/demo";
 import { getDb, type Database } from "@/server/db/client";
 import { rateLimitBuckets } from "@/server/db/schema";
 import { logger } from "@/server/observability/logger";
@@ -47,6 +48,10 @@ export const rateLimitPolicies = {
   /** Public demo copies created per visitor IP, and in total, per day: each one is a database copy, and its SOFIA calls are paid. */
   demoSandboxesByIp: { limit: 3, windowSeconds: 24 * 60 * 60 },
   demoSandboxesTotal: { limit: 200, windowSeconds: 24 * 60 * 60 },
+  /** SOFIA's answers in a visitor's demo copy, for its whole life (24 hours, far shorter than the window). */
+  demoAiRepliesByCopy: { limit: DEMO_TRIAL_REPLIES, windowSeconds: 30 * 24 * 60 * 60 },
+  /** SOFIA's answers in a clinic prepared for a sales call, per day. */
+  demoAiRepliesByClinic: { limit: DEMO_CLINIC_DAILY_REPLIES, windowSeconds: 24 * 60 * 60 },
   /** Paid model calls across every demo copy (widget and test console), per day. */
   demoAiCallsTotal: { limit: 3000, windowSeconds: 24 * 60 * 60 },
   /** Attempts at the demo's clinic-preparation key, per IP. */
@@ -106,6 +111,22 @@ export async function consumeRateLimit(
     remaining: Math.max(0, policy.limit - count),
     retryAfterSeconds: Math.max(1, Math.ceil((windowEnd.getTime() - now.getTime()) / 1000)),
   };
+}
+
+/** What is left in the current window, without counting anything. */
+export async function readRateLimit(
+  policyName: RateLimitPolicyName,
+  identifier: string,
+  options: { now?: Date; db?: Database } = {},
+): Promise<{ limit: number; remaining: number }> {
+  const policy = rateLimitPolicies[policyName];
+  const windowStart = windowStartFor(options.now ?? new Date(), policy.windowSeconds);
+  const [row] = await (options.db ?? getDb())
+    .select({ count: rateLimitBuckets.count })
+    .from(rateLimitBuckets)
+    .where(and(eq(rateLimitBuckets.key, bucketKey(policyName, identifier)), eq(rateLimitBuckets.windowStart, windowStart)))
+    .limit(1);
+  return { limit: policy.limit, remaining: Math.max(0, policy.limit - (row?.count ?? 0)) };
 }
 
 export async function resetRateLimit(policyName: RateLimitPolicyName, identifier: string, db: Database = getDb()) {

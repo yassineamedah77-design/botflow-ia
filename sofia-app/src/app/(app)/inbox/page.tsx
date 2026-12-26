@@ -41,7 +41,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
         </span>
         <h1 className="text-2xl font-semibold">Aucune conversation pour l&apos;instant</h1>
         <p className="text-muted-foreground">
-          Les messages WhatsApp, Instagram et du widget de votre site arriveront ici dès qu&apos;un canal sera connecté. SOFIA y répond, et vous
+          Les messages de WhatsApp, d&apos;Instagram et de votre site arriveront ici dès qu&apos;un canal sera connecté. SOFIA y répond, et vous
           pouvez prendre la main à tout moment.
         </p>
         <div className="flex flex-wrap justify-center gap-2">

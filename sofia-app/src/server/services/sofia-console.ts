@@ -2,13 +2,14 @@ import "server-only";
 
 import { z } from "zod";
 
+import type { DemoTrial } from "@/lib/demo";
 import { getLlmProvider } from "@/server/ai/config";
 import { describeViolation } from "@/server/ai/guards";
 import { databaseKnowledgeSearch, loadKnowledgeSnapshot } from "@/server/ai/knowledge";
 import { runSofiaTurn } from "@/server/ai/orchestrator";
 import type { SofiaAction } from "@/server/ai/reply";
 import type { TenantContext } from "@/server/auth/context";
-import { consumeDemoAiBudget } from "@/server/demo/sandbox";
+import { consumeDemoAiBudget, readDemoTrial } from "@/server/demo/trial";
 import { withTenant } from "@/server/db/context";
 import { AppError } from "@/server/errors";
 import { recordEventDetached } from "@/server/observability/audit";
@@ -49,6 +50,8 @@ export type ConsoleAnswer =
       model: string;
       usedFallback: boolean;
       latencyMs: number;
+      /** Free answers left, on the public demo only. */
+      trial: DemoTrial | null;
     }
   | { status: "unavailable"; message: string };
 
@@ -67,7 +70,11 @@ export async function testSofia(ctx: TenantContext, transcript: ConsoleTranscrip
   if (!limit.allowed) {
     throw new AppError("RATE_LIMITED", `Limite de tests atteinte pour aujourd'hui. Réessayez dans ${formatRetryAfter(limit.retryAfterSeconds)}.`);
   }
-  if (!(await consumeDemoAiBudget())) {
+  const demo = await consumeDemoAiBudget(ctx.organization.id);
+  if (demo === "trial_over") {
+    throw new AppError("RATE_LIMITED", "Votre essai est terminé : vous avez utilisé toutes vos réponses gratuites de SOFIA.");
+  }
+  if (demo === "demo_full") {
     throw new AppError("RATE_LIMITED", "La démonstration a atteint sa limite de tests pour aujourd'hui. Réessayez demain.");
   }
 
@@ -119,5 +126,6 @@ export async function testSofia(ctx: TenantContext, transcript: ConsoleTranscrip
     model: result.trace.model,
     usedFallback: result.trace.usedFallback,
     latencyMs: result.trace.latencyMs,
+    trial: await readDemoTrial(ctx.organization.id),
   };
 }

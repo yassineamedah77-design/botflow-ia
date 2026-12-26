@@ -29,9 +29,12 @@ test.describe("website widget", () => {
     await login(page, DEMO.owner);
     await page.waitForURL("**/dashboard");
     const publicId = await widgetPublicId(page);
-    await page.getByLabel("Domaines autorisés").fill("client-site.localhost");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Réglages du widget enregistrés.").first()).toBeVisible();
+    await page.getByLabel("Adresse de votre site").fill("http://client-site.localhost/tarifs");
+    await page.getByRole("button", { name: "Enregistrer l'adresse" }).click();
+    await expect(page.getByText("Adresse enregistrée.").first()).toBeVisible();
+    await expect(page.getByLabel("Adresse de votre site")).toHaveValue("client-site.localhost");
+    // The message for whoever looks after the website carries the code.
+    expect(decodeURIComponent((await page.getByRole("link", { name: "Envoyer par email" }).getAttribute("href"))!)).toContain(`data-sofia="${publicId}"`);
 
     // The browser itself refuses to show the conversation anywhere else.
     const chatPage = await page.request.get(`/widget/${publicId}`);
@@ -114,7 +117,7 @@ test.describe("website widget", () => {
     await page.getByRole("button", { name: "Discuter avec nous" }).click();
     await expect(page.frameLocator('iframe[title="Conversation"]').getByRole("textbox", { name: "Écrivez votre message…" })).toBeVisible();
     // Leaving the preview takes the widget away.
-    await page.getByRole("link", { name: "Réglages du widget" }).click();
+    await page.getByRole("link", { name: "Retour aux réglages" }).click();
     await page.waitForURL("**/channels/website");
     await expect(page.getByRole("button", { name: "Discuter avec nous" })).toHaveCount(0);
   });

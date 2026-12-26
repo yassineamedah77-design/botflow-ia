@@ -3,13 +3,13 @@ import "server-only";
 import { and, count, eq, gte } from "drizzle-orm";
 
 import { isOriginAllowed, readWidgetSettings, whatsappDigits, type WidgetSettings } from "@/lib/widget";
-import type { WidgetSettingsInput } from "@/lib/validation/widget";
 import type { TenantContext } from "@/server/auth/context";
 import { withTenant, type Transaction } from "@/server/db/context";
 import { businessProfiles, conversations, integrations } from "@/server/db/schema";
 import { recordAudit } from "@/server/observability/audit";
 import type { RequestMeta } from "@/server/security/request";
-import { forgetWidgetEmbedding } from "@/server/widget/public";
+import { AppError } from "@/server/errors";
+import { forgetWidgetEmbedding, lockedWidgetDomains } from "@/server/widget/public";
 
 import { requirePermission } from "./guards";
 
@@ -65,8 +65,13 @@ export async function getWidgetChannel(tx: Transaction, organization: { id: stri
   };
 }
 
-export async function saveWidgetSettings(ctx: TenantContext, input: WidgetSettingsInput, meta: RequestMeta) {
-  requirePermission(ctx.can("integrations:manage"), "Seuls les propriétaires et administrateurs peuvent modifier le widget.");
+/** Saves the settings given and keeps the others: the site and the appearance are two forms. */
+export async function saveWidgetSettings(ctx: TenantContext, changes: Partial<WidgetSettings>, meta: RequestMeta) {
+  requirePermission(ctx.can("integrations:manage"), "Seuls les propriétaires et administrateurs peuvent modifier ces réglages.");
+  const locked = lockedWidgetDomains();
+  if (locked && changes.allowedDomains?.some((domain) => !locked.includes(domain))) {
+    throw new AppError("CONFLICT", "Dans la démo, SOFIA reste sur le site de démonstration. Avec votre abonnement, elle s'installe sur le vôtre.");
+  }
   const organizationId = ctx.organization.id;
   const now = new Date();
   await withTenant(organizationId, async (tx) => {
@@ -76,6 +81,8 @@ export async function saveWidgetSettings(ctx: TenantContext, input: WidgetSettin
       .where(and(eq(integrations.organizationId, organizationId), eq(integrations.provider, "WEBSITE_WIDGET")))
       .limit(1)
       .for("update");
+
+    const input: WidgetSettings = { ...readWidgetSettings(current?.config), ...changes, ...(locked ? { allowedDomains: locked } : {}) };
 
     // Switched off: the channel is disconnected. Back on, or moved off the domain it was seen on: to be verified again.
     let status = current?.status ?? "NOT_CONNECTED";

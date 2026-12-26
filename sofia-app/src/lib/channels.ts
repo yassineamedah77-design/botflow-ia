@@ -47,10 +47,10 @@ export const CHANNEL_SETUP: Record<ChannelSlug, ChannelSetup> = {
     channel: "WEBSITE",
     title: "Site web",
     provider: "WEBSITE_WIDGET",
-    description: "Un widget de conversation premium sur votre site, ajouté avec une seule ligne de code.",
+    description: "Une bulle de discussion sur votre site, où SOFIA répond à vos visiteuses.",
     requirements: [
-      "L'accès à l'administration de votre site (WordPress, Wix, Webflow, Shopify ou code)",
-      "La liste des domaines où le widget est autorisé à s'afficher",
+      "L'adresse de votre site",
+      "Un accès à votre site, ou le contact de la personne qui s'en occupe",
     ],
   },
 };

@@ -10,7 +10,7 @@ import { requireTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
 import { getWidgetChannel } from "@/server/services/widget-settings";
 
-export const metadata: Metadata = { title: "Aperçu du widget" };
+export const metadata: Metadata = { title: "Votre bulle SOFIA" };
 
 /** A stand-in for the establishment's website, with the real widget on it. */
 export default async function WidgetPreviewPage() {
@@ -21,18 +21,18 @@ export default async function WidgetPreviewPage() {
     <>
       <PageHeader
         eyebrow="Site web"
-        title="Aperçu du widget"
-        description="Le vrai widget, tel que vos visiteuses le verront. Les messages envoyés ici arrivent réellement dans votre inbox."
+        title="Votre bulle SOFIA"
+        description="La vraie bulle, telle que vos visiteuses la verront : ouvrez-la en bas de l'écran. Les messages envoyés ici arrivent réellement dans votre inbox."
         actions={
           <Link href="/channels/website" className={buttonVariants({ variant: "outline" })}>
             <ArrowLeftIcon aria-hidden />
-            Réglages du widget
+            Retour aux réglages
           </Link>
         }
       />
       {!channel.settings.enabled ? (
         <Alert className="mb-6">
-          <AlertDescription>Le widget est désactivé dans ses réglages : il ne s&apos;affiche donc pas ici non plus.</AlertDescription>
+          <AlertDescription>La bulle est masquée dans les réglages : elle ne s&apos;affiche donc pas ici non plus.</AlertDescription>
         </Alert>
       ) : null}
       <div className="overflow-hidden rounded-2xl border border-border bg-card" aria-hidden>

@@ -152,6 +152,18 @@ describe("website widget settings and installation", () => {
   });
 });
 
+describe("website widget forms", () => {
+  it("saves the site and the appearance separately, without one erasing the other", async () => {
+    const owner = await createEstablishment("Institut Deux Formulaires");
+    const publicId = owner.ctx.organization.widgetPublicId;
+    await saveWidgetSettings(owner.ctx, { allowedDomains: ["deux-formulaires.fr"] }, meta);
+    await saveWidgetSettings(owner.ctx, { enabled: true, accentColor: "#224466", position: "left", greeting: "Bienvenue !", whatsappButton: false, privacyUrl: null }, meta);
+    expect((await widgetOf(publicId)).settings).toMatchObject({ allowedDomains: ["deux-formulaires.fr"], accentColor: "#224466", position: "left", greeting: "Bienvenue !" });
+    await saveWidgetSettings(owner.ctx, { allowedDomains: ["nouvelle-adresse.fr"] }, meta);
+    expect((await widgetOf(publicId)).settings).toMatchObject({ allowedDomains: ["nouvelle-adresse.fr"], accentColor: "#224466", position: "left", greeting: "Bienvenue !" });
+  });
+});
+
 describe("a visitor on the widget", () => {
   let owner: Awaited<ReturnType<typeof readyEstablishment>>;
   let publicId: string;

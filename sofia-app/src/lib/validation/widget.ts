@@ -19,14 +19,14 @@ export const widgetSettingsSchema = z.object({
   enabled: z.boolean(),
   allowedDomains: z
     .array(z.string())
-    .max(MAX_ALLOWED_DOMAINS, { error: `${MAX_ALLOWED_DOMAINS} domaines maximum.` })
+    .max(MAX_ALLOWED_DOMAINS, { error: `${MAX_ALLOWED_DOMAINS} sites maximum.` })
     .transform((domains, ctx) => {
       const normalized: string[] = [];
       for (const domain of domains) {
         if (!domain.trim()) continue;
         const hostname = normalizeDomain(domain);
         if (!hostname) {
-          ctx.addIssue({ code: "custom", message: `« ${domain.trim().slice(0, 60)} » n'est pas un nom de domaine valide (exemple : institut-eclat.fr).` });
+          ctx.addIssue({ code: "custom", message: `« ${domain.trim().slice(0, 60)} » n'est pas une adresse de site valide (exemple : institut-eclat.fr).` });
           return z.NEVER;
         }
         if (!normalized.includes(hostname)) normalized.push(hostname);
@@ -59,6 +59,14 @@ export const widgetSettingsSchema = z.object({
     }),
 });
 export type WidgetSettingsInput = z.infer<typeof widgetSettingsSchema>;
+
+/** Step 1 of the installation: the website SOFIA answers on. */
+export const widgetSiteSchema = widgetSettingsSchema
+  .pick({ allowedDomains: true })
+  .refine((value) => value.allowedDomains.length > 0, { error: "Indiquez l'adresse de votre site.", path: ["allowedDomains"] });
+
+/** Everything else: on or off, colour, position, greeting, links. */
+export const widgetAppearanceSchema = widgetSettingsSchema.omit({ allowedDomains: true });
 
 export const visitorLanguageSchema = z.enum(WIDGET_LANGUAGES);
 
