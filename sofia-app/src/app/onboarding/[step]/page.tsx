@@ -18,7 +18,7 @@ import { notFound } from "next/navigation";
 import type * as React from "react";
 
 import { channelStatusLabel, StatusDot } from "@/components/app/status-dot";
-import { WidgetInstall } from "@/components/channels/widget-install";
+import { WidgetDemoSetup, WidgetSetup } from "@/components/channels/widget-setup";
 import { InstagramIcon, WhatsAppIcon } from "@/components/brand/channel-icons";
 import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { EstablishmentForm } from "@/components/onboarding/establishment-form";
@@ -34,6 +34,8 @@ import { ONBOARDING_STEPS, isOnboardingSlug, type OnboardingSlug } from "@/lib/o
 import { describePrice, WEEKDAYS } from "@/lib/pricing";
 import { requireTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
+import { findPreparedDemo } from "@/server/demo/prepared";
+import { isDemoMode } from "@/server/demo/sandbox";
 import { env } from "@/server/env";
 import { getSetupChecklist, listIntegrations } from "@/server/services/organizations";
 import { getEstablishmentProfile, listActiveServices, listOpeningHours } from "@/server/services/setup";
@@ -51,7 +53,7 @@ const DESCRIPTIONS: Record<OnboardingSlug, string> = {
   calendar: "Pour réserver sur vos vraies disponibilités, sans double réservation.",
   whatsapp: "Le canal préféré de vos clientes, connecté par l'API officielle de Meta.",
   instagram: "Vos messages privés Instagram, traités au même endroit que le reste.",
-  widget: "Une fenêtre de conversation sur votre site, ajoutée avec une ligne de code.",
+  widget: "Une bulle de discussion sur votre site, où SOFIA répond à vos visiteuses.",
   test: "Vérifier ce que SOFIA sait avant de la laisser répondre à vos clientes.",
   activation: "Le moment où SOFIA commence à répondre, 24 h/24.",
 };
@@ -161,7 +163,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
                 horaires se renseignent dès aujourd&apos;hui : comptez une dizaine de minutes.
               </p>
               <p>
-                Le widget de votre site, l&apos;agenda et l&apos;activation de SOFIA sont prêts. WhatsApp et Instagram, marqués « Bientôt », ouvriront après la
+                SOFIA sur votre site, l&apos;agenda et l&apos;activation de SOFIA sont prêts. WhatsApp et Instagram, marqués « Bientôt », ouvriront après la
                 validation de Meta. Rien n&apos;est simulé : chaque coche correspond à votre configuration réelle.
               </p>
             </CardContent>
@@ -246,42 +248,28 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
 
     case "widget": {
       const widget = data.widget!;
-      const status = widget.status === "DISCONNECTED" ? "DISCONNECTED" : widget.status;
+      const demo = isDemoMode();
+      const prepared = demo ? await findPreparedDemo(ctx.organization.slug) : null;
       content = (
         <div className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
-                    <GlobeIcon className="size-5" aria-hidden />
-                  </span>
-                  <div>
-                    <CardTitle>Site web</CardTitle>
-                    <CardDescription>{CHANNEL_SETUP.website.description}</CardDescription>
-                  </div>
-                </div>
-                <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                  <StatusDot status={status} />
-                  {status === "CONNECTED" && widget.seenOn ? `Installé sur ${widget.seenOn}` : channelStatusLabel(status)}
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent className="grid min-w-0 gap-5">
-              <WidgetInstall snippet={`<script src="${new URL(env().APP_URL).origin}/widget.js" data-sofia="${widget.publicId}" async></script>`} />
-              <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {widget.settings.allowedDomains.length > 0
-                    ? `Autorisé sur ${widget.settings.allowedDomains.join(", ")}.`
-                    : "Indiquez d'abord le domaine de votre site : ailleurs, le widget ne s'affiche pas."}
-                </p>
-                <Link href="/channels/website" className={buttonVariants({ variant: "outline", className: "shrink-0" })}>
-                  Domaines et apparence
-                  <ArrowRightIcon aria-hidden />
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+          {demo ? (
+            <WidgetDemoSetup organizationName={ctx.organization.name} siteHref={prepared ? `/d/${prepared.slug}` : "/demo/institut"} />
+          ) : (
+            <WidgetSetup
+              origin={new URL(env().APP_URL).origin}
+              publicId={widget.publicId}
+              domains={widget.settings.allowedDomains}
+              installed={widget.status === "CONNECTED"}
+              canEdit={ctx.can("integrations:manage")}
+            />
+          )}
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm leading-relaxed text-muted-foreground">La couleur de la bulle et son message d&apos;accueil se règlent quand vous voulez.</p>
+            <Link href="/channels/website" className={buttonVariants({ variant: "outline", className: "shrink-0" })}>
+              Choisir l&apos;apparence
+              <ArrowRightIcon aria-hidden />
+            </Link>
+          </div>
         </div>
       );
       break;

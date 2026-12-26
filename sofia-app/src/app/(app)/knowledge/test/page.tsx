@@ -9,6 +9,7 @@ import { describeAiConfiguration } from "@/server/ai/config";
 import { requireTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
 import { businessProfiles, services } from "@/server/db/schema";
+import { readDemoTrial } from "@/server/demo/trial";
 
 import { testSofiaAction } from "../actions";
 
@@ -48,6 +49,7 @@ export default async function KnowledgeTestPage() {
       serviceNames={Object.fromEntries(serviceRows.map((service) => [service.slug, service.name]))}
       available={ai.configured}
       simulated={ai.provider === "scripted"}
+      trial={await readDemoTrial(ctx.organization.id)}
       send={testSofiaAction}
     />
   );

@@ -14,6 +14,7 @@ import { getCurrentTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
 import { businessHours, businessProfiles, services } from "@/server/db/schema";
 import { isDemoMode } from "@/server/demo/sandbox";
+import { readDemoTrial } from "@/server/demo/trial";
 
 export const metadata: Metadata = { title: "Maison Éclat — Institut de beauté (démo)" };
 
@@ -45,6 +46,7 @@ export default async function DemoInstitutePage() {
     hours: await tx.select().from(businessHours).where(eq(businessHours.organizationId, organizationId)).orderBy(asc(businessHours.dayOfWeek), asc(businessHours.opensAt)),
   }));
   const assistant = profile?.assistantName ?? "SOFIA";
+  const trial = await readDemoTrial(organizationId);
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -93,6 +95,11 @@ export default async function DemoInstitutePage() {
                   </li>
                 ))}
               </ul>
+              {trial ? (
+                <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                  Votre essai gratuit comprend {trial.limit} réponses de {assistant}. Le compteur s&apos;affiche en haut de la conversation.
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="motion-rise relative flex min-h-[30rem] items-center overflow-hidden rounded-2xl bg-wine p-6 sm:p-9" style={{ animationDelay: "120ms" }}>

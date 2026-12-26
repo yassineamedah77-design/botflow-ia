@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
+import type { DemoTrial } from "@/lib/demo";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { visitorContactSchema, visitorMessageSchema } from "@/lib/validation/widget";
 import { conversationReference, fillText, isOriginAllowed, pickWidgetLanguage, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
@@ -17,7 +18,7 @@ import { logger } from "@/server/observability/logger";
 import { generateToken, sha256Hex } from "@/server/security/crypto";
 import { consumeRateLimit, type RateLimitPolicyName } from "@/server/security/rate-limit";
 import type { RequestMeta } from "@/server/security/request";
-import { consumeDemoAiBudget } from "@/server/demo/sandbox";
+import { consumeDemoAiBudget, readDemoTrial } from "@/server/demo/trial";
 import { notify } from "@/server/services/notifications";
 
 import { isWidgetOpen, type PublicWidget } from "./public";
@@ -31,9 +32,9 @@ import { isWidgetOpen, type PublicWidget } from "./public";
  * establishment.
  */
 
-export type WidgetErrorCode = "not_found" | "closed" | "session" | "invalid" | "rate_limited" | "still_answering";
+export type WidgetErrorCode = "not_found" | "closed" | "session" | "invalid" | "rate_limited" | "still_answering" | "trial_over";
 
-const STATUS: Record<WidgetErrorCode, number> = { not_found: 404, closed: 403, session: 401, invalid: 400, rate_limited: 429, still_answering: 409 };
+const STATUS: Record<WidgetErrorCode, number> = { not_found: 404, closed: 403, session: 401, invalid: 400, rate_limited: 429, still_answering: 409, trial_over: 403 };
 
 export class WidgetError extends Error {
   readonly status: number;
@@ -65,6 +66,8 @@ export interface VisitorState {
   needsContact: boolean;
   contactKnown: boolean;
   reference: string;
+  /** Free answers left, on the public demo only. */
+  trial: DemoTrial | null;
 }
 
 /** An answer still being written after this long is considered lost: the visitor may write again. */
@@ -225,6 +228,10 @@ export async function postVisitorMessage(
     ? await withTenant(widget.organizationId, (tx) => findConversation(tx, widget, input.token!))
     : null;
   if (input.token && !resumed) throw new WidgetError("session");
+  // Demo only: nothing is stored that SOFIA will not answer, unless a person took the conversation over.
+  if (sofiaActive && (!resumed || resumed.handlingMode === "AI_ACTIVE") && (await readDemoTrial(widget.organizationId, now))?.remaining === 0) {
+    throw new WidgetError("trial_over");
+  }
   // Limits are checked before anything is stored: a refused message must not exist.
   if (resumed) await limit("widgetMessagesByConversation", resumed.id);
   else await limit("widgetConversationsByIp", meta.ipAddress);
@@ -362,7 +369,8 @@ export async function answerVisitorMessage(
 ): Promise<InboundOutcome> {
   const now = options.now ?? new Date();
   const budget = await consumeRateLimit("widgetAiRepliesByOrganization", widget.organizationId);
-  if (!budget.allowed || !(await consumeDemoAiBudget(now))) {
+  const demo = budget.allowed ? await consumeDemoAiBudget(widget.organizationId, now) : "ok";
+  if (!budget.allowed || demo !== "ok") {
     await withTenant(widget.organizationId, async (tx) => {
       const [conversation] = await tx
         .select({ humanRequestedAt: conversations.humanRequestedAt })
@@ -374,8 +382,11 @@ export async function answerVisitorMessage(
       await notify(tx, {
         organizationId: widget.organizationId,
         type: "HUMAN_REQUESTED",
-        title: "Limite quotidienne de SOFIA atteinte sur le site",
-        body: "SOFIA a déjà répondu au maximum de messages du widget pour aujourd'hui : répondez à cette cliente.",
+        title: demo === "trial_over" ? "Essai terminé : SOFIA ne répond plus" : "Limite quotidienne de SOFIA atteinte sur le site",
+        body:
+          demo === "trial_over"
+            ? "Les réponses gratuites de cette démo sont utilisées : répondez vous-même à cette cliente."
+            : "SOFIA a déjà répondu au maximum de messages de votre site pour aujourd'hui : répondez à cette cliente.",
         linkUrl: `/inbox?conversation=${conversationId}`,
         entityType: "conversation",
         entityId: conversationId,
@@ -408,6 +419,7 @@ export async function listVisitorMessages(
   if (!isPlausibleToken(input.token)) throw new WidgetError("session");
   const since = input.since ? new Date(input.since) : null;
   const sinceValid = since && !Number.isNaN(since.getTime()) ? since : null;
+  const trial = await readDemoTrial(widget.organizationId, now);
 
   return withTenant(widget.organizationId, async (tx) => {
     const conversation = await findConversation(tx, widget, input.token!);
@@ -474,6 +486,7 @@ export async function listVisitorMessages(
         contactKnown,
         needsContact: !contactKnown && (teamAnswers || lastAction === "handoff" || lastAction === "booking_request"),
         reference: conversationReference(conversation.id),
+        trial,
       },
     };
   });
