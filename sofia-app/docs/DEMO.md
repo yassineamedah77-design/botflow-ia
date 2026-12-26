@@ -14,13 +14,23 @@ Deux limites, voulues. SOFIA ne propose pas elle-même de créneau précis : ell
 
 ## Ce qui protège la démo
 
-Chaque prospect a sa copie : personne ne voit ce qu'un autre a écrit, et ce qu'il modifie ne gêne personne. Chaque copie est effacée au bout de 24 heures, comptes compris. La démo vit dans son propre déploiement et sa propre base de données, jamais dans celle de tes clientes, et l'application refuse de démarrer si le mode démo est activé en production, si l'inscription y est ouverte ou si elle peut envoyer de vrais emails. Les appels payants au modèle d'IA sont plafonnés de trois façons, en plus de la limite de dépense que tu fixes chez Anthropic :
+Chaque prospect a sa copie : personne ne voit ce qu'un autre a écrit, et ce qu'il modifie ne gêne personne. Chaque copie est effacée au bout de 24 heures, comptes compris. La démo vit dans son propre déploiement et sa propre base de données, jamais dans celle de tes clientes, et l'application refuse de démarrer si le mode démo est activé en production, si l'inscription y est ouverte ou si elle peut envoyer de vrais emails. L'effacement se fait à la visite suivante de la démo, quel que soit le visiteur.
+
+**SOFIA ne sort pas de la démo.** Un prospect ne peut pas l'installer gratuitement sur son propre site : la page « Site web » de la démo ne montre aucun code et ne propose aucune adresse à changer, et le serveur impose l'adresse de la démo quoi qu'il arrive, même si une autre a été enregistrée. Il teste SOFIA sur le site de l'institut fictif, et la page lui explique comment elle s'installera chez lui avec son abonnement.
+
+**L'essai est compté, et le prospect le sait.** Le nombre de réponses offertes est annoncé avant de commencer, sur la page d'accueil de la démo et sur le site de l'institut. Un compteur reste ensuite en haut de la conversation et de la console « Tester SOFIA », et change de couleur aux cinq dernières réponses. À la fin, le champ de message laisse la place à « Votre essai est terminé » et à un bouton « Réserver un appel » vers ton Calendly. Le reste de la démo (tableau de bord, inbox, fiches) reste ouvert. Les nombres et le lien se règlent dans `src/lib/demo.ts`.
+
+Les appels payants au modèle d'IA sont donc plafonnés ainsi, en plus de la limite de dépense que tu fixes chez Anthropic :
 
 | Limite | Valeur |
 |---|---|
 | Copies créées par connexion (adresse IP) | 3 par jour |
 | Copies créées au total | 200 par jour |
-| Réponses de SOFIA et tests dans la console, toutes copies confondues | 3 000 par jour |
+| Réponses de SOFIA par copie, console de test comprise | 20 en tout |
+| Réponses de SOFIA par clinique préparée, console de test comprise | 40 par jour |
+| Réponses de SOFIA et tests dans la console, toute la démo confondue | 3 000 par jour |
+
+Un prospect qui relance une démo repart avec 20 réponses, dans la limite de trois copies par jour et par connexion : 60 réponses au plus.
 
 Au-delà de la dernière limite, SOFIA se tait dans la démo et c'est « l'équipe » qui répond, comme dans le vrai produit quand le budget quotidien est atteint.
 

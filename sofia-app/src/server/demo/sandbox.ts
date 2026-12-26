@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import { and, eq, inArray, like, lt, ne } from "drizzle-orm";
+import { after } from "next/server";
 
 import { DEFAULT_WIDGET_SETTINGS } from "@/lib/widget";
 import { describeAiConfiguration } from "@/server/ai/config";
@@ -28,7 +29,7 @@ import { createDemoEstablishment, DEMO_ORGANIZATION_SLUG } from "@/server/seed/m
 
 export const SANDBOX_TTL_MS = 24 * 60 * 60 * 1000;
 /** Accounts of demo copies: a reserved domain (RFC 2606), never a real mailbox. */
-const SANDBOX_EMAIL_DOMAIN = "visite.maison-eclat.example";
+export const SANDBOX_EMAIL_DOMAIN = "visite.maison-eclat.example";
 
 export function isDemoMode() {
   return env().DEMO_MODE;
@@ -129,12 +130,12 @@ export async function deleteExpiredSandboxes(now = new Date()): Promise<number> 
   });
 }
 
-/**
- * The demo's own ceiling on paid model calls, across every copy: limits per
- * establishment would multiply with the number of visitors.
- */
-export async function consumeDemoAiBudget(now = new Date()): Promise<boolean> {
-  if (!isDemoMode()) return true;
-  const limit = await consumeRateLimit("demoAiCallsTotal", "all", { now });
-  return limit.allowed;
+const CLEANUP_EVERY_MS = 10 * 60_000;
+let lastCleanup = 0;
+
+/** Any visit to the demo also deletes the copies past their 24 hours: the promise does not wait for a new visitor. */
+export function cleanUpDemoWhileActive() {
+  if (!isDemoMode() || Date.now() - lastCleanup < CLEANUP_EVERY_MS) return;
+  lastCleanup = Date.now();
+  after(() => deleteExpiredSandboxes().catch((error: unknown) => logger.error("Demo cleanup failed", { err: error })));
 }

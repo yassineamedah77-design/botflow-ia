@@ -12,7 +12,7 @@ export const ONBOARDING_STEPS = [
   { slug: "calendar", title: "Votre calendrier" },
   { slug: "whatsapp", title: "Connecter WhatsApp" },
   { slug: "instagram", title: "Connecter Instagram" },
-  { slug: "widget", title: "Installer le widget site" },
+  { slug: "widget", title: "Ajouter SOFIA à votre site" },
   { slug: "test", title: "Tester SOFIA" },
   { slug: "activation", title: "Activer SOFIA" },
 ] as const;
@@ -42,7 +42,7 @@ export const SETUP_ITEMS: SetupItem[] = [
   { key: "calendar", label: "Calendrier", description: "L'agenda SOFIA, prêt dès que vos prestations et vos horaires sont renseignés.", step: "calendar" },
   { key: "whatsapp", label: "WhatsApp", description: "Connexion officielle WhatsApp Business Platform (Meta).", step: "whatsapp", soon: true },
   { key: "instagram", label: "Instagram", description: "Messages privés Instagram via l'API officielle de Meta.", step: "instagram", soon: true },
-  { key: "widget", label: "Widget", description: "Une ligne de code à ajouter sur votre site.", step: "widget" },
+  { key: "widget", label: "Site web", description: "La bulle de discussion de SOFIA sur votre site.", step: "widget" },
   { key: "sofiaActive", label: "SOFIA activée", description: "SOFIA commence à répondre à vos clientes, 24 h/24.", step: "activation" },
 ];
 

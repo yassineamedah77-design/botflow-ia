@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { readWidgetSettings, type WidgetSettings } from "@/lib/widget";
 import { withSystem } from "@/server/db/context";
 import { businessProfiles, integrations, organizations } from "@/server/db/schema";
+import { env } from "@/server/env";
 
 /*
  * The website widget is reached without any session: only its public id
@@ -33,6 +34,15 @@ export interface PublicWidget {
   integrationStatus: "NOT_CONNECTED" | "PENDING" | "CONNECTED" | "ERROR" | "DISCONNECTED";
   lastSeenAt: Date | null;
   settings: WidgetSettings;
+}
+
+/**
+ * The public demo never leaves its own site: a prospect would otherwise put
+ * her copy, and the paid answers behind it, on her real website for free.
+ * Null everywhere else, where each establishment chooses its sites.
+ */
+export function lockedWidgetDomains(): string[] | null {
+  return env().DEMO_MODE ? [new URL(env().APP_URL).hostname] : null;
 }
 
 export function isWidgetPublicId(value: string): boolean {
@@ -66,6 +76,8 @@ export async function loadPublicWidget(publicId: string): Promise<PublicWidget |
       .where(eq(organizations.widgetPublicId, publicId))
       .limit(1);
     if (!row) return null;
+    // No settings saved yet: the defaults, which allow no external site.
+    const settings = readWidgetSettings(row.config);
     return {
       publicId,
       organizationId: row.organizationId,
@@ -82,8 +94,7 @@ export async function loadPublicWidget(publicId: string): Promise<PublicWidget |
       integrationId: row.integrationId,
       integrationStatus: row.integrationStatus ?? "NOT_CONNECTED",
       lastSeenAt: row.lastSeenAt,
-      // No settings saved yet: the defaults, which allow no external site.
-      settings: readWidgetSettings(row.config),
+      settings: { ...settings, allowedDomains: lockedWidgetDomains() ?? settings.allowedDomains },
     };
   });
 }

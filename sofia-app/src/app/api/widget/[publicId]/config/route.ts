@@ -2,6 +2,7 @@ import { after, type NextRequest } from "next/server";
 
 import { isOriginAllowed } from "@/lib/widget";
 import { runAllAutomationsWhileActive } from "@/server/automations/triggers";
+import { cleanUpDemoWhileActive } from "@/server/demo/sandbox";
 import { appOrigin } from "@/server/widget/http";
 import { isWidgetOpen, loadPublicWidgetCached } from "@/server/widget/public";
 import { recordWidgetSeen } from "@/server/widget/visitor";
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/widget/[
   if (allowed) {
     after(() => recordWidgetSeen(widget, origin));
     runAllAutomationsWhileActive();
+    cleanUpDemoWhileActive();
   }
   return Response.json(
     {

@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 
 import { ConversationPreview, type PreviewMessage } from "@/components/brand/conversation-preview";
 import { WidgetPreview } from "@/components/channels/widget-preview";
+import { DEMO_CLINIC_DAILY_REPLIES } from "@/lib/demo";
 import { formatCurrency, formatDuration } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { formatClockTime } from "@/lib/pricing";
@@ -35,6 +36,7 @@ const TEXTS = {
       { from: "sofia", text: "Fica registado: quinta-feira ao fim da tarde. A equipa confirma-lhe a hora em breve." },
     ],
     outcome: "Pedido enviado à equipa",
+    trial: (limit: number, assistant: string) => `Demonstração gratuita: ${limit} respostas da ${assistant} por dia. O contador aparece no topo da conversa.`,
     services: "Tratamentos",
     onConsultation: "Preço indicado em consulta",
     hours: "Horário",
@@ -59,6 +61,7 @@ const TEXTS = {
       { from: "sofia", text: "C'est noté : jeudi en fin de journée. L'équipe vous confirme l'horaire très vite." },
     ],
     outcome: "Demande transmise à l'équipe",
+    trial: (limit: number, assistant: string) => `Démonstration gratuite : ${limit} réponses de ${assistant} par jour. Le compteur s'affiche en haut de la conversation.`,
     services: "Nos soins",
     onConsultation: "Prix indiqué en consultation",
     hours: "Horaires",
@@ -136,6 +139,7 @@ export default async function PreparedClinicPage({ params }: PageProps<"/d/[slug
                   </li>
                 ))}
               </ul>
+              <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted-foreground">{t.trial(DEMO_CLINIC_DAILY_REPLIES, assistant)}</p>
             </div>
           </div>
           {priced ? (

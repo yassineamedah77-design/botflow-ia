@@ -43,34 +43,16 @@ export function WidgetSettingsForm({
       <fieldset disabled={!canEdit} className="grid gap-6 disabled:opacity-80">
         <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4">
           <div>
-            <Label htmlFor="enabled">Widget activé</Label>
+            <Label htmlFor="enabled">Afficher la bulle</Label>
             <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground">
-              Désactivé, le bouton disparaît de votre site et plus aucun message n&apos;est accepté.
+              Si vous la masquez, elle disparaît de votre site et plus personne ne peut vous écrire par là.
             </p>
           </div>
           <Switch id="enabled" name="enabled" defaultChecked={initial.enabled} disabled={!canEdit} />
         </div>
 
-        <FormField
-          id="allowedDomains"
-          label="Domaines autorisés"
-          error={fieldError(state, "allowedDomains")}
-          hint="Un domaine par ligne, par exemple institut-eclat.fr. Chaque domaine couvre aussi ses sous-domaines (www…). Ailleurs, le widget ne s'affiche pas."
-        >
-          {(props) => (
-            <Textarea
-              {...props}
-              name="allowedDomains"
-              rows={3}
-              placeholder="institut-eclat.fr"
-              defaultValue={submittedValue(state, "allowedDomains", initial.allowedDomains.join("\n"))}
-              className="font-mono text-[0.8125rem]"
-            />
-          )}
-        </FormField>
-
         <div className="grid gap-6 sm:grid-cols-2">
-          <FormField id="accentColor" label="Couleur" error={fieldError(state, "accentColor")} hint="Celle de votre marque, au format #RRGGBB.">
+          <FormField id="accentColor" label="Couleur" error={fieldError(state, "accentColor")} hint="Touchez le carré pour choisir la couleur de votre marque.">
             {(props) => (
               <div className="flex items-center gap-2">
                 <input
@@ -87,7 +69,7 @@ export function WidgetSettingsForm({
           </FormField>
 
           <fieldset className="grid content-start gap-2">
-            <legend className="mb-2 text-sm font-medium">Position du bouton</legend>
+            <legend className="mb-2 text-sm font-medium">Place de la bulle</legend>
             <div className="flex gap-2">
               {(["right", "left"] as const).map((value) => (
                 <Label
@@ -113,10 +95,10 @@ export function WidgetSettingsForm({
           id="greeting"
           label="Message d'accueil"
           error={fieldError(state, "greeting")}
-          hint="Laissez vide pour le message par défaut, traduit dans la langue de la visiteuse."
+          hint="Laissez vide pour garder ce message, traduit dans la langue de la visiteuse."
         >
           {(props) => (
-            <Textarea {...props} name="greeting" rows={2} maxLength={300} placeholder={defaultGreeting} defaultValue={submittedValue(state, "greeting", initial.greeting ?? "")} />
+            <Textarea {...props} name="greeting" rows={3} maxLength={300} placeholder={defaultGreeting} defaultValue={submittedValue(state, "greeting", initial.greeting ?? "")} />
           )}
         </FormField>
 
@@ -161,12 +143,12 @@ export function WidgetSettingsForm({
           >
             <MessageCircleIcon className="size-5" />
           </span>
-          Aperçu du bouton, {position === "right" ? "en bas à droite" : "en bas à gauche"} de votre site.
+          Aperçu de la bulle, {position === "right" ? "en bas à droite" : "en bas à gauche"} de votre site.
         </div>
         {canEdit ? (
           <SubmitButton pendingLabel="Enregistrement…">Enregistrer</SubmitButton>
         ) : (
-          <p className="text-[0.8125rem] text-muted-foreground">Seuls les propriétaires et administrateurs peuvent modifier le widget.</p>
+          <p className="text-[0.8125rem] text-muted-foreground">Seuls les propriétaires et administrateurs peuvent modifier ces réglages.</p>
         )}
       </div>
     </form>

@@ -161,9 +161,15 @@ export interface WidgetTexts {
   unavailable: string;
   notAllowed: string;
   retry: string;
+  /** Public demo only: the free answers left, then the end of the trial. */
+  trialLeft: string;
+  trialLeftOne: string;
+  trialOverTitle: string;
+  trialOverText: string;
+  trialOverAction: string;
 }
 
-/** Placeholders: {org} establishment, {assistant} assistant's first name, {ref} conversation reference. */
+/** Placeholders: {org} establishment, {assistant} assistant's first name, {ref} conversation reference, {count} and {limit} free answers. */
 export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
   fr: {
     launcher: "Discuter avec nous",
@@ -202,6 +208,11 @@ export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
     unavailable: "La conversation n'est pas disponible pour le moment.",
     notAllowed: "Ce widget n'est pas autorisé sur ce site.",
     retry: "Réessayer",
+    trialLeft: "Essai gratuit : encore {count} réponses sur {limit}",
+    trialLeftOne: "Essai gratuit : encore 1 réponse sur {limit}",
+    trialOverTitle: "Votre essai est terminé",
+    trialOverText: "Vous avez utilisé vos {limit} réponses gratuites. Envie de voir {assistant} sur votre propre site ?",
+    trialOverAction: "Réserver un appel",
   },
   pt: {
     launcher: "Fale connosco",
@@ -240,6 +251,11 @@ export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
     unavailable: "A conversa não está disponível de momento.",
     notAllowed: "Este widget não está autorizado neste site.",
     retry: "Tentar novamente",
+    trialLeft: "Demonstração gratuita: restam {count} respostas de {limit}",
+    trialLeftOne: "Demonstração gratuita: resta 1 resposta de {limit}",
+    trialOverTitle: "A sua demonstração terminou",
+    trialOverText: "Já utilizou as {limit} respostas gratuitas. Quer ver a {assistant} no seu próprio site?",
+    trialOverAction: "Marcar uma chamada",
   },
   en: {
     launcher: "Chat with us",
@@ -278,14 +294,21 @@ export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
     unavailable: "The chat is not available right now.",
     notAllowed: "This widget is not allowed on this site.",
     retry: "Try again",
+    trialLeft: "Free trial: {count} of {limit} replies left",
+    trialLeftOne: "Free trial: 1 of {limit} replies left",
+    trialOverTitle: "Your trial is over",
+    trialOverText: "You have used your {limit} free replies. Would you like to see {assistant} on your own website?",
+    trialOverAction: "Book a call",
   },
 };
 
-export function fillText(template: string, values: { org?: string; assistant?: string; ref?: string }) {
+export function fillText(template: string, values: { org?: string; assistant?: string; ref?: string; count?: number; limit?: number }) {
   return template
     .replaceAll("{org}", values.org ?? "")
     .replaceAll("{assistant}", values.assistant ?? "")
-    .replaceAll("{ref}", values.ref ?? "");
+    .replaceAll("{ref}", values.ref ?? "")
+    .replaceAll("{count}", String(values.count ?? ""))
+    .replaceAll("{limit}", String(values.limit ?? ""));
 }
 
 /** White or near-black text on the accent color, whichever reads better (WCAG relative luminance). */

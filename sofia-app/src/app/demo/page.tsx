@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { DEMO_TRIAL_REPLIES } from "@/lib/demo";
 import { getCurrentTenant } from "@/server/auth/dal";
 import { isDemoMode } from "@/server/demo/sandbox";
 
@@ -109,7 +110,8 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
                 </form>
               )}
               <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                Sans inscription. Données fictives, effacées après 24 heures. Aucun email ni message n&apos;est envoyé.
+                Sans inscription. Votre essai comprend {DEMO_TRIAL_REPLIES} réponses de SOFIA. Données fictives, effacées après 24 heures. Aucun email ni
+                message n&apos;est envoyé.
               </p>
             </div>
           </div>
