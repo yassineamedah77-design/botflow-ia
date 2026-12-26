@@ -1,3 +1,4 @@
+import { formatIsoDay } from "@/lib/knowledge-dates";
 import { zonedParts, zonedTimeToUtc } from "@/lib/timezone";
 
 /**
@@ -108,6 +109,106 @@ export function computeDaySlots(input: {
     }
   }
   return [...slots.values()].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+// ─── Several days at once (SOFIA) ───────────────────────────────────────────
+
+export type DayPeriod = "morning" | "afternoon" | "any";
+
+/** A day with at least one bookable start. */
+export interface OpenDay {
+  day: string;
+  /** "14:30", in the establishment's time zone. */
+  times: string[];
+}
+
+export interface OpenDaysInput {
+  /** First and last day wanted, included. */
+  from: string;
+  to: string;
+  /** Last day anyone may book. */
+  horizon: string;
+  period: DayPeriod;
+  timeZone: string;
+  hours: Array<{ dayOfWeek: number; opensAt: string; closesAt: string }>;
+  closures: Array<{ startsOn: string; endsOn: string }>;
+  durationMinutes: number;
+  busy: BusyInterval[];
+  availability: TeamAvailability;
+  /** No start before this instant. */
+  earliest: Date;
+}
+
+export interface OpenDays {
+  days: OpenDay[];
+  /** Other days are free in the range, beyond those returned. */
+  more: boolean;
+  /** Nothing free in the range: the first days free after it. */
+  next: OpenDay[];
+}
+
+const OPEN_DAYS_LIMIT = 6;
+const NEXT_DAYS_LIMIT = 2;
+const NOON = 12 * 60;
+
+/** The free starts of a range of days; when it has none, the first days that do. */
+export function findOpenDays(input: OpenDaysInput): OpenDays {
+  const result: OpenDays = { days: [], more: false, next: [] };
+  for (let day = input.from; day <= input.horizon; day = addIsoDays(day, 1)) {
+    const inRange = day <= input.to;
+    if (!inRange && result.days.length > 0) break;
+    if (input.closures.some((closure) => closure.startsOn <= day && day <= closure.endsOn)) continue;
+    const weekday = parseIsoDay(day)!.weekday;
+    const times = computeDaySlots({
+      day,
+      timeZone: input.timeZone,
+      hours: input.hours.filter((range) => range.dayOfWeek === weekday),
+      durationMinutes: input.durationMinutes,
+      busy: input.busy,
+      availability: input.availability,
+      now: input.earliest,
+    })
+      .map((slot) => slot.time)
+      .filter((time) => input.period === "any" || (input.period === "morning") === clockToMinutes(time) < NOON);
+    if (times.length === 0) continue;
+    if (inRange) {
+      if (result.days.length === OPEN_DAYS_LIMIT) {
+        result.more = true;
+        break;
+      }
+      result.days.push({ day, times });
+    } else {
+      result.next.push({ day, times });
+      if (result.next.length === NEXT_DAYS_LIMIT) break;
+    }
+  }
+  return result;
+}
+
+// ─── Wording ────────────────────────────────────────────────────────────────
+
+export type SlotLanguage = "fr" | "pt" | "en";
+
+const SLOT_LOCALES: Record<SlotLanguage, string> = { fr: "fr-FR", pt: "pt-PT", en: "en-GB" };
+
+/** "14 h 30", "14h30", "14:30". */
+export function describeTime(time: string, language: SlotLanguage) {
+  const minutes = clockToMinutes(time);
+  const hour = Math.floor(minutes / 60);
+  const rest = String(minutes % 60).padStart(2, "0");
+  if (language === "en") return `${String(hour).padStart(2, "0")}:${rest}`;
+  if (language === "pt") return `${hour}h${rest}`;
+  return rest === "00" ? `${hour} h` : `${hour} h ${rest}`;
+}
+
+/** "jeudi 15 octobre", "quinta-feira, 15 de outubro", "Thursday 15 October". */
+export const describeDay = (day: string, language: SlotLanguage) => formatIsoDay(day, SLOT_LOCALES[language], { weekday: "long", day: "numeric", month: "long" });
+
+/** "jeudi 15 octobre à 14 h". */
+export function describeSlot(day: string, time: string, language: SlotLanguage) {
+  const when = describeTime(time, language);
+  if (language === "pt") return `${describeDay(day, "pt")}, às ${when}`;
+  return `${describeDay(day, language)} ${language === "en" ? "at" : "à"} ${when}`;
 }
 
 // ─── Week layout ────────────────────────────────────────────────────────────

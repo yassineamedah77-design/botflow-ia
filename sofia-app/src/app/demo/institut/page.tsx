@@ -13,6 +13,7 @@ import { describePrice, formatClockTime, WEEKDAYS } from "@/lib/pricing";
 import { getCurrentTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
 import { businessHours, businessProfiles, services } from "@/server/db/schema";
+import { findPreparedDemo } from "@/server/demo/prepared";
 import { isDemoMode } from "@/server/demo/sandbox";
 import { readDemoTrial } from "@/server/demo/trial";
 
@@ -34,6 +35,8 @@ export default async function DemoInstitutePage() {
   const ctx = await getCurrentTenant();
   if (!ctx?.organization.isDemo) redirect("/demo");
   const organizationId = ctx.organization.id;
+  // A prepared clinic has its own website, with its own city and treatments: never dressed as Maison Éclat.
+  if (await findPreparedDemo(ctx.organization.slug)) redirect(`/d/${ctx.organization.slug}`);
 
   const { profile, catalog, hours } = await withTenant(organizationId, async (tx) => ({
     profile: (await tx.select().from(businessProfiles).where(eq(businessProfiles.organizationId, organizationId)).limit(1))[0],
@@ -110,9 +113,11 @@ export default async function DemoInstitutePage() {
                   { from: "client", text: "Bonjour, combien coûte un Hydrafacial ?" },
                   { from: "sofia", text: "L'Hydrafacial Signature est à 180 € pour 1 heure. Souhaitez-vous prendre rendez-vous ?" },
                   { from: "client", text: "Oui, samedi matin si possible" },
-                  { from: "sofia", text: "C'est noté : samedi matin. L'équipe vous confirme l'horaire très vite." },
+                  { from: "sofia", text: "Samedi matin, je peux vous proposer 10 h ou 11 h 30. Lequel préférez-vous ?" },
+                  { from: "client", text: "10 h, parfait. Julie Martin, 06 39 98 12 34" },
+                  { from: "sofia", text: "C'est réservé, Julie : Hydrafacial Signature, samedi à 10 h." },
                 ]}
-                outcome="Demande transmise à l'équipe"
+                outcome="Rendez-vous inscrit dans l'agenda"
               />
             </div>
           </div>

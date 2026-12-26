@@ -80,3 +80,8 @@ export function initials(name: string) {
       .join("") || "?"
   );
 }
+
+/** French punctuation keeps to its word: "rendez-vous ?" and "180 €" never split at the end of a line. */
+export function keepTogether(text: string): string {
+  return text.replace(/ (?=[?!:;»€%])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(/(\d) (?=h\b)/g, "$1\u00a0");
+}

@@ -95,6 +95,54 @@ test.describe("website widget", () => {
     await visitorContext.close();
   });
 
+  test("SOFIA books a free slot herself, and the owner decides who books", async ({ page, browser }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/settings/sofia");
+    await page.getByRole("button", { name: /^(Activer|Reprendre) SOFIA$/ }).click();
+    await expect(page.getByRole("button", { name: "Mettre SOFIA en pause" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /SOFIA réserve elle-même/ })).toBeChecked();
+    const publicId = await widgetPublicId(page);
+
+    const visitorContext = await browser.newContext({ locale: "fr-FR" });
+    const visitor = await visitorContext.newPage();
+    await visitor.goto(`/widget/${publicId}`);
+    const field = visitor.getByRole("textbox", { name: "Écrivez votre message…" });
+    await field.fill("Bonjour, je voudrais un rendez-vous.");
+    await visitor.getByRole("button", { name: "Envoyer", exact: true }).click();
+    const reply = visitor.getByTestId("widget-reply").last();
+    await expect(reply).toContainText("Créneau libre");
+    const day = /jour (\d{4}-\d{2}-\d{2})/.exec(await reply.innerText())![1]!;
+
+    await field.fill("Je prends, je m'appelle Agathe Reservation, 06 12 34 56 97");
+    await visitor.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(visitor.getByTestId("widget-reply").last()).toContainText("C'est réservé, Agathe");
+    // Nothing left to ask her: no contact form.
+    await expect(visitor.getByPlaceholder("Téléphone")).toHaveCount(0);
+
+    // Already in the agenda, without anyone confirming.
+    await page.goto(`/appointments?date=${day}`);
+    await page.getByRole("button", { name: /Agathe Reservation/ }).first().click();
+    await expect(page.getByRole("dialog").getByText(/Confirmé/).first()).toBeVisible();
+
+    // The owner prefers to confirm herself: SOFIA stops offering slots.
+    await page.goto("/settings/sofia");
+    await page.getByRole("radio", { name: /Votre équipe confirme/ }).click();
+    await expect(page.getByText("votre équipe confirme chaque rendez-vous").first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("radio", { name: /Votre équipe confirme/ })).toBeChecked();
+    await field.fill("Je voudrais un rendez-vous de plus.");
+    await visitor.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(visitor.getByTestId("widget-reply").last()).toContainText("Réponse simulée");
+
+    // Back to the state the other tests expect.
+    await page.getByRole("radio", { name: /SOFIA réserve elle-même/ }).click();
+    await expect(page.getByText("SOFIA inscrit elle-même les rendez-vous").first()).toBeVisible();
+    await page.getByRole("button", { name: "Mettre SOFIA en pause" }).click();
+    await expect(page.getByRole("button", { name: "Reprendre SOFIA" })).toBeVisible();
+    await visitorContext.close();
+  });
+
   test("stays off on a site that is not allowed", async ({ page, browser, baseURL }) => {
     await login(page, DEMO.owner);
     await page.waitForURL("**/dashboard");

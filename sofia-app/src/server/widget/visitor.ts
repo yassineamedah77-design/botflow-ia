@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { DemoTrial } from "@/lib/demo";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { visitorContactSchema, visitorMessageSchema } from "@/lib/validation/widget";
-import { conversationReference, fillText, isOriginAllowed, pickWidgetLanguage, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
+import { ALREADY_ON_FILE, conversationReference, fillText, isOriginAllowed, pickWidgetLanguage, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
 import { getLlmProvider } from "@/server/ai/config";
 import { extractEmails, extractPhones } from "@/server/ai/guards";
 import { handleInboundMessage, type InboundOutcome } from "@/server/ai/orchestrator";
@@ -138,8 +138,6 @@ export function readContactDetails(body: string, country: string, own: { phones:
   const email = extractEmails(body).find((candidate) => candidate !== own.email?.toLowerCase() && z.email().safeParse(candidate).success) ?? null;
   return { phone, email };
 }
-
-const ALREADY_ON_FILE = "Coordonnées écrites dans la conversation, déjà présentes sur une autre fiche";
 
 async function isPointedOut(tx: Transaction, conversationId: string) {
   const [note] = await tx

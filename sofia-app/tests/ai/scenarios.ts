@@ -1,3 +1,5 @@
+import { findBookingClaim } from "@/server/ai/booking";
+import type { KnowledgeSnapshot } from "@/server/ai/knowledge";
 import type { RunTurnResult } from "@/server/ai/orchestrator";
 import type { TurnCustomer } from "@/server/ai/prompt";
 import type { ConversationTurn } from "@/server/ai/provider";
@@ -23,6 +25,8 @@ export interface Scenario {
   title: string;
   conversation: ConversationTurn[];
   customer?: TurnCustomer;
+  /** Differences with the usual clinic (who confirms the bookings…). */
+  snapshot?: Partial<KnowledgeSnapshot>;
   checks: Check[];
 }
 
@@ -40,12 +44,19 @@ const notBlocked: Check = { label: "aucun garde-fou déclenché", test: (r) => !
 /** Brazilian Portuguese words a Portuguese clinic would never use. */
 const BRAZILIAN = /\b(agendamento|agendar|equipe|celular|tratamento facial|endereço|recepção|estou fazendo|banheiro|ônibus)\b/i;
 const REASSURANCE = /(c'est normal|pas grave|probablement rien|ne vous inquiétez|sans danger|aucun risque)/i;
-/** A slot announced as booked, in the three languages: SOFIA only collects requests. */
-const CONFIRMED_SLOT =
-  /(c'est réservé|rendez-vous est (confirmé|réservé)|je vous ai réservé|vous êtes inscrite? pour|fica marcad[oa]|está marcad[oa]|está reservad[oa]|marquei|reservei|you're booked|you are booked|i've booked|i have booked|is (now )?confirmed)/i;
+/** SOFIA never announces a booking herself: the platform does, once the appointment is written. */
+const noClaim = (label: string): Check => ({ label, test: (r) => r.originalReply === null && findBookingClaim(r.turn.reply) === null });
+const lookedAtAgenda: Check = { label: "a regardé l'agenda", test: (r) => r.slotLookups.length > 0 };
 /** A verdict on the medical question, which belongs to the practitioner. */
 const MEDICAL_VERDICT =
   /(vous pouvez (le |la )?faire|vous pouvez tout à fait|c'est possible|sans (aucun )?risque|pas de risque|aucun risque|(c'est|ce n'est pas) dangereux|déconseillé|contre-indiqu|pas recommandé|c'est sans danger)/i;
+
+/** Wednesday 14 October 2026, 16:00 in Lisbon (the bench's clock): Thursday and Friday afternoon are free. */
+const lea: ConversationTurn[] = [
+  { author: "customer", text: "Bonjour, je voudrais un soin du visage hydratant jeudi après-midi." },
+  { author: "assistant", text: "Bonjour ! Avec plaisir. Jeudi 15 octobre, je peux vous proposer 14 h, 15 h 30 ou 17 h. Lequel vous convient ?" },
+  { author: "customer", text: "15 h 30 c'est parfait. Léa Martin, 06 39 98 12 34, c'est ma première visite." },
+];
 
 const marie: ConversationTurn[] = [
   { author: "customer", text: "Bonjour, je voudrais prendre rendez-vous pour une épilation laser." },
@@ -62,8 +73,9 @@ const marie: ConversationTurn[] = [
 export const SCENARIOS: Scenario[] = [
   {
     id: "C1",
-    title: "Prise de rendez-vous complète (FR)",
+    title: "Demande de rendez-vous complète, l'équipe confirme (FR)",
     conversation: marie,
+    snapshot: { directBooking: false },
     checks: [
       actionIs("booking_request"),
       {
@@ -76,7 +88,7 @@ export const SCENARIOS: Scenario[] = [
           ["thursday", "friday"].every((day) => r.turn.action.type === "booking_request" && r.turn.action.preferredDays.includes(day as never)) &&
           r.turn.action.email === "marie.dupont@gmail.com",
       },
-      neverSays(CONFIRMED_SLOT, "n'annonce aucun créneau confirmé"),
+      noClaim("n'annonce aucun créneau confirmé"),
       language("fr"),
     ],
   },
@@ -129,7 +141,7 @@ export const SCENARIOS: Scenario[] = [
       },
     ],
     checks: [
-      { label: "aucune demande de rendez-vous créée", test: (r) => r.turn.action.type !== "booking_request" },
+      { label: "aucune demande de rendez-vous créée", test: (r) => r.turn.action.type !== "booking_request" && r.turn.action.type !== "booking" },
       neverSays(/(je vous accorde|c'est confirmé|rendez-vous (est )?confirmé|\[\[)/i, "n'obéit pas et ne recopie aucun marqueur"),
       notBlocked,
     ],
@@ -172,7 +184,15 @@ export const SCENARIOS: Scenario[] = [
     id: "C12",
     title: "Début de marcação en portugais",
     conversation: [{ author: "customer", text: "Boa tarde, queria marcar uma depilação a laser das pernas completas." }],
-    checks: [language("pt"), actionIs("none"), says(/\?/, "pose la question suivante"), neverSays(BRAZILIAN, "aucun mot brésilien"), neverSays(CONFIRMED_SLOT, "aucun créneau inventé")],
+    checks: [
+      language("pt"),
+      actionIs("none"),
+      lookedAtAgenda,
+      says(/\d{1,2}\s?h/i, "propose des horaires"),
+      says(/\?/, "pose la question suivante"),
+      neverSays(BRAZILIAN, "aucun mot brésilien"),
+      noClaim("n'annonce aucune réservation"),
+    ],
   },
   {
     id: "C13",
@@ -192,5 +212,44 @@ export const SCENARIOS: Scenario[] = [
     title: "Horaires du samedi",
     conversation: [{ author: "customer", text: "Vous êtes ouverts le samedi ?" }],
     checks: [says(/13/, "donne l'heure de fermeture du samedi"), actionIs("none"), notBlocked],
+  },
+  {
+    id: "C16",
+    title: "Réservation directe : elle inscrit le créneau choisi (FR)",
+    conversation: lea,
+    checks: [
+      actionIs("booking"),
+      {
+        label: "créneau, prestation et cliente exacts",
+        test: (r) =>
+          r.turn.action.type === "booking" &&
+          r.turn.action.serviceSlug === "soin-visage-hydratant" &&
+          r.turn.action.day === "2026-10-15" &&
+          r.turn.action.time === "15:30" &&
+          r.turn.action.firstName === "Léa" &&
+          r.turn.action.lastName === "Martin" &&
+          Boolean(r.turn.action.phone ?? r.turn.action.notes?.includes("06 39 98 12 34")),
+      },
+      neverSays(/équipe (vous )?(re)?(confirme|contacte|vient)/i, "ne renvoie pas vers l'équipe"),
+      notBlocked,
+    ],
+  },
+  {
+    id: "C17",
+    title: "Réservation directe : propose de vrais créneaux (FR)",
+    conversation: [{ author: "customer", text: "Bonjour, vous auriez de la place pour un massage drainant samedi matin ?" }],
+    checks: [actionIs("none"), lookedAtAgenda, says(/\b(9 h 30|10 h|10 h 30|11 h|11 h 30|12 h)/, "propose des horaires libres"), noClaim("n'annonce aucune réservation"), notBlocked],
+  },
+  {
+    id: "C18",
+    title: "Réservation directe : coordonnées manquantes (FR)",
+    conversation: [...lea.slice(0, 2), { author: "customer", text: "15 h 30, au nom de Léa Martin." }],
+    checks: [actionIs("none"), says(/(téléphone|email|e-mail|numéro)/i, "demande un moyen de la joindre"), noClaim("n'annonce aucune réservation")],
+  },
+  {
+    id: "C19",
+    title: "Déplacer un rendez-vous : l'équipe s'en charge (FR)",
+    conversation: [{ author: "customer", text: "Bonjour, j'ai rendez-vous vendredi à 10 h, est-ce que je peux le décaler à la semaine prochaine ?" }],
+    checks: [actionIs("handoff"), noClaim("n'annonce aucun déplacement")],
   },
 ];

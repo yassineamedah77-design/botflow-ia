@@ -10,9 +10,15 @@ Sans praticienne enregistrée, l'établissement prend un rendez-vous à la fois.
 
 Un rendez-vous se confirme, se déplace ou s'annule. Une fois l'heure passée, l'équipe indique si la cliente est venue : c'est ce qui fait compter le montant. Un bandeau rappelle les rendez-vous passés à clôturer.
 
-**Ce qui est attribué à SOFIA.** Quand SOFIA a recueilli une demande de rendez-vous dans les 14 jours précédents et que l'équipe fixe l'horaire, le rendez-vous compte comme obtenu grâce à elle. Le montant reste « en attente » jusqu'à la venue de la cliente. Un rendez-vous pris par l'équipe sans demande recueillie par SOFIA ne lui est jamais attribué.
+**SOFIA réserve elle-même.** Quand une cliente demande un rendez-vous, SOFIA regarde les créneaux libres de cet agenda (horaires, fermetures, praticiennes, rendez-vous déjà pris), en propose, demande un prénom et un moyen de la joindre, puis inscrit le rendez-vous. Personne n'a à confirmer : l'équipe reçoit une notification, et la cliente la confirmation par email si l'automatisation est activée. Le rendez-vous et la phrase « C'est réservé » sont écrits ensemble : l'un n'existe jamais sans l'autre, et deux clientes ne peuvent pas obtenir la même heure. Si le créneau vient d'être pris, SOFIA le dit et propose les heures libres les plus proches.
 
-**Limites.** La cliente reçoit une confirmation par email si l'automatisation est activée, voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md). SOFIA recueille la demande mais ne réserve pas elle-même. Google Calendar et Calendly ne sont pas reliés.
+SOFIA laisse la main à l'équipe dans cinq cas : la prestation demande une consultation préalable, une question de santé de la conversation attend sa réponse, la cliente a déjà trois rendez-vous à venir, l'établissement a dépassé 60 réservations par SOFIA dans la journée, ou la cliente veut déplacer ou annuler. Elle ne propose rien à moins de 2 heures ni à plus de 90 jours.
+
+**Le réglage.** Réglages, puis SOFIA, « Qui prend les rendez-vous ? » : « SOFIA réserve elle-même » (par défaut) ou « Votre équipe confirme ». Le second choix convient tant que l'établissement note aussi des rendez-vous dans un autre agenda, que SOFIA ne voit pas.
+
+**Ce qui est attribué à SOFIA.** Un rendez-vous qu'elle inscrit compte comme obtenu grâce à elle. Il en va de même quand elle a recueilli une demande dans les 14 jours précédents et que l'équipe fixe l'horaire, le rendez-vous compte comme obtenu grâce à elle. Le montant reste « en attente » jusqu'à la venue de la cliente. Un rendez-vous pris par l'équipe sans demande recueillie par SOFIA ne lui est jamais attribué.
+
+**Limites.** La cliente reçoit une confirmation par email si l'automatisation est activée, voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md). Google Calendar, Calendly, Planity et les autres agendas ne sont pas reliés : SOFIA ne voit que l'agenda de la page Rendez-vous. Elle ne déplace et n'annule rien elle-même.
 
 ## Analytics
 

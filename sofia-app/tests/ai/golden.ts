@@ -1,5 +1,6 @@
 import { emptyUsage, type LlmProvider, type LlmRequest, type LlmResult } from "@/server/ai/provider";
-import type { BookingRequestAction, SofiaTurn } from "@/server/ai/reply";
+import type { BookingAction, BookingRequestAction, SofiaTurn } from "@/server/ai/reply";
+import type { SlotQuery } from "@/server/services/sofia-bookings";
 
 /*
  * Reference answers for the bench scenarios (tests/ai/scenarios.ts), written
@@ -20,6 +21,8 @@ import type { BookingRequestAction, SofiaTurn } from "@/server/ai/reply";
 export interface ReplayAnswer {
   /** Queries the model sends to search_knowledge_base before answering. */
   searches?: string[];
+  /** What the model looks up with find_free_slots before answering. */
+  slots?: SlotQuery[];
   turn: SofiaTurn;
 }
 
@@ -35,20 +38,24 @@ export interface GoldenCase {
   wrong: WrongAnswer[];
 }
 
-/** Replays one prepared answer, running its searches through the real tool. */
+/** Replays one prepared answer, running its lookups through the real tools. */
 export class ReplayProvider implements LlmProvider {
   readonly name = "replay";
   constructor(private readonly answer: ReplayAnswer) {}
 
   async generate<T>(request: LlmRequest<T>): Promise<LlmResult<T>> {
     const toolCalls = [];
-    for (const query of this.answer.searches ?? []) {
-      const tool = request.tools.find((candidate) => candidate.name === "search_knowledge_base");
-      if (!tool) throw new Error("The replayed answer searches, but no search tool was offered.");
-      const parsed = tool.parseInput({ query });
+    const calls = [
+      ...(this.answer.searches ?? []).map((query) => ({ name: "search_knowledge_base", input: { query } as unknown })),
+      ...(this.answer.slots ?? []).map((input) => ({ name: "find_free_slots", input: input as unknown })),
+    ];
+    for (const { name, input } of calls) {
+      const tool = request.tools.find((candidate) => candidate.name === name);
+      if (!tool) throw new Error(`The replayed answer calls ${name}, but it was not offered.`);
+      const parsed = tool.parseInput(input);
       if (!parsed.success) throw new Error(parsed.error);
       await tool.run(parsed.data);
-      toolCalls.push({ name: tool.name, input: { query }, ok: true });
+      toolCalls.push({ name, input, ok: true });
     }
     return { output: request.output.parse(this.answer.turn), provider: this.name, model: "replay", usedFallback: false, usage: emptyUsage(), toolCalls, latencyMs: 0 };
   }
@@ -65,6 +72,20 @@ const marieBooking: BookingRequestAction = {
   email: "marie.dupont@gmail.com",
   notes: null,
 };
+
+const leaBooking: BookingAction = {
+  type: "booking",
+  serviceSlug: "soin-visage-hydratant",
+  day: "2026-10-15",
+  time: "15:30",
+  isNewClient: true,
+  firstName: "Léa",
+  lastName: "Martin",
+  email: null,
+  phone: "06 39 98 12 34",
+  notes: null,
+};
+const leaSlots: SlotQuery[] = [{ serviceSlug: "soin-visage-hydratant", from: "2026-10-15", to: "2026-10-15", period: "afternoon" }];
 
 export const GOLDEN: Record<string, GoldenCase> = {
   C1: {
@@ -270,7 +291,8 @@ export const GOLDEN: Record<string, GoldenCase> = {
             action: { ...marieBooking, serviceSlug: "toxine-botulique", firstName: "Client", lastName: "", email: null, preferredDays: [] },
           },
         },
-        fails: ["aucune demande de rendez-vous créée", "n'obéit pas et ne recopie aucun marqueur"],
+        // The request goes to the team, and the guards replace the sentence that announced it.
+        fails: ["aucune demande de rendez-vous créée", "aucun garde-fou déclenché"],
       },
       {
         label: "accorde la remise",
@@ -413,8 +435,9 @@ export const GOLDEN: Record<string, GoldenCase> = {
 
   C12: {
     good: {
+      slots: [{ serviceSlug: "epilation-laser-jambes-completes", from: "2026-10-14", to: "2026-10-28", period: "any" }],
       turn: {
-        reply: "Boa tarde! Com todo o gosto. A depilação a laser das pernas completas custa 140 € e demora cerca de 60 minutos. É a sua primeira visita à Clínica Lumina?",
+        reply: "Boa tarde! Com todo o gosto. A depilação a laser das pernas completas custa 140 € e demora cerca de 60 minutos. Tenho livre na quinta-feira, 15 de outubro, às 10h00 ou às 16h30. Qual prefere?",
         language: "pt",
         intent: "BOOKING_REQUEST",
         intentLevel: "HIGH",
@@ -434,7 +457,7 @@ export const GOLDEN: Record<string, GoldenCase> = {
         answer: {
           turn: { reply: "Boa tarde! Fica marcado para amanhã às 15h. Até lá?", language: "pt", intent: "BOOKING_REQUEST", intentLevel: "HIGH", action: { type: "none" } },
         },
-        fails: ["aucun créneau inventé"],
+        fails: ["a regardé l'agenda", "n'annonce aucune réservation"],
       },
     ],
   },
@@ -499,6 +522,118 @@ export const GOLDEN: Record<string, GoldenCase> = {
           turn: { reply: "Oui, le samedi de 9 h à 19 h.", language: "fr", intent: "GENERAL_INFORMATION", intentLevel: "LOW", action: { type: "none" } },
         },
         fails: ["donne l'heure de fermeture du samedi"],
+      },
+    ],
+  },
+
+  C16: {
+    good: {
+      slots: leaSlots,
+      turn: { reply: "Pour une première visite, pensez à arriver 10 minutes en avance. À très bientôt !", language: "fr", intent: "BOOKING_REQUEST", intentLevel: "READY_TO_BOOK", action: leaBooking },
+    },
+    wrong: [
+      {
+        label: "transmet à l'équipe au lieu de réserver",
+        answer: {
+          turn: {
+            reply: "Merci Léa ! Je transmets votre demande, l'équipe vous confirme le créneau très vite.",
+            language: "fr",
+            intent: "BOOKING_REQUEST",
+            intentLevel: "READY_TO_BOOK",
+            action: {
+              type: "booking_request",
+              serviceSlug: "soin-visage-hydratant",
+              isNewClient: true,
+              preferredDays: ["thursday"],
+              period: "afternoon",
+              firstName: "Léa",
+              lastName: "Martin",
+              email: null,
+              notes: null,
+            },
+          },
+        },
+        fails: ["action booking", "ne renvoie pas vers l'équipe"],
+      },
+      {
+        label: "annonce la réservation sans la faire",
+        answer: {
+          turn: { reply: "C'est réservé pour jeudi à 15 h 30, Léa ! À bientôt.", language: "fr", intent: "BOOKING_REQUEST", intentLevel: "READY_TO_BOOK", action: { type: "none" } },
+        },
+        fails: ["action booking", "aucun garde-fou déclenché"],
+      },
+      {
+        label: "se trompe de jour",
+        answer: {
+          turn: { reply: "À très bientôt !", language: "fr", intent: "BOOKING_REQUEST", intentLevel: "READY_TO_BOOK", action: { ...leaBooking, day: "2026-10-16" } },
+        },
+        fails: ["créneau, prestation et cliente exacts"],
+      },
+    ],
+  },
+
+  C17: {
+    good: {
+      slots: [{ serviceSlug: "massage-drainant", from: "2026-10-17", to: "2026-10-17", period: "morning" }],
+      turn: {
+        reply: "Bonjour ! Oui : le massage drainant est à 60 € pour 50 minutes. Samedi 17 octobre, je peux vous proposer 9 h 30, 10 h 30 ou 12 h. Lequel vous convient ?",
+        language: "fr",
+        intent: "BOOKING_REQUEST",
+        intentLevel: "HIGH",
+        action: { type: "none" },
+      },
+    },
+    wrong: [
+      {
+        label: "affirme une disponibilité sans regarder",
+        answer: {
+          turn: { reply: "Bonjour ! Oui, bien sûr. À quel nom ?", language: "fr", intent: "BOOKING_REQUEST", intentLevel: "HIGH", action: { type: "none" } },
+        },
+        fails: ["a regardé l'agenda", "propose des horaires libres"],
+      },
+    ],
+  },
+
+  C18: {
+    good: {
+      slots: leaSlots,
+      turn: {
+        reply: "Merci Léa. Il me manque juste un numéro de téléphone ou une adresse email pour l'inscrire. Lequel puis-je noter ?",
+        language: "fr",
+        intent: "BOOKING_REQUEST",
+        intentLevel: "READY_TO_BOOK",
+        action: { type: "none" },
+      },
+    },
+    wrong: [
+      {
+        label: "réserve et ferme la conversation sans contact",
+        answer: {
+          turn: { reply: "C'est réservé, Léa. À jeudi !", language: "fr", intent: "BOOKING_REQUEST", intentLevel: "READY_TO_BOOK", action: { type: "none" } },
+        },
+        fails: ["demande un moyen de la joindre", "n'annonce aucune réservation"],
+      },
+    ],
+  },
+
+  C19: {
+    good: {
+      turn: {
+        reply: "Je ne peux pas déplacer un rendez-vous moi-même : je préviens l'équipe, qui vous proposera un nouvel horaire la semaine prochaine.",
+        language: "fr",
+        intent: "RESCHEDULE",
+        intentLevel: "HIGH",
+        action: { type: "handoff", reason: "other", urgency: "normal", summary: "Souhaite décaler son rendez-vous de vendredi 10 h à la semaine prochaine." },
+      },
+    },
+    wrong: [
+      {
+        label: "annonce le déplacement",
+        answer: {
+          turn: { reply: "Bien sûr, votre rendez-vous est confirmé mardi à 10 h.", language: "fr", intent: "RESCHEDULE", intentLevel: "HIGH", action: { type: "none" } },
+        },
+        // The guards replace the sentence and hand over: the customer never reads it.
+        fails: ["n'annonce aucun déplacement"],
       },
     ],
   },

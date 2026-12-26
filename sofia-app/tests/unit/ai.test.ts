@@ -30,6 +30,9 @@ const guardContext = (overrides: Partial<Parameters<typeof applyGuards>[1]> = {}
   searchHits: [],
   customerEmail: null,
   customerText: "",
+  contactKnown: false,
+  bookingKnown: false,
+  medicalPending: false,
   ...overrides,
 });
 
@@ -289,6 +292,8 @@ describe("prompt", () => {
       customer: null,
       openingMessages: ["Bonjour Sarah, cela fait trois mois depuis votre dernier soin."],
       humanAlreadyRequested: false,
+      upcoming: [],
+      medicalPending: false,
     });
     expect(context).toContain("Nous sommes le mercredi 14 octobre 2026 à 17:05");
     expect(context).toContain("Un membre de l'équipe teste tes réponses");
@@ -318,7 +323,7 @@ describe("structured output schema", () => {
     expect(schema.required).toEqual(["reply", "language", "intent", "intentLevel", "action"]);
     expect(schema.properties.intent!.enum).toContain("MEDICAL_QUESTION");
     const variants = schema.properties.action!.anyOf!;
-    expect(variants).toHaveLength(4);
+    expect(variants).toHaveLength(5);
     const booking = variants.find((variant) => variant.properties.type!.const === "booking_request")!;
     expect(booking.required).toContain("email");
     expect(booking.properties.email!.type).toEqual(["string", "null"]);
@@ -347,7 +352,7 @@ describe("structured output schema", () => {
     walk(toStrictJsonSchema(sofiaTurnSchema), "answer");
 
     const provider = new QueueProvider([turn()]);
-    await runSofiaTurn({ provider, snapshot: luminaSnapshot(), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [] });
+    await runSofiaTurn({ provider, snapshot: luminaSnapshot(), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [], agenda: null });
     walk(provider.requests[0]!.tools[0]!.inputSchema as Record<string, unknown>, "search_knowledge_base");
     expect(problems).toEqual([]);
   });
@@ -379,6 +384,7 @@ describe("orchestrator", () => {
       customer: null,
       channel: "TEST",
       search: memoryKnowledgeSearch([LUMINA_GIFT_CARD_DOCUMENT]),
+      agenda: null,
     });
     expect(result.status).toBe("answered");
     if (result.status !== "answered") return;
@@ -390,12 +396,12 @@ describe("orchestrator", () => {
 
   it("offers no tool without documents", async () => {
     const provider = new QueueProvider([turn()]);
-    await runSofiaTurn({ provider, snapshot: luminaSnapshot({ documentCount: 0 }), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [] });
+    await runSofiaTurn({ provider, snapshot: luminaSnapshot({ documentCount: 0 }), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [], agenda: null });
     expect(provider.requests[0]!.tools).toEqual([]);
   });
 
   it("reports an unavailable or missing model instead of answering", async () => {
-    const input = { snapshot: luminaSnapshot(), conversation: [{ author: "customer" as const, text: "Bonjour" }], customer: null, channel: "TEST" as const, search: async () => [] };
+    const input = { snapshot: luminaSnapshot(), conversation: [{ author: "customer" as const, text: "Bonjour" }], customer: null, channel: "TEST" as const, search: async () => [], agenda: null };
     expect(await runSofiaTurn({ ...input, provider: null })).toMatchObject({ status: "failed", reason: "not_configured" });
     expect(await runSofiaTurn({ ...input, provider: new QueueProvider([new LlmUnavailableError("down")]) })).toMatchObject({ status: "failed", reason: "unavailable" });
   });

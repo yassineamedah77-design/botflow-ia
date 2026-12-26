@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CHANNELS, CHANNEL_LABELS, LEAD_SOURCE_LABELS } from "@/lib/crm";
-import { formatCurrency, formatRelativeTime } from "@/lib/format";
+import { formatCurrency, formatRelativeTime, keepTogether } from "@/lib/format";
 import { INBOX_VIEWS, INBOX_VIEW_LABELS, inboxQuery, type InboxFilters } from "@/lib/inbox-filters";
 import type { ConversationThread, InboxItem } from "@/server/services/inbox";
 
@@ -206,7 +206,7 @@ export function MessageList({ thread, now, timeZone }: { thread: ConversationThr
                     message.status === "FAILED" && "ring-1 ring-destructive",
                   )}
                 >
-                  {message.body}
+                  {keepTogether(message.body ?? "")}
                 </div>
                 <span className={cn("px-1 text-[0.6875rem] text-muted-foreground", message.status === "FAILED" && "font-medium text-destructive")}>
                   {time(message.createdAt)}

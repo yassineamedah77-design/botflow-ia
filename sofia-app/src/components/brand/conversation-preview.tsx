@@ -1,5 +1,7 @@
 import { CalendarCheckIcon } from "lucide-react";
 
+import { keepTogether } from "@/lib/format";
+
 import { SofiaMark } from "./logo";
 
 export interface PreviewMessage {
@@ -8,7 +10,7 @@ export interface PreviewMessage {
 }
 
 /** Seconds between two messages, and how long SOFIA "writes" before hers. */
-const STEP = 1.25;
+const STEP = 1.1;
 const START = 0.5;
 
 /**
@@ -23,7 +25,7 @@ export function ConversationPreview({
   className,
 }: {
   messages: PreviewMessage[];
-  /** What the exchange leads to ("Demande transmise à l'équipe"). */
+  /** What the exchange leads to ("Rendez-vous réservé"). */
   outcome: string;
   caption: string;
   className?: string;
@@ -41,7 +43,7 @@ export function ConversationPreview({
                   className="motion-rise max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2 text-[0.8125rem] leading-relaxed bg-white/12 text-white"
                   style={{ animationDelay: `${at}s` }}
                 >
-                  {message.text}
+                  {keepTogether(message.text)}
                 </p>
               </div>
             );
@@ -64,7 +66,7 @@ export function ConversationPreview({
                 className="motion-rise relative max-w-[80%] rounded-2xl rounded-bl-md px-3.5 py-2 text-[0.8125rem] leading-relaxed bg-white text-foreground"
                 style={{ animationDelay: `${at + 0.05}s` }}
               >
-                {message.text}
+                {keepTogether(message.text)}
               </p>
             </div>
           );

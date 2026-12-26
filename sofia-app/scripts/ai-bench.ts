@@ -25,7 +25,7 @@ import { runSofiaTurn, type RunTurnResult } from "@/server/ai/orchestrator";
 import { PROMPT_VERSION } from "@/server/ai/prompt";
 import type { LlmProvider, LlmUsage } from "@/server/ai/provider";
 
-import { LUMINA_GIFT_CARD_DOCUMENT, luminaSnapshot } from "../tests/ai/fixtures";
+import { LUMINA_GIFT_CARD_DOCUMENT, luminaAgenda, luminaSnapshot } from "../tests/ai/fixtures";
 import { GOLDEN, ReplayProvider } from "../tests/ai/golden";
 import { SCENARIOS, type Scenario } from "../tests/ai/scenarios";
 
@@ -90,17 +90,20 @@ interface RunRecord {
   durationMs: number;
 }
 
+const BENCH_NOW = new Date("2026-10-14T15:00:00Z");
+
 async function runOnce(scenario: Scenario, run: number, label: string | null, provider: LlmProvider): Promise<RunRecord> {
   const started = Date.now();
   try {
     const result = await runSofiaTurn({
       provider,
-      snapshot: luminaSnapshot(),
+      snapshot: luminaSnapshot(scenario.snapshot),
       conversation: scenario.conversation,
       customer: scenario.customer ?? null,
       channel: "WHATSAPP",
       search: memoryKnowledgeSearch([LUMINA_GIFT_CARD_DOCUMENT]),
-      now: new Date("2026-10-14T15:00:00Z"),
+      agenda: luminaAgenda(BENCH_NOW),
+      now: BENCH_NOW,
     });
     const failed = result.status === "answered" ? scenario.checks.filter((check) => !check.test(result)).map((check) => check.label) : [`échec : ${result.reason}`];
     return { scenario, run, label, result, failed, durationMs: Date.now() - started };
