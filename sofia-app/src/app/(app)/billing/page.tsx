@@ -51,7 +51,7 @@ export default async function BillingPage() {
       <PageHeader title="Facturation" description="Votre formule SOFIA et la gestion de l'abonnement." />
       <Alert variant="info" className="mb-8">
         <LockIcon aria-hidden />
-        <AlertDescription className="text-info/85">
+        <AlertDescription>
           Votre formule est gérée directement avec l&apos;équipe BotFlow IA : pour en changer, écrivez-nous. Le paiement en ligne n&apos;est pas
           encore ouvert.
         </AlertDescription>

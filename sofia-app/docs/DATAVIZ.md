@@ -8,13 +8,13 @@ Les couleurs des graphiques sont des jetons (`--viz-*` dans `src/app/globals.css
 
 | Jeton | Couleur | Rôle |
 |---|---|---|
-| `--viz-ink` | `#3a3938` | Les volumes : conversations, leads |
-| `--viz-sofia` | `#d97757` | Ce que SOFIA a obtenu : rendez-vous honorés, CA récupéré |
-| `--viz-planned` | `#3a6ea5` | Ce qui est à venir : rendez-vous prévus |
-| `--viz-muted` | `#b9b4ab` | Ce qui est relégué au second plan : rendez-vous non honorés |
-| `--viz-step-1` à `--viz-step-4` | `#e8987a` → `#8c4128` | Les étapes ordonnées de l'entonnoir de conversion, du plus clair au plus foncé |
+| `--viz-ink` | `#3b3638` | Les volumes : conversations, leads |
+| `--viz-sofia` | `#e0552b` | Ce que SOFIA a obtenu : rendez-vous honorés, CA récupéré |
+| `--viz-planned` | `#2f6699` | Ce qui est à venir : rendez-vous prévus |
+| `--viz-muted` | `#bcb6b2` | Ce qui est relégué au second plan : rendez-vous non honorés |
+| `--viz-step-1` à `--viz-step-4` | `#ee9674`, `#e0552b`, `#97272b`, `#43121f` | Les étapes ordonnées de l'entonnoir de conversion, du plus clair au plus foncé |
 
-L'orange de SOFIA garde ainsi son sens : quand il apparaît dans un graphique, il désigne ce que SOFIA a rapporté.
+Le corail de SOFIA garde ainsi son sens : quand il apparaît dans un graphique, il désigne ce que SOFIA a rapporté.
 
 ## Vérifiées, pas choisies à l'œil
 
@@ -22,10 +22,12 @@ Chaque combinaison a été mesurée, pas jugée « assez différente ». La dist
 
 | Combinaison | Daltonisme (cible ≥ 8) | Vision normale (minimum 15) | Contraste sur le fond blanc des cartes |
 |---|---|---|---|
-| Orange SOFIA et bleu « prévus » | 17,1 | 26,7 | 3,1:1 et plus de 4,5:1 |
-| Orange SOFIA et gris « non honorés » | 11,8 | 15,7 | Gris à 2,1:1 : compensé, voir plus bas |
+| Corail SOFIA et bleu « prévus » | 18,0 | 30,2 | 3,8:1 et 6,0:1 |
+| Corail SOFIA et gris « non honorés » | 17,8 | 23,1 | Gris à 2,0:1 : compensé, voir plus bas |
 
-L'entonnoir utilise une rampe d'une seule teinte : la luminosité diminue régulièrement d'une étape à l'autre (écart d'au moins 0,06), la teinte varie de moins de 3 degrés, et l'étape la plus claire garde un contraste de 2,3:1 sur le fond.
+L'entonnoir utilise une rampe qui va du corail clair au bordeaux : la luminosité OKLab diminue à chaque étape (0,76, 0,63, 0,45, 0,27), si bien que l'ordre se lit même sans la couleur. Deux étapes voisines restent à 12,7 au moins sous daltonisme. L'étape la plus claire a un contraste de 2,3:1 sur le fond : chaque colonne porte donc sa valeur et son nom.
+
+La barre du CA récupéré est posée sur le bordeaux (`#43121f`). Ses quatre parts, `#ff9b75`, `#ffffff`, `#d08c98` et `#ffc9a8`, ont toutes un contraste d'au moins 5,9:1 sur ce fond, et deux parts voisines sont séparées d'au moins 17 sous daltonisme. Le détail en euros est écrit sous la barre.
 
 Le gris des rendez-vous non honorés est volontairement discret, sous le seuil de 3:1 : chaque valeur reste lisible autrement, par la légende, l'info-bulle et la vue en tableau.
 

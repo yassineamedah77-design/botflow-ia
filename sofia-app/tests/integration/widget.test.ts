@@ -108,7 +108,7 @@ async function readyEstablishment(name: string) {
 const settings = (overrides: Partial<Parameters<typeof saveWidgetSettings>[1]> = {}) => ({
   enabled: true,
   allowedDomains: ["institut-calanque.fr"],
-  accentColor: "#d97757",
+  accentColor: "#e0552b",
   position: "right" as const,
   greeting: null,
   whatsappButton: true,

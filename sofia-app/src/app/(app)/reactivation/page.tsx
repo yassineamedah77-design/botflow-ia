@@ -105,14 +105,14 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
         </Card>
       ) : (
         <div className="grid gap-8">
-          <section className="flex flex-col gap-5 rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+          <section className="flex flex-col gap-5 rounded-2xl bg-wine p-6 text-wine-foreground sm:p-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-sm text-primary-foreground/65">Clientes sans visite depuis {days} jours</p>
-              <p className="mt-3 font-heading text-[2.75rem] leading-none font-semibold tabular">{inactiveTotal.toLocaleString("fr-FR")}</p>
-              <p className="mt-3 flex items-center gap-1.5 text-sm text-primary-foreground/75">
+              <p className="text-[0.9375rem] text-white/75">Clientes sans visite depuis {days} jours</p>
+              <p className="mt-3 text-[3.25rem] leading-none font-semibold tracking-[-0.035em] sm:text-[4.25rem]">{inactiveTotal.toLocaleString("fr-FR")}</p>
+              <p className="mt-3 flex items-center gap-1.5 text-sm text-white/75">
                 Une visite de chacune représente {formatCurrency(dormantValue, currency)}
                 <Tooltip>
-                  <TooltipTrigger className="rounded-full text-primary-foreground/50 outline-none hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-sofia/60">
+                  <TooltipTrigger className="rounded-full text-white/60 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-wine-accent">
                     <InfoIcon className="size-3.5" aria-hidden />
                     <span className="sr-only">Comment ce montant est calculé</span>
                   </TooltipTrigger>
@@ -133,8 +133,8 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
                   scroll={false}
                   aria-current={option === days ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium text-primary-foreground/70 transition-colors hover:text-primary-foreground",
-                    option === days && "bg-primary-foreground text-primary hover:text-primary",
+                    "rounded-md px-3 py-1.5 text-sm font-medium text-white/75 transition-colors hover:text-white",
+                    option === days && "bg-white text-wine hover:text-wine",
                   )}
                 >
                   {option} j
@@ -159,7 +159,7 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
                         <CardDescription>{copy.description}</CardDescription>
                       </div>
                       <div className="text-right">
-                        <p className="font-heading text-3xl font-semibold tabular">{segment.count.toLocaleString("fr-FR")}</p>
+                        <p className="text-3xl font-semibold tracking-[-0.03em]">{segment.count.toLocaleString("fr-FR")}</p>
                         <p className="text-xs text-muted-foreground tabular">{formatCurrency(segment.oneVisitValueCents, currency)} pour une visite</p>
                       </div>
                     </div>
@@ -168,7 +168,7 @@ export default async function ReactivationPage(props: PageProps<"/reactivation">
                     <ReachBar segment={segment} />
                     {segment.topClients.length > 0 ? (
                       <div>
-                        <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Les plus précieuses</p>
+                        <p className="mb-2 text-sm font-medium">Les plus précieuses</p>
                         <ul className="divide-y divide-border rounded-xl border border-border">
                           {segment.topClients.map((client) => (
                             <li key={client.id}>

@@ -92,7 +92,7 @@ export function WidgetSettingsForm({
               {(["right", "left"] as const).map((value) => (
                 <Label
                   key={value}
-                  className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-3 font-normal shadow-xs has-checked:border-foreground/50 has-checked:bg-muted/40"
+                  className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-3 font-normal has-checked:border-foreground/50 has-checked:bg-muted/40"
                 >
                   <input
                     type="radio"

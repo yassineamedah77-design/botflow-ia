@@ -64,10 +64,10 @@ export function MessageHoursCard({ data }: { data: MessageHours }) {
               </table>
             </div>
             {data.outsideHours === null ? null : (
-              <div className="rounded-xl bg-sofia-soft p-5 text-sofia-strong">
-                <MoonStarIcon className="size-5" aria-hidden />
-                <p className="mt-3 font-heading text-3xl font-semibold tracking-tight">{formatPercent(data.outsideHours / data.total)}</p>
-                <p className="mt-1.5 text-sm leading-relaxed">des messages arrivent quand vous êtes fermés, soit {data.outsideHours} sur {data.total}.</p>
+              <div className="flex h-full flex-col justify-end rounded-xl bg-wine p-5 text-wine-foreground">
+                <MoonStarIcon className="mb-auto size-5 text-wine-accent" aria-hidden />
+                <p className="mt-8 text-[2.75rem] leading-none font-semibold tracking-[-0.035em]">{formatPercent(data.outsideHours / data.total)}</p>
+                <p className="mt-3 text-sm leading-relaxed text-white/75">des messages arrivent quand vous êtes fermés, soit {data.outsideHours} sur {data.total}.</p>
               </div>
             )}
           </div>

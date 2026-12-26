@@ -63,7 +63,7 @@ export function resolveAnalyticsPeriod(params: { days?: Param; from?: Param; to?
     current: { from: instant(from), to: instant(addIsoDays(to, 1)) },
     previous: { from: instant(addIsoDays(from, -days)), to: instant(from) },
     label: from === to ? `Le ${formatIsoDay(from, "fr-FR", short)}` : `Du ${formatIsoDay(from, "fr-FR", short)} au ${formatIsoDay(to, "fr-FR", short)}`,
-    comparison: days === 1 ? "vs la veille" : `vs les ${days} jours précédents`,
+    comparison: days === 1 ? "face à la veille" : `face aux ${days} jours précédents`,
   };
 }
 

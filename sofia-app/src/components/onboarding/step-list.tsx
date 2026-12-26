@@ -29,8 +29,8 @@ export function StepList({ current, state }: { current: OnboardingSlug; state: S
                 href={`/onboarding/${step.slug}`}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-2.5 py-2 text-[0.8125rem] transition-colors outline-none hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/40",
-                  active ? "bg-card font-semibold text-foreground shadow-xs ring-1 ring-border" : "text-muted-foreground",
+                  "flex items-center gap-3 rounded-lg px-2.5 py-2 text-[0.8125rem] transition-colors outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "bg-card font-semibold text-foreground ring-1 ring-border" : "text-muted-foreground",
                 )}
               >
                 <span

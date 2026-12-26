@@ -49,7 +49,7 @@ describe("widget settings", () => {
   it("completes and cleans what is stored", () => {
     expect(readWidgetSettings(null)).toEqual(DEFAULT_WIDGET_SETTINGS);
     expect(readWidgetSettings({ accentColor: "red", position: "top", allowedDomains: ["WWW.Eclat.fr", "eclat.fr", "*"], enabled: false })).toMatchObject({
-      accentColor: "#d97757",
+      accentColor: "#e0552b",
       position: "right",
       allowedDomains: ["eclat.fr"],
       enabled: false,
@@ -103,11 +103,11 @@ describe("chat window", () => {
 
   it("keeps text readable on the establishment's color (highest contrast wins)", () => {
     // SOFIA's terracotta: dark text reaches 5.8:1, white only 3.1:1.
-    expect(readableTextColor("#d97757")).toBe("#161514");
+    expect(readableTextColor("#e0552b")).toBe("#171415");
     expect(readableTextColor("#b5593a")).toBe("#ffffff");
-    expect(readableTextColor("#161514")).toBe("#ffffff");
-    expect(readableTextColor("#f5e663")).toBe("#161514");
-    expect(readableTextColor("#ffffff")).toBe("#161514");
+    expect(readableTextColor("#171415")).toBe("#ffffff");
+    expect(readableTextColor("#f5e663")).toBe("#171415");
+    expect(readableTextColor("#ffffff")).toBe("#171415");
   });
 
   it("builds WhatsApp links and conversation references", () => {

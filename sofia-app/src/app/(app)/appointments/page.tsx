@@ -36,9 +36,9 @@ const clock = (date: Date, timeZone: string) => {
 
 function Figure({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-      <p className="text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1.5 font-heading text-2xl leading-none font-semibold tracking-tight">{value}</p>
+    <div className="bg-card p-4 sm:p-5">
+      <p className="text-[0.8125rem] text-muted-foreground">{label}</p>
+      <p className="mt-2 text-[1.75rem] leading-none font-semibold tracking-[-0.035em]">{value}</p>
       {detail ? <p className="mt-2 text-xs text-muted-foreground">{detail}</p> : null}
     </div>
   );
@@ -154,13 +154,13 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
         {toClose > 0 ? (
           <Alert variant="info">
             <ClipboardCheckIcon aria-hidden />
-            <AlertDescription className="text-info">
+            <AlertDescription>
               {toClose} rendez-vous passé{toClose > 1 ? "s" : ""} à clôturer : indiquez si la cliente est venue, pour que le chiffre d&apos;affaires soit compté.
             </AlertDescription>
           </Alert>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
           <Figure label="Cette semaine" value={String(booked.length)} detail={booked.length === 1 ? "rendez-vous" : "rendez-vous pris"} />
           <Figure label="Grâce à SOFIA" value={String(bySofia)} detail="demande recueillie en conversation" />
           <Figure label="Valeur de la semaine" value={formatCurrency(planned, currency)} detail="au prix des prestations" />

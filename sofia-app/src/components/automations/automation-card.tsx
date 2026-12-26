@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRingIcon, CalendarCheck2Icon, EyeIcon, MessageCircleReplyIcon, UserRoundXIcon } from "lucide-react";
+import { BellRingIcon, CalendarCheck2Icon, CheckIcon, EyeIcon, MessageCircleReplyIcon, UserRoundXIcon } from "lucide-react";
 import { cn } from "cn";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -143,8 +143,8 @@ export function AutomationCard({
       data-testid={`automation-${type}`}
     >
       <CardContent className="grid gap-5">
-        <div className="flex items-start gap-4">
-          <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-500", saved.isEnabled ? "bg-sofia-soft text-sofia-strong" : "bg-muted text-muted-foreground")}>
+        <div className="flex items-start gap-3">
+          <span className={cn("mt-0.5 shrink-0 transition-colors duration-500", saved.isEnabled ? "text-sofia" : "text-muted-foreground")}>
             <Icon className="size-5" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
@@ -191,10 +191,11 @@ export function AutomationCard({
                     aria-checked={chosen}
                     onClick={() => toggleDelay(delay)}
                     className={cn(
-                      "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60",
-                      chosen ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
+                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+                      chosen ? "border-foreground/70 bg-card text-foreground" : "border-border text-muted-foreground hover:border-input hover:text-foreground",
                     )}
                   >
+                    {chosen ? <CheckIcon className="size-3.5 text-sofia" aria-hidden /> : null}
                     {formatDelay(delay)}
                   </button>
                 );

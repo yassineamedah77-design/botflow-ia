@@ -13,7 +13,7 @@ export default async function OnboardingLayout({ children }: LayoutProps<"/onboa
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/dashboard" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
+            <Link href="/dashboard" className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Logo size="sm" />
             </Link>
             <span className="hidden truncate text-sm text-muted-foreground sm:inline">

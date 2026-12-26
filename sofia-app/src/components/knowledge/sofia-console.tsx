@@ -10,13 +10,14 @@ import {
   SearchIcon,
   SendIcon,
   ShieldAlertIcon,
-  SparklesIcon,
   UserRoundXIcon,
 } from "lucide-react";
 import * as React from "react";
 import { useState, useTransition } from "react";
 
 import type { ConsoleActionResult } from "@/app/(app)/knowledge/actions";
+import { SofiaMark } from "@/components/brand/logo";
+import { BorderBeam } from "@/components/magicui/border-beam";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -218,12 +219,10 @@ export function SofiaConsole({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <section aria-label="Conversation de test" className="flex min-h-[32rem] flex-col rounded-xl border border-border bg-card shadow-xs">
+      <section aria-label="Conversation de test" className="relative flex min-h-[32rem] flex-col rounded-xl border border-border bg-card">
         <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-full bg-sofia-soft text-sofia-strong">
-              <SparklesIcon className="size-4" aria-hidden />
-            </span>
+            <SofiaMark className="size-9" />
             <div>
               <p className="text-sm font-medium">{assistantName}</p>
               <p className="text-xs text-muted-foreground">Conversation de test : rien n&apos;est envoyé</p>
@@ -237,7 +236,7 @@ export function SofiaConsole({
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5" aria-live="polite">
           {turns.length === 0 ? (
-            <p className="mx-auto max-w-sm py-10 text-center text-sm leading-relaxed text-muted-foreground">
+            <p className="mx-auto max-w-sm py-10 text-center text-sm text-balance leading-relaxed text-muted-foreground">
               Écrivez comme une cliente le ferait. {assistantName} répond avec votre Knowledge Base actuelle, et vous voyez ce qu&apos;elle a compris.
             </p>
           ) : null}
@@ -263,6 +262,8 @@ export function SofiaConsole({
           ) : null}
           <div ref={endRef} />
         </div>
+        {/* The light runs round the frame only while SOFIA is writing. */}
+        {pending ? <BorderBeam size={120} duration={3} borderWidth={2} colorFrom="#e0552b" colorTo="#43121f" className="motion-reduce:hidden" /> : null}
 
         <form
           className="border-t border-border p-3"
@@ -321,7 +322,7 @@ export function SofiaConsole({
             <AlertDescription>Mode de test automatique : réponses fixes, aucun modèle n&apos;est appelé.</AlertDescription>
           </Alert>
         ) : null}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-xl border border-border bg-card p-4">
           <p className="text-sm font-medium">Essayez par exemple</p>
           <ul className="mt-3 grid gap-2">
             {suggestions.map((suggestion) => (

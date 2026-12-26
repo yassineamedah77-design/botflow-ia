@@ -14,8 +14,8 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#faf8f5",
-          color: "#161514",
+          background: "#f4f3f1",
+          color: "#171415",
           fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif",
           textAlign: "center",
           padding: "24px",
@@ -23,11 +23,11 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
       >
         <title>Erreur · SOFIA</title>
         <main>
-          <p style={{ fontWeight: 700, letterSpacing: "0.16em" }}>
-            SOFIA<span style={{ color: "#d97757" }}>.</span>
+          <p style={{ fontWeight: 700, letterSpacing: "-0.01em" }}>
+            SOFIA<span style={{ color: "#e0552b" }}>.</span>
           </p>
           <h1 style={{ fontSize: 24, fontWeight: 600, margin: "24px 0 8px" }}>Le service rencontre un problème</h1>
-          <p style={{ color: "#6e685f", maxWidth: 420, lineHeight: 1.6 }}>
+          <p style={{ color: "#6b6566", maxWidth: 420, lineHeight: 1.6 }}>
             L&apos;incident a été enregistré{error.digest ? ` (référence ${error.digest})` : ""}. Réessayez dans un instant.
           </p>
           <button
@@ -39,8 +39,8 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
               padding: "0 18px",
               borderRadius: 10,
               border: 0,
-              background: "#161514",
-              color: "#faf8f5",
+              background: "#171415",
+              color: "#ffffff",
               fontWeight: 500,
               cursor: "pointer",
             }}

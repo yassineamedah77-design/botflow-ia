@@ -8,6 +8,7 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { segmentedItem, segmentedTrack } from "@/components/ui/segmented";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CHANNELS, CHANNEL_LABELS, LEAD_SOURCES, LEAD_SOURCE_LABELS, LEAD_STATUSES, LEAD_STATUS_META, type LeadStatus } from "@/lib/crm";
@@ -74,7 +75,7 @@ export function LeadsToolbar({ filters, members }: { filters: LeadFilters; membe
             className="pl-9"
           />
         </div>
-        <div className="flex shrink-0 items-center self-start rounded-lg border border-border bg-card p-0.5 sm:self-auto" role="group" aria-label="Affichage">
+        <div className={cn(segmentedTrack, "shrink-0 self-start sm:self-auto")} role="group" aria-label="Affichage">
           {(
             [
               { view: "table", label: "Tableau", icon: Rows3Icon },
@@ -85,10 +86,7 @@ export function LeadsToolbar({ filters, members }: { filters: LeadFilters; membe
               key={view}
               href={`${pathname}${leadFiltersQuery(filters, { view, page: 1 })}`}
               aria-current={filters.view === view ? "page" : undefined}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                filters.view === view && "bg-primary text-primary-foreground hover:text-primary-foreground",
-              )}
+              className={segmentedItem(filters.view === view)}
             >
               <Icon className="size-4" aria-hidden />
               {label}

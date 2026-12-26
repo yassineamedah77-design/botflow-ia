@@ -28,7 +28,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
       {searchParams.expired ? (
         <Alert variant="info" className="mb-5">
           <InfoIcon aria-hidden />
-          <AlertDescription className="text-info">Votre session a expiré. Reconnectez-vous pour continuer.</AlertDescription>
+          <AlertDescription>Votre session a expiré. Reconnectez-vous pour continuer.</AlertDescription>
         </Alert>
       ) : null}
       <LoginForm action={signInAction} next={next} signupEnabled={env().SIGNUP_ENABLED} />

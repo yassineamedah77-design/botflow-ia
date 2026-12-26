@@ -317,7 +317,7 @@ export function WidgetChat(props: WidgetChatProps) {
   return (
     <div
       lang={language}
-      className="flex h-dvh flex-col bg-[#faf8f5] text-[#161514]"
+      className="flex h-dvh flex-col bg-[#f6f5f3] text-[#171415]"
       onKeyDown={(event) => {
         if (event.key === "Escape" && embedded) postToHost("close");
       }}
@@ -332,7 +332,7 @@ export function WidgetChat(props: WidgetChatProps) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.9375rem] font-semibold leading-tight">{title}</p>
-          <p className="flex items-center gap-1.5 truncate text-xs text-[#6b6660]">
+          <p className="flex items-center gap-1.5 truncate text-xs text-[#6b6566]">
             <span className={cn("size-1.5 shrink-0 rounded-full", aiAnswering ? "bg-emerald-500" : "bg-amber-500")} aria-hidden />
             {aiAnswering ? `${texts.statusAi.split(" · ")[0]} · ${props.organizationName}` : humanActive ? fillText(texts.team, values) : texts.statusTeam}
           </p>
@@ -341,7 +341,7 @@ export function WidgetChat(props: WidgetChatProps) {
           <button
             type="button"
             onClick={() => postToHost("close")}
-            className="flex size-9 items-center justify-center rounded-full text-[#6b6660] transition hover:bg-black/[0.05] hover:text-[#161514] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="flex size-9 items-center justify-center rounded-full text-[#6b6566] transition hover:bg-black/[0.05] hover:text-[#171415] focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ outlineColor: accentColor }}
             aria-label={texts.close}
           >
@@ -352,7 +352,7 @@ export function WidgetChat(props: WidgetChatProps) {
 
       <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-4" role="log" aria-live="polite" aria-relevant="additions">
         {props.sofiaActive ? (
-          <p className="mx-auto mb-4 flex max-w-[19rem] items-start gap-1.5 text-center text-[0.6875rem] leading-relaxed text-[#8a847d]">
+          <p className="mx-auto mb-4 flex max-w-[19rem] items-start gap-1.5 text-center text-[0.6875rem] leading-relaxed text-[#6f696a]">
             <SparklesIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
             <span>{fillText(texts.aiNotice, values)}</span>
           </p>
@@ -367,7 +367,7 @@ export function WidgetChat(props: WidgetChatProps) {
             const sending = "delivery" in message && message.delivery === "sending";
             return (
               <li key={message.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")} data-author={message.author}>
-                {showAuthor ? <span className="mb-1 px-1 text-[0.6875rem] font-medium text-[#8a847d]">{fillText(texts.team, values)}</span> : null}
+                {showAuthor ? <span className="mb-1 px-1 text-[0.6875rem] font-medium text-[#6f696a]">{fillText(texts.team, values)}</span> : null}
                 <div
                   className={cn(
                     "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[0.9375rem] leading-relaxed shadow-[0_1px_2px_rgba(22,21,20,0.06)]",
@@ -408,7 +408,7 @@ export function WidgetChat(props: WidgetChatProps) {
                 />
               ))}
             </span>
-            <span className="text-[0.6875rem] text-[#8a847d]">{fillText(texts.typing, values)}</span>
+            <span className="text-[0.6875rem] text-[#6f696a]">{fillText(texts.typing, values)}</span>
           </div>
         ) : null}
 
@@ -479,7 +479,7 @@ export function WidgetChat(props: WidgetChatProps) {
             rows={1}
             placeholder={texts.placeholder}
             aria-label={texts.placeholder}
-            className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-black/[0.1] bg-[#faf8f5] px-3.5 py-2.5 text-[0.9375rem] leading-snug outline-none transition placeholder:text-[#a39d96] focus:border-transparent focus:bg-white focus:ring-2 [field-sizing:content]"
+            className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-black/[0.1] bg-[#f6f5f3] px-3.5 py-2.5 text-[0.9375rem] leading-snug outline-none transition placeholder:text-[#a39d96] focus:border-transparent focus:bg-white focus:ring-2 [field-sizing:content]"
             style={{ "--tw-ring-color": accentColor } as React.CSSProperties}
           />
           <button
@@ -493,7 +493,7 @@ export function WidgetChat(props: WidgetChatProps) {
           </button>
         </form>
         {notice ? (
-          <p className="mt-1.5 px-1 text-[0.6875rem] text-[#8a847d]" role="status">
+          <p className="mt-1.5 px-1 text-[0.6875rem] text-[#6f696a]" role="status">
             {notice}
           </p>
         ) : null}
@@ -502,7 +502,7 @@ export function WidgetChat(props: WidgetChatProps) {
           {props.privacyUrl ? (
             <>
               {" "}
-              <a href={props.privacyUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#6b6660]">
+              <a href={props.privacyUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#6b6566]">
                 {texts.privacyLink}
               </a>
             </>
@@ -570,7 +570,7 @@ function ContactCard(props: {
   return (
     <form onSubmit={submit} className="mt-4 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_8px_rgba(22,21,20,0.06)]" aria-label={texts.contactTitle} noValidate>
       <p className="text-sm font-semibold">{texts.contactTitle}</p>
-      <p className="mt-1 text-xs leading-relaxed text-[#6b6660]">{texts.contactIntro}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[#6b6566]">{texts.contactIntro}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="sr-only" htmlFor="widget-first-name">
           {texts.firstName}
@@ -591,7 +591,7 @@ function ContactCard(props: {
         {/* Honeypot: invisible to people, filled by bots. */}
         <input tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px opacity-0" {...field("website")} />
       </div>
-      <label className="mt-3 flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#6b6660]">
+      <label className="mt-3 flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#6b6566]">
         <input
           type="checkbox"
           checked={form.marketingConsent}
@@ -607,7 +607,7 @@ function ContactCard(props: {
         </p>
       ) : null}
       <div className="mt-3 flex items-center justify-end gap-2">
-        <button type="button" onClick={props.onCancel} className="h-9 rounded-full px-3 text-xs font-medium text-[#6b6660] hover:bg-black/[0.04]">
+        <button type="button" onClick={props.onCancel} className="h-9 rounded-full px-3 text-xs font-medium text-[#6b6566] hover:bg-black/[0.04]">
           {texts.cancel}
         </button>
         <button

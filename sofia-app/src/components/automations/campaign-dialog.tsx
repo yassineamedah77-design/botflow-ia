@@ -118,7 +118,7 @@ function CampaignForm({ days, audience, establishment, language, isDemo, onDone 
               aria-checked={segment === option.key}
               onClick={() => setSegment(option.key)}
               className={cn(
-                "flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 segment === option.key ? "border-primary bg-muted/50" : "border-border hover:bg-muted/30",
               )}
             >

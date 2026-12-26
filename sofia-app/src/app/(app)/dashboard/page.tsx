@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { ChannelPerformanceCard } from "@/components/dashboard/channel-performance";
 import { ColumnChart, type ChartDatum } from "@/components/dashboard/column-chart";
 import { ConversionFunnel } from "@/components/dashboard/conversion-funnel";
-import { KpiGroup, type KpiItem } from "@/components/dashboard/kpi";
+import { KpiLedger, type KpiItem } from "@/components/dashboard/kpi";
 import { PeriodScope } from "@/components/dashboard/period-scope";
 import { RevenueHero } from "@/components/dashboard/revenue-hero";
 import { SetupProgress } from "@/components/dashboard/setup-checklist";
@@ -18,6 +18,7 @@ import { firstName, formatCurrency, formatNumber, formatPercent } from "@/lib/fo
 import { setupProgress } from "@/lib/onboarding";
 import { requireTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
+import { isDemoMode } from "@/server/demo/sandbox";
 import { getChannelPerformance, getDashboardMetrics, getDashboardTrends, type DashboardMetrics, type TrendPoint } from "@/server/services/dashboard";
 import { getSetupChecklist } from "@/server/services/organizations";
 import { getPendingRevenue } from "@/server/services/revenue";
@@ -108,7 +109,7 @@ function kpiGroups(current: DashboardMetrics, previous: DashboardMetrics, curren
       ],
     },
     {
-      title: "Revenus et fidélisation",
+      title: "Revenus",
       items: [
         {
           key: "revenue-generated",
@@ -199,19 +200,16 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   return (
     <>
       <PageHeader
-        eyebrow={ctx.organization.name}
         title={`Bonjour ${firstName(ctx.user.name)}`}
-        description="Ce que SOFIA vous rapporte, et l'activité de votre établissement."
+        description={`Ce que SOFIA rapporte à ${ctx.organization.name}, et l'activité de l'équipe.`}
       />
 
       <div className="space-y-6">
-        {isDemo ? (
-          <Alert variant="sofia">
-            <FlaskConicalIcon aria-hidden />
-            <AlertDescription className="text-sofia-strong">
-              Établissement de démonstration : les clientes, conversations et montants sont fictifs, et aucun message n&apos;est réellement envoyé.
-            </AlertDescription>
-          </Alert>
+        {isDemo && !isDemoMode() ? (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <FlaskConicalIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Établissement de démonstration : clientes, conversations et montants sont fictifs, aucun message n&apos;est envoyé.
+          </p>
         ) : null}
         {searchParams.joined ? (
           <Alert variant="success">
@@ -241,8 +239,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             </div>
           }
         >
-          <div className="space-y-8">
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <div className="space-y-6">
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
               <RevenueHero
                 revenue={current.revenue}
                 previousCents={previous.revenue.totalCents}
@@ -256,13 +254,10 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 qualified={current.qualifiedLeads}
                 booked={current.bookedLeads}
                 showed={current.showedLeads}
-                periodLabel={period.label}
               />
             </div>
 
-            {kpiGroups(current, previous, currency).map((group) => (
-              <KpiGroup key={group.title} title={group.title} items={group.items} comparison={period.comparison} />
-            ))}
+            <KpiLedger groups={kpiGroups(current, previous, currency)} comparison={period.comparison} />
 
             <ChannelPerformanceCard rows={channels} currency={currency} periodLabel={period.label} />
           </div>

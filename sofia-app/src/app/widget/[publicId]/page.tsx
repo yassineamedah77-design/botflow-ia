@@ -24,7 +24,7 @@ export default async function WidgetPage(props: PageProps<"/widget/[publicId]">)
   if (!widget || !isWidgetOpen(widget)) {
     const language = pickWidgetLanguage(requested ? [requested] : [], ["fr", "pt", "en"], "fr");
     return (
-      <main lang={language} className="flex h-dvh items-center justify-center bg-[#faf8f5] p-8 text-center">
+      <main lang={language} className="flex h-dvh items-center justify-center bg-[#f6f5f3] p-8 text-center">
         <p className="max-w-60 text-sm leading-relaxed text-muted-foreground">{WIDGET_TEXTS[language].unavailable}</p>
       </main>
     );
