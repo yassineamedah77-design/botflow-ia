@@ -1,5 +1,6 @@
 import { after, type NextRequest } from "next/server";
 
+import { runAutomations } from "@/server/automations/engine";
 import { logger } from "@/server/observability/logger";
 import { assertChatWindowRead, assertChatWindowWrite, readJsonBody, visitorMeta, visitorToken, widgetErrorResponse, widgetJson } from "@/server/widget/http";
 import { loadPublicWidget } from "@/server/widget/public";
@@ -32,7 +33,9 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/widget/
     if (posted.answer) {
       after(async () => {
         try {
-          await answerVisitorMessage(widget, posted.conversationId);
+          const outcome = await answerVisitorMessage(widget, posted.conversationId);
+          // SOFIA just booked: the confirmation email leaves with her answer.
+          if (outcome.status === "answered" && outcome.appointmentId) await runAutomations(widget.organizationId);
         } catch (error) {
           logger.error("Widget answer failed", { err: error, organizationId: widget.organizationId, conversationId: posted.conversationId });
         }

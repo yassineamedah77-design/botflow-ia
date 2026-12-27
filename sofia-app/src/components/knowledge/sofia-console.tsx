@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import {
   CalendarCheckIcon,
+  CalendarSearchIcon,
   CircleAlertIcon,
   HandIcon,
   Loader2Icon,
@@ -22,13 +23,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { describeSlot } from "@/lib/appointments";
 import { DEMO_CONTACT_URL, DEMO_TRIAL_LOW, type DemoTrial } from "@/lib/demo";
+import { keepTogether } from "@/lib/format";
+import { formatDayRange } from "@/lib/knowledge-dates";
 import type { ConsoleAnswer } from "@/server/services/sofia-console";
 
 /*
  * The test console: the team plays a customer, SOFIA answers with the real
- * knowledge base. Under each answer: language, understood intent and the
- * action she would take. Nothing is sent, nothing is executed, and the
+ * knowledge base and the real agenda. Under each answer: language, understood
+ * intent and the action she would take. Nothing is sent or booked, and the
  * conversation disappears when the page is left.
  */
 
@@ -99,6 +103,21 @@ function ActionLine({ analysis, serviceNames }: { analysis: Answered; serviceNam
           </span>
         </p>
       );
+    case "booking":
+      return (
+        <p className="flex items-start gap-2 text-[0.8125rem] text-success">
+          <CalendarCheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span>
+            <span className="font-medium">
+              Réserverait : {serviceNames[action.serviceSlug] ?? action.serviceSlug}, {describeSlot(action.day, action.time, "fr")}
+            </span>
+            <span className="block text-muted-foreground">
+              {[`${action.firstName} ${action.lastName}`.trim(), action.phone, action.email, action.isNewClient === true ? "première visite" : null].filter(Boolean).join(" · ")}
+            </span>
+            <span className="block text-muted-foreground">C&apos;est un test : rien n&apos;est inscrit dans votre agenda.</span>
+          </span>
+        </p>
+      );
     case "booking_request": {
       const days = action.preferredDays.length ? action.preferredDays.map((day) => DAY_LABELS[day] ?? day).join(", ") : "jours flexibles";
       const period = { morning: "le matin", afternoon: "l'après-midi", any: "à tout moment" }[action.period];
@@ -106,7 +125,7 @@ function ActionLine({ analysis, serviceNames }: { analysis: Answered; serviceNam
         <p className="flex items-start gap-2 text-[0.8125rem] text-success">
           <CalendarCheckIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
-            <span className="font-medium">Demande de rendez-vous : {serviceNames[action.serviceSlug] ?? action.serviceSlug}</span>
+            <span className="font-medium">Demande à confirmer par l&apos;équipe : {serviceNames[action.serviceSlug] ?? action.serviceSlug}</span>
             <span className="block text-muted-foreground">
               {[`${action.firstName} ${action.lastName}`.trim(), `${days}, ${period}`, action.isNewClient === true ? "première visite" : action.isNewClient === false ? "déjà cliente" : null, action.email]
                 .filter(Boolean)
@@ -135,6 +154,14 @@ function Analysis({ analysis, serviceNames }: { analysis: Answered; serviceNames
         <Badge variant="muted">{LEVEL_LABELS[analysis.intentLevel] ?? analysis.intentLevel}</Badge>
       </p>
       <ActionLine analysis={analysis} serviceNames={serviceNames} />
+      {analysis.slotLookups.length > 0 ? (
+        <p className="flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
+          <CalendarSearchIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span>
+            A regardé les créneaux libres : {analysis.slotLookups.map((look) => `${serviceNames[look.serviceSlug] ?? look.serviceSlug}, ${formatDayRange(look.from, look.to)}`).join(" ; ")}
+          </span>
+        </p>
+      ) : null}
       {analysis.searches.length > 0 ? (
         <p className="flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
           <SearchIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -265,7 +292,7 @@ export function SofiaConsole({
             ) : (
               <div key={turn.id} className="max-w-[92%]">
                 <p className="rounded-2xl rounded-bl-md bg-muted px-3.5 py-2 text-sm whitespace-pre-line text-foreground" data-testid="sofia-reply">
-                  {turn.text}
+                  {keepTogether(turn.text)}
                 </p>
                 {turn.analysis ? <Analysis analysis={turn.analysis} serviceNames={serviceNames} /> : null}
               </div>

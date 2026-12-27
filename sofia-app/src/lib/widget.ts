@@ -37,6 +37,9 @@ export const DEFAULT_WIDGET_SETTINGS: WidgetSettings = {
   privacyUrl: null,
 };
 
+/** Start of the note left when the contact details a visitor writes already belong to another file. */
+export const ALREADY_ON_FILE = "Coordonnées écrites dans la conversation, déjà présentes sur une autre fiche";
+
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
 
 /**

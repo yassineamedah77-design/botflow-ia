@@ -162,7 +162,7 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
 
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
           <Figure label="Cette semaine" value={String(booked.length)} detail={booked.length === 1 ? "rendez-vous" : "rendez-vous pris"} />
-          <Figure label="Grâce à SOFIA" value={String(bySofia)} detail="demande recueillie en conversation" />
+          <Figure label="Grâce à SOFIA" value={String(bySofia)} detail="obtenus en conversation" />
           <Figure label="Valeur de la semaine" value={formatCurrency(planned, currency)} detail="au prix des prestations" />
           <Figure label="No-shows" value={String(visible.length - booked.length)} detail="clientes absentes" />
         </div>

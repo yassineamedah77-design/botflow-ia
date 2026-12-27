@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { WhatsAppIcon } from "@/components/brand/channel-icons";
 import { DEMO_CONTACT_URL, DEMO_TRIAL_LOW, type DemoTrial } from "@/lib/demo";
+import { keepTogether } from "@/lib/format";
 import { fillText, readableTextColor, VISITOR_MESSAGE_MAX_LENGTH, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
 
 /*
@@ -407,7 +408,7 @@ export function WidgetChat(props: WidgetChatProps) {
                   style={mine ? { background: accentColor, color: onAccent } : undefined}
                   data-testid={mine ? undefined : "widget-reply"}
                 >
-                  {message.body}
+                  {keepTogether(message.body)}
                 </div>
                 {failed ? (
                   <button

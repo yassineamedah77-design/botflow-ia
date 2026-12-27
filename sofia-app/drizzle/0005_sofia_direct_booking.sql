@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "sofia_books_directly" boolean DEFAULT true NOT NULL;

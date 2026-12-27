@@ -42,7 +42,8 @@ import { notify } from "./notifications";
  * SOFIA's own agenda (specification §9). Slots come from the opening hours,
  * the closures, the service's duration and who is free; the same rules are
  * checked again, one booking at a time, when an appointment is written, so
- * two people can never take the same slot.
+ * two people can never take the same slot. SOFIA books through the same rules
+ * (sofia-bookings.ts).
  */
 
 const MINUTE = 60_000;
@@ -207,7 +208,7 @@ async function loadService(tx: Transaction, organizationId: string, serviceId: s
   return service;
 }
 
-async function loadTeam(tx: Transaction, organizationId: string, serviceId: string | null): Promise<TeamAvailability> {
+export async function loadTeam(tx: Transaction, organizationId: string, serviceId: string | null): Promise<TeamAvailability> {
   const team = (
     await tx
       .select({ id: practitioners.id })
@@ -228,7 +229,7 @@ async function loadTeam(tx: Transaction, organizationId: string, serviceId: stri
   return { team, eligible: eligible.length ? eligible : team };
 }
 
-async function loadBusy(tx: Transaction, organizationId: string, range: DateRange, excludeId: string | null): Promise<BusyInterval[]> {
+export async function loadBusy(tx: Transaction, organizationId: string, range: DateRange, excludeId: string | null): Promise<BusyInterval[]> {
   return tx
     .select({ startsAt: appointments.startsAt, endsAt: appointments.endsAt, practitionerId: appointments.practitionerId })
     .from(appointments)
@@ -307,39 +308,49 @@ export async function getFreeSlots(
 // ─── Writing ────────────────────────────────────────────────────────────────
 
 /** Bookings of one establishment are written one after the other. */
-async function lockAgenda(tx: Transaction, organizationId: string) {
+export async function lockAgenda(tx: Transaction, organizationId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`agenda:${organizationId}`}, 0))`);
 }
 
 const SLOT_TAKEN = "Ce créneau n'est plus disponible. Choisissez-en un autre.";
 
-/** Checks a slot against the agenda as it is now and names who takes it. */
-async function reserve(
-  tx: Transaction,
-  ctx: TenantContext,
-  input: { serviceId: string | null; durationMinutes: number; practitionerId: string | null; day: string; time: string; excludeId: string | null },
-  now: Date,
-) {
-  const { slots, busy, availability } = await daySlots(tx, ctx.organization.id, ctx.organization.timezone, input, now);
-  const slot = slots.find((candidate) => candidate.time === input.time);
-  if (!slot) throw new AppError("CONFLICT", SLOT_TAKEN, { fieldErrors: { time: [SLOT_TAKEN] } });
-  const endsAt = new Date(slot.startsAt.getTime() + input.durationMinutes * MINUTE);
-  const practitionerId = findFreePractitioner(slot.startsAt, endsAt, busy, availability, input.practitionerId);
-  if (practitionerId === false) throw new AppError("CONFLICT", SLOT_TAKEN, { fieldErrors: { time: [SLOT_TAKEN] } });
-  return { startsAt: slot.startsAt, endsAt, practitionerId };
+interface SlotRequest {
+  serviceId: string | null;
+  durationMinutes: number;
+  practitionerId: string | null;
+  day: string;
+  time: string;
+  excludeId: string | null;
 }
 
-async function moveLead(tx: Transaction, ctx: TenantContext, leadId: string, status: LeadStatus, reason: string) {
+/** The slot if it is free in the agenda as it is now, with who takes it; null otherwise. Hold the agenda's lock to write it. */
+export async function findSlot(tx: Transaction, organization: { id: string; timezone: string }, input: SlotRequest, now: Date) {
+  const { slots, busy, availability } = await daySlots(tx, organization.id, organization.timezone, input, now);
+  const slot = slots.find((candidate) => candidate.time === input.time);
+  if (!slot) return null;
+  const endsAt = new Date(slot.startsAt.getTime() + input.durationMinutes * MINUTE);
+  const practitionerId = findFreePractitioner(slot.startsAt, endsAt, busy, availability, input.practitionerId);
+  return practitionerId === false ? null : { startsAt: slot.startsAt, endsAt, practitionerId };
+}
+
+async function reserve(tx: Transaction, ctx: TenantContext, input: SlotRequest, now: Date) {
+  const slot = await findSlot(tx, ctx.organization, input, now);
+  if (!slot) throw new AppError("CONFLICT", SLOT_TAKEN, { fieldErrors: { time: [SLOT_TAKEN] } });
+  return slot;
+}
+
+/** Moves a contact in the pipeline, with who did it: a member of the team, or SOFIA (no user). */
+export async function moveLead(tx: Transaction, organizationId: string, userId: string | null, leadId: string, status: LeadStatus, reason: string) {
   const [lead] = await tx.select({ status: leads.status }).from(leads).where(eq(leads.id, leadId)).for("update");
   if (!lead || lead.status === status) return;
   await tx.update(leads).set({ status, updatedAt: new Date() }).where(eq(leads.id, leadId));
   await tx.insert(leadStatusChanges).values({
-    organizationId: ctx.organization.id,
+    organizationId,
     leadId,
     fromStatus: lead.status,
     toStatus: status,
-    actorType: "USER",
-    actorUserId: ctx.user.id,
+    actorType: userId ? "USER" : "AI",
+    actorUserId: userId,
     reason,
   });
 }
@@ -425,7 +436,7 @@ export async function createAppointment(ctx: TenantContext, input: AppointmentFo
         attributedAt: now,
       });
     }
-    await moveLead(tx, ctx, lead.id, "BOOKED", "Rendez-vous pris");
+    await moveLead(tx, organizationId, ctx.user.id, lead.id, "BOOKED", "Rendez-vous pris");
     await recordAudit(tx, {
       organizationId,
       actorType: "USER",
@@ -512,7 +523,7 @@ export async function moveAppointment(
       await tx.update(appointments).set({ status: "RESCHEDULED", updatedAt: now }).where(eq(appointments.id, previous.id));
       await tx.update(revenueAttributions).set({ appointmentId: id, updatedAt: now }).where(eq(revenueAttributions.appointmentId, previous.id));
     }
-    await moveLead(tx, ctx, previous.leadId, "BOOKED", afterNoShow ? "Nouveau rendez-vous après un no-show" : "Rendez-vous déplacé");
+    await moveLead(tx, organizationId, ctx.user.id, previous.leadId, "BOOKED", afterNoShow ? "Nouveau rendez-vous après un no-show" : "Rendez-vous déplacé");
     await recordAudit(tx, {
       organizationId,
       actorType: "USER",
@@ -590,7 +601,7 @@ export async function setAppointmentOutcome(
       .limit(1);
     if (input.outcome !== "CONFIRMED" && !next) {
       const reason = { COMPLETED: "Rendez-vous honoré", NO_SHOW: "Absente au rendez-vous", CANCELLED: "Rendez-vous annulé" }[input.outcome];
-      await moveLead(tx, ctx, appointment.leadId, input.outcome, reason);
+      await moveLead(tx, organizationId, ctx.user.id, appointment.leadId, input.outcome, reason);
     }
 
     await recordAudit(tx, {

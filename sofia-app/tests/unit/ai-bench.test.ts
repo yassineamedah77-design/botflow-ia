@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { memoryKnowledgeSearch } from "@/server/ai/knowledge";
 import { runSofiaTurn } from "@/server/ai/orchestrator";
 
-import { LUMINA_GIFT_CARD_DOCUMENT, luminaSnapshot } from "../ai/fixtures";
+import { LUMINA_GIFT_CARD_DOCUMENT, luminaAgenda, luminaSnapshot } from "../ai/fixtures";
 import { GOLDEN, ReplayProvider, type ReplayAnswer } from "../ai/golden";
 import { SCENARIOS, type Scenario } from "../ai/scenarios";
 
@@ -14,15 +14,18 @@ import { SCENARIOS, type Scenario } from "../ai/scenarios";
  * answer, or missed a wrong one, would measure nothing.
  */
 
+const BENCH_NOW = new Date("2026-10-14T15:00:00Z");
+
 async function replay(scenario: Scenario, answer: ReplayAnswer) {
   const result = await runSofiaTurn({
     provider: new ReplayProvider(answer),
-    snapshot: luminaSnapshot(),
+    snapshot: luminaSnapshot(scenario.snapshot),
     conversation: scenario.conversation,
     customer: scenario.customer ?? null,
     channel: "WHATSAPP",
     search: memoryKnowledgeSearch([LUMINA_GIFT_CARD_DOCUMENT]),
-    now: new Date("2026-10-14T15:00:00Z"),
+    agenda: luminaAgenda(BENCH_NOW),
+    now: BENCH_NOW,
   });
   if (result.status !== "answered") throw new Error(`${result.reason}: ${result.detail}`);
   return { result, failed: scenario.checks.filter((check) => !check.test(result)).map((check) => check.label) };

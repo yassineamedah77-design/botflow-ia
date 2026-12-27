@@ -94,3 +94,29 @@ export async function setSofiaStatus(ctx: TenantContext, target: "ACTIVE" | "PAU
     return target;
   });
 }
+
+/** Who writes the appointments asked for in conversation: SOFIA (`true`) or the team, from her request. */
+export async function readSofiaBooking(tx: Transaction, organizationId: string): Promise<boolean> {
+  const [organization] = await tx.select({ direct: organizations.sofiaBooksDirectly }).from(organizations).where(eq(organizations.id, organizationId)).limit(1);
+  return organization?.direct ?? true;
+}
+
+export async function setSofiaBooking(ctx: TenantContext, direct: boolean, meta: RequestMeta): Promise<void> {
+  requirePermission(ctx.can("sofia:toggle"), "Seuls les propriétaires et administrateurs peuvent choisir qui prend les rendez-vous.");
+  const organizationId = ctx.organization.id;
+  await withTenant(organizationId, async (tx) => {
+    if ((await readSofiaBooking(tx, organizationId)) === direct) return;
+    await tx.update(organizations).set({ sofiaBooksDirectly: direct, updatedAt: new Date() }).where(eq(organizations.id, organizationId));
+    await recordAudit(tx, {
+      organizationId,
+      actorType: "USER",
+      actorUserId: ctx.user.id,
+      action: "sofia.booking_mode_changed",
+      entityType: "organization",
+      entityId: organizationId,
+      metadata: { sofiaBooksDirectly: direct },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+  });
+}

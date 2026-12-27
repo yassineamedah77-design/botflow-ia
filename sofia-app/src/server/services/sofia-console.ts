@@ -4,10 +4,11 @@ import { z } from "zod";
 
 import type { DemoTrial } from "@/lib/demo";
 import { getLlmProvider } from "@/server/ai/config";
+import { bookedReply, bookingSlot, slotUnavailableReply, toTeamRequest } from "@/server/ai/booking";
 import { describeViolation } from "@/server/ai/guards";
-import { databaseKnowledgeSearch, loadKnowledgeSnapshot } from "@/server/ai/knowledge";
+import { databaseKnowledgeSearch, loadKnowledgeSnapshot, type KnowledgeSnapshot } from "@/server/ai/knowledge";
 import { runSofiaTurn } from "@/server/ai/orchestrator";
-import type { SofiaAction } from "@/server/ai/reply";
+import type { SofiaAction, SofiaTurn } from "@/server/ai/reply";
 import type { TenantContext } from "@/server/auth/context";
 import { consumeDemoAiBudget, readDemoTrial } from "@/server/demo/trial";
 import { withTenant } from "@/server/db/context";
@@ -16,13 +17,14 @@ import { recordEventDetached } from "@/server/observability/audit";
 import { consumeRateLimit, formatRetryAfter } from "@/server/security/rate-limit";
 
 import { requirePermission } from "./guards";
+import { checkSofiaSlot, databaseAgenda, type SlotQuery } from "./sofia-bookings";
 
 /*
  * "Tester SOFIA": the team writes as a customer and sees exactly what SOFIA
  * would answer with the establishment's real knowledge base, plus what she
- * understood and what she would do. Nothing is sent and no action is
- * executed: the conversation lives in the browser, only the model usage is
- * logged.
+ * understood and what she would do. She reads the real agenda, but nothing is
+ * sent, booked or executed: the conversation lives in the browser, only the
+ * model usage is logged.
  */
 
 export const consoleTranscriptSchema = z
@@ -47,6 +49,8 @@ export type ConsoleAnswer =
       violations: string[];
       adjustments: string[];
       searches: Array<{ query: string; hits: number }>;
+      /** What she looked up in the agenda. */
+      slotLookups: SlotQuery[];
       model: string;
       usedFallback: boolean;
       latencyMs: number;
@@ -63,6 +67,18 @@ const UNAVAILABLE_MESSAGES = {
   too_long: "La réponse du modèle était trop longue. En conversation réelle, la cliente serait transmise à votre équipe.",
   too_many_tool_calls: "SOFIA a trop cherché sans répondre. En conversation réelle, la cliente serait transmise à votre équipe.",
 } as const;
+
+/** What the customer would read once the slot is checked, without writing the appointment. */
+async function previewBooking(ctx: TenantContext, snapshot: KnowledgeSnapshot, turn: SofiaTurn, now: Date): Promise<SofiaTurn> {
+  if (turn.action.type !== "booking") return turn;
+  const { action } = turn;
+  const slot = bookingSlot(action)!;
+  const outcome = await withTenant(ctx.organization.id, (tx) => checkSofiaSlot(tx, ctx.organization, { serviceSlug: action.serviceSlug, ...slot }, now));
+  if (outcome.status === "refused") return { ...turn, ...toTeamRequest(action, turn.language) };
+  if (outcome.status === "slot_unavailable") return { ...turn, reply: slotUnavailableReply(turn.language, outcome.days, slot.time), action: { type: "none" } };
+  const serviceName = snapshot.services.find((service) => service.slug === action.serviceSlug)?.name ?? action.serviceSlug;
+  return { ...turn, reply: bookedReply(turn.language, { firstName: action.firstName, serviceName, ...slot }, { emailConfirmation: false, complement: turn.reply }) };
+}
 
 export async function testSofia(ctx: TenantContext, transcript: ConsoleTranscript): Promise<ConsoleAnswer> {
   requirePermission(ctx.can("knowledge:write"), "Seuls les propriétaires et administrateurs peuvent tester SOFIA.");
@@ -87,6 +103,7 @@ export async function testSofia(ctx: TenantContext, transcript: ConsoleTranscrip
     customer: null,
     channel: "TEST",
     search: databaseKnowledgeSearch(ctx.organization.id),
+    agenda: databaseAgenda(ctx.organization, now),
     now,
   });
 
@@ -111,18 +128,20 @@ export async function testSofia(ctx: TenantContext, transcript: ConsoleTranscrip
     details: { mode: "test", userId: ctx.user.id, model: result.trace.model, usage: result.trace.usage, replaced: result.replaced },
   });
 
+  const turn = await previewBooking(ctx, snapshot, result.turn, now);
   return {
     status: "answered",
-    reply: result.turn.reply,
-    language: result.turn.language,
-    intent: result.turn.intent,
-    intentLevel: result.turn.intentLevel,
-    action: result.turn.action,
+    reply: turn.reply,
+    language: turn.language,
+    intent: turn.intent,
+    intentLevel: turn.intentLevel,
+    action: turn.action,
     replaced: result.replaced,
     originalReply: result.originalReply,
     violations: result.violations.map(describeViolation),
     adjustments: result.adjustments,
     searches: result.searches,
+    slotLookups: result.slotLookups,
     model: result.trace.model,
     usedFallback: result.trace.usedFallback,
     latencyMs: result.trace.latencyMs,

@@ -25,6 +25,7 @@ import { EstablishmentForm } from "@/components/onboarding/establishment-form";
 import { HoursEditor } from "@/components/onboarding/hours-editor";
 import { ServicesManager } from "@/components/onboarding/services-manager";
 import { StepList, stepSoon } from "@/components/onboarding/step-list";
+import { BookingMode } from "@/components/sofia/booking-mode";
 import { SofiaActivation } from "@/components/sofia/sofia-activation";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -39,10 +40,10 @@ import { isDemoMode } from "@/server/demo/sandbox";
 import { env } from "@/server/env";
 import { getSetupChecklist, listIntegrations } from "@/server/services/organizations";
 import { getEstablishmentProfile, listActiveServices, listOpeningHours } from "@/server/services/setup";
-import { getSofiaReadiness } from "@/server/services/sofia";
+import { getSofiaReadiness, readSofiaBooking } from "@/server/services/sofia";
 import { getWidgetChannel } from "@/server/services/widget-settings";
 
-import { setSofiaStatusAction } from "../../(app)/settings/sofia/actions";
+import { setSofiaBookingAction, setSofiaStatusAction } from "../../(app)/settings/sofia/actions";
 import { archiveServiceAction, createServiceAction, saveEstablishmentAction, saveHoursAction, updateServiceAction } from "../actions";
 
 const DESCRIPTIONS: Record<OnboardingSlug, string> = {
@@ -114,6 +115,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
     integrations: await listIntegrations(tx, organizationId),
     widget: step === "widget" || step === "activation" ? await getWidgetChannel(tx, ctx.organization) : null,
     readiness: step === "activation" ? await getSofiaReadiness(tx, organizationId) : null,
+    booksDirectly: step === "activation" ? await readSofiaBooking(tx, organizationId) : true,
   }));
 
   const index = ONBOARDING_STEPS.findIndex((candidate) => candidate.slug === step);
@@ -380,6 +382,7 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
             widget={{ connected: data.widget!.status === "CONNECTED", seenOn: data.widget!.seenOn }}
             action={setSofiaStatusAction}
           />
+          <BookingMode direct={data.booksDirectly} canChange={ctx.can("sofia:toggle")} action={setSofiaBookingAction} />
           <Card className="bg-sofia-soft/40 shadow-none">
             <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm leading-relaxed text-muted-foreground">
