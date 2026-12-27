@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { describeSlot, findOpenDays, type OpenDaysInput } from "@/lib/appointments";
 import { keepTogether } from "@/lib/format";
-import { bookedReply, bookingComplement, findBookingClaim, freeSlotsTool, slotUnavailableReply } from "@/server/ai/booking";
+import { bookedReply, bookingComplement, findBookingClaim, freeSlotsTool, joinNotes, slotUnavailableReply } from "@/server/ai/booking";
 import { applyGuards } from "@/server/ai/guards";
 import { runSofiaTurn } from "@/server/ai/orchestrator";
 import { buildEstablishmentPrompt, buildTurnContext, PLATFORM_PROMPT } from "@/server/ai/prompt";
@@ -122,6 +122,11 @@ describe("booking texts", () => {
     );
     expect(bookingComplement("Annulation gratuite jusqu'à 24 h avant. À très bientôt !")).toBe("Annulation gratuite jusqu'à 24 h avant. À très bientôt !");
     expect(bookingComplement("A sua marcação está confirmada. Até breve!")).toBe("Até breve!");
+  });
+
+  it("joins the notes for the team without doubling the full stop", () => {
+    expect(joinNotes("Acompte de 30 % à prévoir.", "Première visite", null, false)).toBe("Acompte de 30 % à prévoir. Première visite");
+    expect(joinNotes(null, " ", undefined)).toBeNull();
   });
 
   it("keeps French punctuation with its word", () => {
