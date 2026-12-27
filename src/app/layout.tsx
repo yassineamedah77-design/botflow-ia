@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Instrument_Serif } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@/components/site/Analytics";
 import { Clarity } from "@/components/site/Clarity";
 
+// Sans préchargement : la landing et les pages de fond chargent leurs propres polices (components/employes/fonts.ts).
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  preload: false,
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  preload: false,
 });
 
 const instrumentSerif = Instrument_Serif({
@@ -14,51 +22,21 @@ const instrumentSerif = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   subsets: ["latin"],
+  preload: false,
 });
 
+const TITLE = "BotFlow IA : employés IA pour les entreprises";
+const DESCRIPTION =
+  "Sofia, employée IA, répond à vos clients sur Instagram, WhatsApp et votre site, jour et nuit, réserve les rendez-vous dans votre agenda et relance ceux qui hésitent.";
+
+// Valeurs par défaut. Pas de canonique ici : une page qui oublierait le sien se déclarerait copie de l'accueil.
 export const metadata: Metadata = {
-  title: {
-    default:
-      "BotFlow IA — IA & automatisation pour cliniques esthétiques et instituts de beauté · FR / PT",
-    template: "%s | BotFlow IA",
-  },
-  description:
-    "Sofia, votre assistante virtuelle IA bilingue (FR/PT/EN). Répond 24/7 sur WhatsApp & Instagram, qualifie vos clientes, remplit votre agenda Planity/Treatwell. Pour cliniques esthétiques, instituts de beauté, spas et médecine esthétique. France & Portugal. Conforme RGPD.",
+  title: { default: TITLE, template: "%s | BotFlow IA" },
+  description: DESCRIPTION,
   metadataBase: new URL("https://www.botflow-ia.fr"),
-  alternates: { canonical: "/" },
-  keywords: [
-    "agence IA clinique esthétique",
-    "chatbot WhatsApp institut beauté",
-    "automatisation spa",
-    "IA médecine esthétique",
-    "Planity automatisation",
-    "Treatwell automatisation",
-    "Zolmi automatisation",
-    "assistante virtuelle clinique",
-    "AEO clinique esthétique",
-    "réactivation clientes spa",
-    "machine à contenus Instagram esthétique",
-    "no-show institut beauté",
-    "agência IA clínica estética Portugal",
-  ],
-  openGraph: {
-    title:
-      "BotFlow IA — L'IA qui remplit l'agenda des cliniques esthétiques & instituts de beauté",
-    description:
-      "Sofia répond 24/7 sur WhatsApp & Instagram, qualifie vos clientes, remplit Planity/Treatwell. FR · PT · EN. Conforme RGPD.",
-    url: "https://www.botflow-ia.fr",
-    siteName: "BotFlow IA",
-    locale: "fr_FR",
-    alternateLocale: ["pt_PT", "en_US"],
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title:
-      "BotFlow IA — IA pour cliniques esthétiques & instituts de beauté",
-    description:
-      "Sofia, votre assistante virtuelle IA bilingue. Répond 24/7, remplit votre agenda.",
-  },
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "BotFlow IA", locale: "fr_FR", type: "website" },
+  // Titre, texte et image de la carte X viennent de l'openGraph de chaque page.
+  twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
   verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION
     ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
@@ -69,9 +47,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
+    <html suppressHydrationWarning
       lang="fr"
-      className={`${geistSans.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--fg)]">
         {children}

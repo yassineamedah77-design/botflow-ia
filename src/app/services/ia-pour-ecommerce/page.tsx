@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/ia-pour-ecommerce";
 
 export const metadata: Metadata = {
-  title: "IA pour e-commerce — Automatisation & agents | Botflow",
+  title: "IA pour e-commerce — Automatisation & agents",
   description:
     "Solutions IA pour e-commerçants : agents support multilingues, génération fiches produit, scoring paniers, automatisation SAV. Shopify, WooCommerce, Prestashop.",
   alternates: { canonical: URL },
-  openGraph: { title: "IA pour e-commerce", description: "Agents IA et workflows pour Shopify, WooCommerce, Prestashop.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "IA pour e-commerce", description: "Agents IA et workflows pour Shopify, WooCommerce, Prestashop.", url: URL },
 };
 
 export default function Page() {
@@ -49,12 +49,7 @@ export default function Page() {
         </ul>
       </Section>
 
-      <Section eyebrow="Résultats" title="Impact mesuré chez nos clients e-commerce">
-        <ul style={{ paddingLeft: 20 }}>
-          <li>Marketplace mode → <strong>−54% de tickets SAV</strong> en 8 semaines.</li>
-          <li>D2C cosmétique → <strong>×5 volume de contenu produit</strong>, coût rédaction divisé par 4.</li>
-          <li>Pure player équipement maison → <strong>+18% recouvrement paniers abandonnés</strong>.</li>
-        </ul>
+      <Section eyebrow="Et maintenant" title="Parlons de votre projet">
         <CTA label="Auditer mon e-commerce →" />
       </Section>
     </Shell>

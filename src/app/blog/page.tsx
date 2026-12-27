@@ -6,11 +6,11 @@ import { posts } from "@/lib/blog-posts";
 const URL = "https://www.botflow-ia.fr/blog";
 
 export const metadata: Metadata = {
-  title: "Blog — Automatisation IA, n8n, Claude | Botflow",
+  title: "Blog — Automatisation IA, n8n, Claude",
   description:
     "Guides, retours d'expérience et études de cas sur l'automatisation IA pour PME et startups françaises : workflows n8n, agents Claude, ROI, sécurité RGPD.",
   alternates: { canonical: URL },
-  openGraph: { title: "Blog Botflow", description: "Automatisation IA pour PME françaises.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Blog Botflow", description: "Automatisation IA pour PME françaises.", url: URL },
 };
 
 const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));

@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/support-client-ia";
 
 export const metadata: Metadata = {
-  title: "Support client IA — Agent Claude 24/7 | Botflow",
+  title: "Support client IA — Agent Claude 24/7",
   description:
     "Déployez un agent IA support client 24/7 propulsé par Claude. Résout 60-80% des tickets N1 en autonomie. Intégrations Zendesk, Intercom, Crisp. ROI 3 mois.",
   alternates: { canonical: URL },
-  openGraph: { title: "Support client IA — Agent Claude 24/7", description: "Agent IA pour support N1, 60-80% des tickets résolus.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Support client IA — Agent Claude 24/7", description: "Agent IA pour support N1, 60-80% des tickets résolus.", url: URL },
 };
 
 export default function Page() {
@@ -43,15 +43,6 @@ export default function Page() {
           <li><strong>Intégration ticketing</strong> — Zendesk, Intercom, Crisp, HelpScout, Front. Tickets créés / mis à jour automatiquement.</li>
           <li><strong>Handoff humain</strong> — passe la main avec contexte complet en cas de doute, frustration utilisateur, ou demande hors scope.</li>
         </ol>
-      </Section>
-
-      <Section eyebrow="Résultats" title="Performance type Botflow">
-        <ul style={{ paddingLeft: 20 }}>
-          <li><strong>−68%</strong> de tickets escaladés vers les agents humains</li>
-          <li><strong>2,4 secondes</strong> de temps de réponse moyen</li>
-          <li><strong>×3</strong> capacité support sans renforcer l&apos;équipe</li>
-          <li><strong>CSAT maintenu ou amélioré</strong> (vs perception agents humains pressés)</li>
-        </ul>
       </Section>
 
       <Section eyebrow="Sécurité" title="Conformité RGPD et secrets clients">

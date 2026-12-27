@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb } from "@/compone
 const URL = "https://www.botflow-ia.fr/cas-usage/automatiser-devis-ia";
 
 export const metadata: Metadata = {
-  title: "Automatiser ses devis avec l'IA — Cas d'usage | Botflow",
+  title: "Automatiser ses devis avec l'IA — Cas d'usage",
   description:
-    "Comment automatiser la génération de devis avec n8n + Claude : extraction email, devis personnalisé, envoi en moins de 5 minutes. ROI réel chez Lumio Retail (+42% conversion).",
+    "Comment automatiser la génération de devis avec n8n + Claude : extraction email, devis personnalisé, envoi en moins de 5 minutes.",
   alternates: { canonical: URL },
-  openGraph: { title: "Automatiser ses devis avec l'IA", description: "Pipeline n8n + Claude pour générer des devis en 4 minutes.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Automatiser ses devis avec l'IA", description: "Pipeline n8n + Claude pour générer des devis en 4 minutes.", url: URL },
 };
 
 export default function Page() {
@@ -45,7 +45,7 @@ export default function Page() {
           Dans la majorité des PME, la chaîne de devis est un goulot d&apos;étranglement. Un commercial reçoit une demande par mail, copie-colle dans un template Word ou Excel, calcule les remises, valide auprès du chef de projet, puis renvoie. <strong>Délai moyen : 24 à 48 heures.</strong> Pendant ce temps, le client compare 2 ou 3 concurrents et la conversion chute.
         </p>
         <p>
-          Conséquences mesurées : 15 à 30 heures par semaine consommées par la rédaction de devis, taux de conversion 25-35%, prospects perdus par lenteur.
+          Conséquences fréquentes : 15 à 30 heures par semaine consommées par la rédaction de devis, taux de conversion 25-35%, prospects perdus par lenteur.
         </p>
       </Section>
 
@@ -58,15 +58,6 @@ export default function Page() {
           <li><strong>Validation humaine</strong> — Slack envoie le draft au commercial qui valide en 1 clic (ou amende).</li>
           <li><strong>Envoi PDF + suivi</strong> — DocSend ou PDFKit + tracking ouverture, relance auto à J+3 si pas de réponse.</li>
         </ol>
-      </Section>
-
-      <Section eyebrow="Résultats client" title="Lumio Retail — étude de cas">
-        <ul style={{ paddingLeft: 20 }}>
-          <li><strong>Délai devis</strong> : 24-48 h → <strong>4 minutes</strong>.</li>
-          <li><strong>Taux de conversion</strong> : <strong>+42%</strong> (vitesse de réponse = #1 facteur dans le retail B2B).</li>
-          <li><strong>Heures libérées</strong> : <strong>120 h/mois</strong> sur l&apos;équipe commerciale.</li>
-          <li><strong>ROI</strong> : payé en 2,5 mois, projet livré en 5 semaines.</li>
-        </ul>
       </Section>
 
       <Section eyebrow="Stack" title="Outils utilisés">

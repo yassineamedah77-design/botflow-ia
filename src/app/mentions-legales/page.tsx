@@ -39,9 +39,6 @@ export default function Page() {
         <p>
           Le site botflow-ia.fr est hébergé par <strong>Vercel Inc.</strong>, 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis. Site web : <a style={{ color: "#d8f5c5" }} href="https://vercel.com" target="_blank" rel="noopener">vercel.com</a>.
         </p>
-        <p>
-          [Si self-host OVH/Scaleway : remplacer par les coordonnées de l&apos;hébergeur réel.]
-        </p>
       </Section>
 
       <Section eyebrow="Propriété intellectuelle" title="Droits d'auteur">

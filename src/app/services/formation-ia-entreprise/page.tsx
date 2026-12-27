@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/formation-ia-entreprise";
 
 export const metadata: Metadata = {
-  title: "Formation IA entreprise — Claude, ChatGPT, n8n | Botflow",
+  title: "Formation IA entreprise — Claude, ChatGPT, n8n",
   description:
     "Formez vos équipes à l'IA générative : prompt engineering, ChatGPT, Claude, automatisation n8n. Programmes 1 à 5 jours, présentiel ou distanciel. PME, startups, dirigeants.",
   alternates: { canonical: URL },
-  openGraph: { title: "Formation IA entreprise", description: "Programmes Claude, ChatGPT, n8n adaptés PME.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Formation IA entreprise", description: "Programmes Claude, ChatGPT, n8n adaptés PME.", url: URL },
 };
 
 export default function Page() {
