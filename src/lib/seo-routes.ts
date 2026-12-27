@@ -25,6 +25,6 @@ export const staticRoutes: RouteEntry[] = [
   { path: "/blog", priority: 0.7, changeFrequency: "weekly", updated: "2026-08-13" },
   // Legal
   { path: "/mentions-legales", priority: 0.2, changeFrequency: "yearly", updated: "2026-12-26" },
-  { path: "/politique-confidentialite", priority: 0.2, changeFrequency: "yearly", updated: "2026-05-22" },
+  { path: "/politique-confidentialite", priority: 0.2, changeFrequency: "yearly", updated: "2026-12-27" },
   { path: "/cgv", priority: 0.2, changeFrequency: "yearly", updated: "2026-05-22" },
 ];

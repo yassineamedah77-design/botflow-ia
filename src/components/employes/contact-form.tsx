@@ -5,6 +5,29 @@ import type { LandingCopy } from "@/lib/employes-types";
 
 const INBOX = "contact.botflow@gmail.com";
 
+/**
+ * Envoi par email, directement depuis le navigateur : FormSubmit refuse les appels d'un serveur (403).
+ * Tant que la boîte n'est pas activée, il répond 200 avec success "false".
+ */
+async function sendByEmail(data: Record<string, string>) {
+  const res = await fetch(`https://formsubmit.co/ajax/${INBOX}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      _subject: `Nouveau lead BotFlow IA : ${data.topic || data.name}`,
+      _template: "table",
+      name: data.name,
+      email: data.email,
+      topic: data.topic,
+      message: data.message,
+      page: window.location.pathname,
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  const reply = (await res.json()) as { success?: string | boolean };
+  if (!res.ok || String(reply.success) !== "true") throw new Error(`formsubmit ${res.status}`);
+}
+
 /** Lien vers le formulaire, avec le sujet déjà choisi. */
 export function TopicLink({ topic, className, children }: { topic: string; className?: string; children: ReactNode }) {
   const choose = () => {
@@ -19,15 +42,11 @@ export function ContactForm({ f, privacyLabel }: { f: LandingCopy["final"]["form
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const data = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+    if (data.company_website) return setStatus("ok"); // champ piège rempli par un robot : rien n'est envoyé
     setStatus("sending");
     try {
-      const res = await fetch("/api/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) throw new Error(String(res.status));
+      await sendByEmail(data);
       setStatus("ok");
     } catch {
       setStatus("error");
