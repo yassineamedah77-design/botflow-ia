@@ -1,6 +1,6 @@
 import { normalizePhone } from "@/lib/phone";
 
-import { askContactReply, askNameReply, bookingComplement, bookingSlot, findBookingClaim, teamConfirmsReply, toTeamRequest } from "./booking";
+import { askContactReply, askNameReply, bookingComplement, bookingSlot, findBookingClaim, joinNotes, teamConfirmsReply, toTeamRequest } from "./booking";
 import type { KnowledgeSnapshot, SearchHit } from "./knowledge";
 import type { BookingAction, HandoffAction, ReplyLanguage, SofiaTurn } from "./reply";
 
@@ -255,7 +255,7 @@ function checkBooking(turn: SofiaTurn, action: BookingAction, context: GuardCont
   }
 
   const checked: BookingAction = { ...action, firstName: action.firstName.trim(), lastName: action.lastName.trim(), email, phone };
-  if (unreadPhone) checked.notes = [action.notes, `Téléphone écrit par la cliente, à vérifier : ${unreadPhone}`].filter(Boolean).join(". ");
+  if (unreadPhone) checked.notes = joinNotes(action.notes, `Téléphone écrit par la cliente, à vérifier : ${unreadPhone}`);
   if (snapshot.directBooking && !service.requiresConsultation && !context.medicalPending && bookingSlot(checked)) {
     return { ...turn, reply: bookingComplement(turn.reply), language, action: checked };
   }

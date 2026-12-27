@@ -143,6 +143,30 @@ test.describe("website widget", () => {
     await visitorContext.close();
   });
 
+  test("keeps what a visitor writes before the page has finished loading", async ({ page, browser }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    const publicId = await widgetPublicId(page);
+
+    const visitorContext = await browser.newContext({ locale: "fr-FR" });
+    const visitor = await visitorContext.newPage();
+    let release = () => {};
+    const loaded = new Promise<void>((resolve) => (release = resolve));
+    await visitor.route("**/_next/static/**/*.js*", async (route) => {
+      await loaded;
+      await route.continue();
+    });
+    await visitor.goto(`/widget/${publicId}`, { waitUntil: "commit" });
+    const field = visitor.getByRole("textbox", { name: "Écrivez votre message…" });
+    await field.pressSequentially("Bonjour, un rendez-vous ?");
+    const send = visitor.getByRole("button", { name: "Envoyer", exact: true });
+    await expect(send).toBeDisabled();
+    release();
+    await expect(send).toBeEnabled();
+    await expect(field).toHaveValue("Bonjour, un rendez-vous ?");
+    await visitorContext.close();
+  });
+
   test("stays off on a site that is not allowed", async ({ page, browser, baseURL }) => {
     await login(page, DEMO.owner);
     await page.waitForURL("**/dashboard");

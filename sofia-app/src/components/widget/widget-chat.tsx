@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { ArrowUpIcon, CheckIcon, CircleAlertIcon, Loader2Icon, PhoneIcon, SparklesIcon, XIcon } from "lucide-react";
 import * as React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { WhatsAppIcon } from "@/components/brand/channel-icons";
 import { DEMO_CONTACT_URL, DEMO_TRIAL_LOW, type DemoTrial } from "@/lib/demo";
@@ -115,6 +115,12 @@ export function WidgetChat(props: WidgetChatProps) {
   const unreadRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // On a slow connection she may write before the page's code has loaded: keep her words.
+  useLayoutEffect(() => {
+    const typed = inputRef.current?.value;
+    if (typed) setDraft(typed.slice(0, VISITOR_MESSAGE_MAX_LENGTH));
+  }, []);
 
   const api = useCallback(
     async (path: string, init: { method?: "GET" | "POST"; body?: unknown; token?: string | null } = {}) => {

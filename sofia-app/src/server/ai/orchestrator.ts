@@ -13,7 +13,7 @@ import { consumeRateLimit } from "@/server/security/rate-limit";
 import { notify } from "@/server/services/notifications";
 import { bookForCustomer, databaseAgenda, listUpcomingAppointments, type AgendaReader, type SlotQuery, type UpcomingAppointment } from "@/server/services/sofia-bookings";
 
-import { bookedReply, bookingSlot, findBookingClaim, freeSlotsTool, slotUnavailableReply, toTeamRequest } from "./booking";
+import { bookedReply, bookingSlot, findBookingClaim, freeSlotsTool, joinNotes, slotUnavailableReply, toTeamRequest } from "./booking";
 import { applyGuards, type GuardViolation } from "./guards";
 import { databaseKnowledgeSearch, loadKnowledgeSnapshot, type KnowledgeSearch, type KnowledgeSnapshot, type SearchHit } from "./knowledge";
 import { buildEstablishmentPrompt, buildTurnContext, PLATFORM_PROMPT, PROMPT_VERSION, type TurnCustomer } from "./prompt";
@@ -561,7 +561,7 @@ async function settleBooking(
   const service = input.snapshot.services.find((candidate) => candidate.slug === action.serviceSlug);
   const elsewhere = await completeLead(tx, organization.id, lead, action);
   const contact = elsewhere.length > 0 ? `Coordonnées données, déjà sur une autre fiche : ${elsewhere.join(" · ")}` : input.onAnotherFile;
-  const notes = [action.notes, action.isNewClient ? "Première visite" : null, contact].filter(Boolean).join(". ") || null;
+  const notes = joinNotes(action.notes, action.isNewClient && "Première visite", contact);
 
   const outcome = input.mayBook
     ? await bookForCustomer(tx, organization, { leadId: lead.id, conversationId: input.conversationId, serviceSlug: action.serviceSlug, ...slot, notes }, now)

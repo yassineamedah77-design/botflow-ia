@@ -136,6 +136,11 @@ export function bookingSlot(action: BookingAction): { day: string; time: string 
   return parseIsoDay(action.day) && CLOCK.test(action.time) ? { day: action.day, time: action.time } : null;
 }
 
+/** One line for the team from what the model and the platform have to say; the model may end its part with a full stop. */
+export function joinNotes(...parts: Array<string | null | undefined | false>): string | null {
+  return parts.flatMap((part) => (part && part.trim().replace(/[.\s]+$/, "")) || []).join(". ") || null;
+}
+
 /** A booking the team has to confirm after all: nothing the customer said is lost, and she is told who answers. */
 export function toTeamRequest(action: BookingAction, language: ReplyLanguage, note: string | null = null): { reply: string; action: BookingRequestAction } {
   const slot = bookingSlot(action);
@@ -151,7 +156,7 @@ export function toTeamRequest(action: BookingAction, language: ReplyLanguage, no
       firstName: action.firstName,
       lastName: action.lastName,
       email: action.email,
-      notes: [action.notes, wish, action.phone ? `Téléphone : ${formatPhone(action.phone)}` : null, note].filter(Boolean).join(". ") || null,
+      notes: joinNotes(action.notes, wish, action.phone && `Téléphone : ${formatPhone(action.phone)}`, note),
     },
   };
 }
