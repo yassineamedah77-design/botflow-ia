@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/automatisation-pme";
 
 export const metadata: Metadata = {
-  title: "Automatisation IA pour PME — Botflow",
+  title: "Automatisation IA pour PME",
   description:
     "Spécialiste de l'automatisation IA pour PME françaises (10-250 salariés). Workflows n8n + Claude, agents support, formation équipes. Audit gratuit. ROI dès 3 mois.",
   alternates: { canonical: URL },
-  openGraph: { title: "Automatisation IA pour PME", description: "Workflows IA et agents Claude pour PME françaises.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Automatisation IA pour PME", description: "Workflows IA et agents Claude pour PME françaises.", url: URL },
 };
 
 export default function Page() {
@@ -57,11 +57,10 @@ export default function Page() {
         </p>
       </Section>
 
-      <Section eyebrow="Cas concrets" title="Exemples de déploiements PME">
+      <Section eyebrow="Cas concrets" title="Deux workflows expliqués en détail">
         <ul style={{ paddingLeft: 20 }}>
-          <li><a style={{ color: "#d8f5c5" }} href="/cas-usage/automatiser-devis-ia">Lumio Retail</a> — devis IA, +42% conversion, 120 h/mois libérées.</li>
-          <li><a style={{ color: "#d8f5c5" }} href="/cas-usage/onboarding-rh-ia">Vertex Industries</a> — onboarding RH automatisé, −85% de tâches manuelles.</li>
-          <li>SaaS B2B — agent support Claude, −68% de tickets escaladés.</li>
+          <li><a style={{ color: "#d8f5c5" }} href="/cas-usage/automatiser-devis-ia">Automatiser ses devis</a> — de l&apos;email reçu au devis validé.</li>
+          <li><a style={{ color: "#d8f5c5" }} href="/cas-usage/onboarding-rh-ia">Automatiser l&apos;onboarding RH</a> — contrat, comptes, formations et suivi.</li>
         </ul>
         <CTA label="Auditer ma PME →" />
       </Section>

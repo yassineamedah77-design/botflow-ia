@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     "Estimez ce que vous coûtent les demandes clients laissées sans réponse à temps. Calcul transparent, hypothèses affichées et modifiables. Pas un résultat client, pas une promesse.",
   alternates: { canonical: URL },
   openGraph: {
+    images: ["/opengraph-image"],
     title: "Combien vous coûte le silence ?",
     description:
       "Les demandes arrivent le soir et le week-end. Estimez ce qu'elles coûtent quand personne ne répond — calcul affiché en entier.",

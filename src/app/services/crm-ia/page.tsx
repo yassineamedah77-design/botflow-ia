@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/crm-ia";
 
 export const metadata: Metadata = {
-  title: "CRM IA — Enrichissement, scoring & automatisation | Botflow",
+  title: "CRM IA — Enrichissement, scoring & automatisation",
   description:
     "Boostez votre CRM HubSpot, Salesforce ou Pipedrive avec l'IA : enrichissement auto, scoring leads Claude, résumé de calls, prévision pipeline. PME et startups.",
   alternates: { canonical: URL },
-  openGraph: { title: "CRM IA — Enrichissement & scoring", description: "HubSpot, Salesforce, Pipedrive supercharged par Claude.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "CRM IA — Enrichissement & scoring", description: "HubSpot, Salesforce, Pipedrive supercharged par Claude.", url: URL },
 };
 
 export default function Page() {
@@ -50,12 +50,7 @@ export default function Page() {
         </ul>
       </Section>
 
-      <Section eyebrow="Résultats" title="Impact mesuré chez nos clients">
-        <ul style={{ paddingLeft: 20 }}>
-          <li><strong>−60% de temps</strong> passé par les commerciaux à saisir / mettre à jour le CRM</li>
-          <li><strong>+22% de taux de conversion</strong> sur les leads bien scorés</li>
-          <li><strong>Forecast à 92% de précision</strong> grâce à la détection des deals à risque</li>
-        </ul>
+      <Section eyebrow="Et maintenant" title="Parlons de votre projet">
         <CTA label="Augmenter mon CRM →" />
       </Section>
     </Shell>

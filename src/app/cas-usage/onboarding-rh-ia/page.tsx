@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb } from "@/compone
 const URL = "https://www.botflow-ia.fr/cas-usage/onboarding-rh-ia";
 
 export const metadata: Metadata = {
-  title: "Automatiser onboarding RH avec l'IA — Cas d'usage | Botflow",
+  title: "Automatiser onboarding RH avec l'IA — Cas d'usage",
   description:
-    "Workflow IA pour l'onboarding RH : génération contrats, création comptes SI, planification formations, suivi 30/60/90 jours. −85% tâches manuelles. Étude de cas Vertex Industries.",
+    "Workflow IA pour l'onboarding RH : génération contrats, création comptes SI, planification formations, suivi 30/60/90 jours.",
   alternates: { canonical: URL },
-  openGraph: { title: "Automatiser onboarding RH avec l'IA", description: "Workflow IA RH : −85% de tâches manuelles.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Automatiser onboarding RH avec l'IA", description: "Contrats, comptes, formations et suivi orchestrés par un workflow IA.", url: URL },
 };
 
 export default function Page() {
@@ -45,15 +45,6 @@ export default function Page() {
           <li><strong>Welcome pack</strong> — email personnalisé Claude + commande équipement.</li>
           <li><strong>Suivi 30/60/90</strong> — questionnaires automatiques, alerte manager si signaux d&apos;alarme.</li>
         </ol>
-      </Section>
-
-      <Section eyebrow="Résultats client" title="Vertex Industries — étude de cas">
-        <ul style={{ paddingLeft: 20 }}>
-          <li><strong>−85% de tâches manuelles</strong> sur l&apos;équipe RH.</li>
-          <li><strong>Setup nouvel arrivant</strong> : 14 jours → <strong>1 jour</strong>.</li>
-          <li><strong>32 profils onboardés</strong> sur 6 mois sans renforcer l&apos;équipe RH.</li>
-          <li><strong>NPS arrivants</strong> : +28 points (process fluide vs avant).</li>
-        </ul>
       </Section>
 
       <Section eyebrow="Sécurité & conformité" title="RGPD et données salariés">

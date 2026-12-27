@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/automatisation-workflow-ia";
 
 export const metadata: Metadata = {
-  title: "Automatisation workflow IA — n8n + Claude | Botflow",
+  title: "Automatisation workflow IA — n8n + Claude",
   description:
     "Agence spécialisée workflows IA n8n, Make, Zapier connectés à Claude et GPT-4. Automatisez devis, leads, support, reporting. PME et startups françaises. Audit gratuit.",
   alternates: { canonical: URL },
-  openGraph: { title: "Automatisation workflow IA — n8n + Claude", description: "Workflows IA sur-mesure pour PME françaises.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Automatisation workflow IA — n8n + Claude", description: "Workflows IA sur-mesure pour PME françaises.", url: URL },
 };
 
 export default function Page() {
@@ -51,13 +51,13 @@ export default function Page() {
         </p>
       </Section>
 
-      <Section eyebrow="Cas d'usage" title="Workflows IA déployés chez nos clients">
+      <Section eyebrow="Cas d'usage" title="Exemples de workflows IA">
         <ul style={{ paddingLeft: 20 }}>
           <li><a style={{ color: "#d8f5c5" }} href="/cas-usage/automatiser-devis-ia">Automatisation devis</a> : extraction email → génération devis Claude → envoi validé en 4 minutes.</li>
           <li><a style={{ color: "#d8f5c5" }} href="/cas-usage/onboarding-rh-ia">Onboarding RH</a> : contrat + comptes SI + planification formations + suivi 30/60/90 jours.</li>
           <li>Scoring leads : enrichissement Clay + scoring Claude + push CRM en temps réel.</li>
           <li>Génération contenu marketing : brief Notion → posts LinkedIn + newsletters + scripts vidéo.</li>
-          <li>Support client niveau 1 : agent IA Claude qui résout 78% des tickets en autonomie.</li>
+          <li>Support client niveau 1 : agent IA Claude qui répond aux questions fréquentes et passe la main à votre équipe.</li>
         </ul>
       </Section>
 
