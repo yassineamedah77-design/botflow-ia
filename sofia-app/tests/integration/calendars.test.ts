@@ -321,6 +321,8 @@ describe("linked agendas", () => {
       expect(invitations()).toHaveLength(1);
       const [invited] = invitations();
       expect(invited).toMatchObject({ to: owner.email, calendar: { method: "REQUEST" } });
+      // Her "Oui" goes to the agency's mailbox: the sending address accepts no mail.
+      expect(invited!.calendar!.content.replace(/\r\n /g, "")).toMatch(/ORGANIZER;CN="[^"]*":mailto:contact\.botflow@gmail\.com\r\n/);
       expect(invited!.subject).toContain("Nouveau rendez-vous : Soin relié · Léa Martin");
       expect(field(invited!.calendar!.content, "UID")).toBe(`${id}@agenda.sofia`);
       expect(field(invited!.calendar!.content, "STATUS")).toBe("CONFIRMED");

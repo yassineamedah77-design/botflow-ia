@@ -8,7 +8,7 @@ import { isoDayInZone } from "@/lib/knowledge-dates";
 import { formatPhone } from "@/lib/phone";
 import { withSystem, withTenant, type Transaction } from "@/server/db/context";
 import { appointments, calendarFeeds, calendarInvites, leads, memberships, organizations, practitioners, services, users } from "@/server/db/schema";
-import { calendarInvitationEmail, senderAddress, sendEmail } from "@/server/email";
+import { calendarInvitationEmail, sendEmail } from "@/server/email";
 import { env } from "@/server/env";
 import { logger } from "@/server/observability/logger";
 import { sha256Hex } from "@/server/security/crypto";
@@ -204,16 +204,14 @@ async function claim(tx: Transaction, organizationId: string, recipient: Recipie
   return outgoing;
 }
 
-/** The invitation's organizer: Gmail and Outlook send it the person's answer, so it must accept mail. */
-const organizerAddress = () => env().CALENDAR_REPLY_TO ?? /<([^>]+)>/.exec(senderAddress())?.[1] ?? senderAddress();
-
 async function send(organizationId: string, recipient: Recipient, item: Outgoing, now: Date): Promise<boolean> {
   const { row } = item;
   const name = leadDisplayName(row.lead);
   const phone = row.lead.phone ? formatPhone(row.lead.phone) : null;
   const event = toEvent(row, recipient.timezone, item.sequence, name, [phone && phone !== name ? `Téléphone : ${phone}` : null]);
   const cancelled = event.status === "CANCELLED";
-  const content = writeCalendar({ name: recipient.organizationName, invitation: { organizer: organizerAddress(), organizerName: `SOFIA · ${recipient.organizationName}`, attendee: recipient.email }, events: [event], now });
+  // Gmail and Outlook send the person's answer to the organizer: it must accept mail.
+  const content = writeCalendar({ name: recipient.organizationName, invitation: { organizer: env().CALENDAR_REPLY_TO, organizerName: `SOFIA · ${recipient.organizationName}`, attendee: recipient.email }, events: [event], now });
   const email = calendarInvitationEmail({
     news: cancelled ? "cancelled" : item.known ? "changed" : "booked",
     bySofia: row.source === "AI",

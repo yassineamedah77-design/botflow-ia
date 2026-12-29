@@ -47,7 +47,7 @@ Une invitation acceptée garde son identifiant : relue dans l'agenda relié, ell
 
 **Limites.** Entre deux lectures, une cliente peut prendre la même heure sur Fresha et auprès de SOFIA : c'est rare, et l'équipe le voit dans l'agenda. Dans l'agenda du gérant, l'heure n'est ferme qu'une fois l'invitation acceptée, selon ses réglages. Déplacer un rendez-vous de SOFIA depuis Google ne le déplace pas dans SOFIA : il faut le faire dans SOFIA. Dans la démo, la page montre les étapes et ne relie rien.
 
-**À régler une fois sur Vercel.** `CALENDAR_REPLY_TO` : la boîte qui reçoit les réponses « Oui » aux invitations, voir [`VERCEL.md`](VERCEL.md).
+**Où arrivent les réponses.** Un « Oui » à une invitation part vers `contact.botflow@gmail.com`. Pour une autre boîte, ajouter `CALENDAR_REPLY_TO` sur Vercel, voir [`VERCEL.md`](VERCEL.md).
 
 **Dans le code.** `src/server/calendars` : `fetch.ts` (ouvre l'adresse), `ics.ts` (comprend le fichier), `sync.ts` (quand relire, que faire en panne), `write.ts` et `outgoing.ts` (lien et invitations). Les étapes par logiciel sont dans `src/lib/calendars.ts`.
 

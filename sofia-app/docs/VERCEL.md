@@ -43,7 +43,7 @@ Renseigne ensuite les variables d'environnement, séparément pour **Production*
 | `EMAIL_TRANSPORT` | `smtp` pour Production. `console` pour Preview : une version de test n'envoie aucun email, elle l'écrit dans les journaux de Vercel |
 | `SMTP_URL` | L'URL SMTP de Brevo (voir l'étape 5), pour Production seulement |
 | `EMAIL_FROM` | Une adresse du sous-domaine d'envoi, par exemple `SOFIA <sofia@mail.botflow-ia.fr>` |
-| `CALENDAR_REPLY_TO` | Une vraie boîte aux lettres, par exemple `agenda@botflow-ia.fr`. Quand un gérant répond « Oui » à une invitation d'agenda, sa réponse part à cette adresse. Le sous-domaine d'envoi ne reçoit pas de courrier : sans cette variable, le gérant reçoit un message d'erreur à chaque « Oui » |
+| `CALENDAR_REPLY_TO` | Facultatif. La boîte qui reçoit les réponses « Oui » aux invitations d'agenda. Sans cette variable, c'est `contact.botflow@gmail.com`. Elle doit accepter du courrier, ce que le sous-domaine d'envoi ne fait pas |
 | `SIGNUP_ENABLED` | `true` au lancement : l'inscription est aujourd'hui le seul moyen de créer un établissement, le tien comme ceux de tes clientes. Avec `false`, seules les invitations dans un établissement existant restent possibles |
 | `HEALTHCHECK_TOKEN` | Une valeur aléatoire, pour lire le détail de `/api/health` |
 | `CRON_SECRET` | Une valeur aléatoire (`openssl rand -hex 32`), pour Production : elle autorise le passage quotidien des emails automatiques. Vercel l'envoie de lui-même |
