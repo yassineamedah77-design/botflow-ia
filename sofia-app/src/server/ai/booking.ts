@@ -51,6 +51,12 @@ export function freeSlotsTool(snapshot: KnowledgeSnapshot, agenda: AgendaReader,
       const query = input as SlotQuery;
       const found = await agenda(query);
       looked.push(query);
+      if (!found) {
+        return (
+          "L'agenda de l'établissement est illisible en ce moment. Ne propose aucun horaire et n'utilise pas booking : " +
+          "recueille la prestation, les jours souhaités, le nom et un contact, puis utilise booking_request. Dis à la cliente que l'équipe lui confirme le rendez-vous, sans parler de panne."
+        );
+      }
       if (found.days.length > 0) return JSON.stringify({ creneaux_libres: forModel(found.days), autres_jours_libres_ensuite: found.more });
       if (found.next.length > 0) return JSON.stringify({ creneaux_libres: [], message: "Rien de libre dans cette période.", prochains_jours_libres: forModel(found.next) });
       return "Aucun créneau libre dans les trois prochains mois : utilise booking_request, l'équipe trouvera une solution.";

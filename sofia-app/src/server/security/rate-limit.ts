@@ -39,6 +39,8 @@ export const rateLimitPolicies = {
   campaignTestsByUser: { limit: 10, windowSeconds: 60 * 60 },
   /** Appointments SOFIA writes in one establishment's agenda, per day: past that, the team confirms. */
   sofiaBookingsByOrganization: { limit: 60, windowSeconds: 24 * 60 * 60 },
+  /** Agendas linked or checked by hand: each one makes the server open an address. */
+  calendarLinksByOrganization: { limit: 30, windowSeconds: 60 * 60 },
   // Website widget (public, untrusted visitors).
   /** New widget conversations per visitor IP. */
   widgetConversationsByIp: { limit: 10, windowSeconds: 60 * 60 },

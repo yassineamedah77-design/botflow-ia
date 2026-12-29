@@ -242,3 +242,36 @@ export function passwordChangedEmail(input: { name: string; supportEmail?: strin
     ]),
   };
 }
+
+const INVITATION_NEWS = {
+  booked: { subject: "Nouveau rendez-vous", heading: "Un rendez-vous de plus dans votre agenda", line: "a été pris. Acceptez l'invitation pour bloquer l'heure dans votre agenda." },
+  changed: { subject: "Rendez-vous modifié", heading: "Un rendez-vous a changé", line: "a été modifié. Votre agenda se met à jour avec cette invitation." },
+  cancelled: { subject: "Rendez-vous annulé", heading: "Un rendez-vous est annulé", line: "est annulé. L'heure redevient libre dans votre agenda." },
+} as const;
+
+/** To the person of the team whose agenda follows the platform. The calendar file travels with it. */
+export function calendarInvitationEmail(input: {
+  news: keyof typeof INVITATION_NEWS;
+  bySofia: boolean;
+  title: string;
+  when: string;
+  practitioner: string | null;
+  phone: string | null;
+  url: string;
+}): RenderedEmail {
+  const news = INVITATION_NEWS[input.news];
+  const intro = input.news === "booked" && input.bySofia ? "Ce rendez-vous a été pris par SOFIA. Acceptez l'invitation pour bloquer l'heure dans votre agenda." : `Ce rendez-vous ${news.line}`;
+  const details = [input.title, input.when, input.practitioner && `Avec ${input.practitioner}`, input.phone && `Téléphone : ${input.phone}`].filter((value): value is string => Boolean(value));
+  return {
+    template: "calendar_invitation",
+    subject: `${news.subject} : ${input.title}, ${input.when}`,
+    html: layout({
+      preheader: `${input.title}, ${input.when}`,
+      heading: news.heading,
+      paragraphs: [intro, `<strong>${details.map(escapeHtml).join("<br>")}</strong>`],
+      action: { label: "Ouvrir dans SOFIA", url: input.url },
+      footnote: "Pour déplacer ou annuler ce rendez-vous, faites-le dans SOFIA : votre agenda suivra. Vous choisissez qui reçoit ces emails dans Paramètres, puis Agendas.",
+    }),
+    text: text([intro, "", ...details, "", "Ouvrir dans SOFIA :", input.url, "", "Pour déplacer ou annuler ce rendez-vous, faites-le dans SOFIA : votre agenda suivra."]),
+  };
+}

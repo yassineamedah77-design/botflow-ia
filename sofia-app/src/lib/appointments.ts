@@ -17,6 +17,10 @@ export interface BusyInterval {
   endsAt: Date;
   /** NULL: booked without naming anyone, so it takes one person of the team. */
   practitionerId: string | null;
+  /** Read in another agenda. Without a practitioner, someone is busy and nobody knows who. */
+  external?: boolean;
+  /** The whole establishment is taken (closed that day in the team's shared agenda). */
+  everyone?: boolean;
 }
 
 export interface TeamAvailability {
@@ -58,7 +62,9 @@ export function minutesToClock(value: number): string {
 
 /**
  * Who can take an appointment on [startsAt, endsAt): a practitioner's id,
- * NULL when the establishment has not listed its team, or false when nobody can.
+ * NULL when someone can but no name can be given (the establishment has not
+ * listed its team, or its shared agenda does not say who is busy), or false
+ * when nobody can.
  */
 export function findFreePractitioner(
   startsAt: Date,
@@ -69,13 +75,18 @@ export function findFreePractitioner(
 ): string | null | false {
   const overlapping = busy.filter((interval) => interval.startsAt < endsAt && interval.endsAt > startsAt);
   if (availability.team.length === 0) return overlapping.length === 0 ? null : false;
+  if (overlapping.some((interval) => interval.everyone)) return false;
   const taken = new Set(overlapping.map((interval) => interval.practitionerId));
   const free = availability.team.filter((id) => !taken.has(id));
   // Each unassigned appointment will need one of the people still free.
-  const unassigned = overlapping.filter((interval) => interval.practitionerId === null).length;
-  if (free.length <= unassigned) return false;
-  const candidates = practitionerId ? [practitionerId] : availability.eligible;
-  return candidates.find((id) => free.includes(id)) ?? false;
+  const unassigned = overlapping.filter((interval) => interval.practitionerId === null);
+  if (free.length <= unassigned.length) return false;
+  // Named by the team, who knows who is really there.
+  if (practitionerId) return free.includes(practitionerId) ? practitionerId : false;
+  const able = availability.eligible.filter((id) => free.includes(id));
+  // The unassigned ones may all be with the few people who perform this service.
+  if (able.length <= unassigned.length) return false;
+  return unassigned.some((interval) => interval.external) ? null : able[0]!;
 }
 
 export interface DaySlot {

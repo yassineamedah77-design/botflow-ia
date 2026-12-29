@@ -49,6 +49,8 @@ export interface AgendaDay {
   /** Opening ranges in minutes; empty when closed. */
   open: Array<{ from: number; to: number }>;
   items: AgendaItem[];
+  /** Taken in a linked agenda: hours only. */
+  elsewhere: Array<{ startMinute: number; endMinute: number; labels: string[]; timeLabel: string }>;
 }
 
 const HOUR_HEIGHT = 60;
@@ -111,6 +113,16 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
               {hours.map((hour, index) =>
                 index === 0 ? null : <li key={hour} role="presentation" className="pointer-events-none absolute inset-x-0 border-t border-border/60" style={{ top: index * HOUR_HEIGHT }} />,
               )}
+              {day.elsewhere.map((block) => {
+                const start = Math.max(top(block.startMinute), 0);
+                const size = Math.min(top(block.endMinute), height) - start;
+                return size <= 0 ? null : (
+                  <li key={`elsewhere-${block.startMinute}`} className="agenda-elsewhere absolute inset-x-0 overflow-hidden px-1.5 py-1 text-[0.6875rem] leading-tight text-muted-foreground" style={{ top: start, height: size }} title={`Pris : ${block.labels.join(", ")}`}>
+                    <span className={cn("block truncate", size < 20 && "sr-only")}>{block.labels.join(", ")}</span>
+                    <span className="sr-only">, heure prise dans un agenda relié, {block.timeLabel}</span>
+                  </li>
+                );
+              })}
               {day.items.map((item, index) => {
                 const size = Math.max(26, top(item.endMinute) - top(item.startMinute) - 2);
                 return (
@@ -164,31 +176,37 @@ export function AgendaWeek({ days, firstHour, lastHour, nowMinute, today, canWri
               </span>
               {day.isToday ? <Badge variant="sofia">Aujourd&apos;hui</Badge> : null}
             </h3>
-            {day.items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{day.open.length ? "Aucun rendez-vous." : "Fermé."}</p>
-            ) : (
-              <ul className="grid gap-2">
-                {day.items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => show(item)}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        TONES[item.status],
-                        item.attribution && item.status === "CONFIRMED" && "border-l-sofia",
-                      )}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{item.leadName}</span>
-                        <span className="block truncate text-[0.8125rem] text-muted-foreground">{item.serviceName}</span>
-                      </span>
-                      <span className="shrink-0 text-[0.8125rem] tabular-nums">{item.timeLabel}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {day.items.length === 0 ? <p className="text-sm text-muted-foreground">{day.open.length ? "Aucun rendez-vous." : "Fermé."}</p> : null}
+            <ul className={cn("grid gap-2", day.items.length === 0 && day.elsewhere.length > 0 && "mt-2")}>
+              {[...day.items, ...day.elsewhere]
+                .sort((a, b) => a.startMinute - b.startMinute)
+                .map((entry) =>
+                  "labels" in entry ? (
+                    <li key={`elsewhere-${entry.startMinute}`} className="agenda-elsewhere flex items-center justify-between gap-3 rounded-xl px-3.5 py-2 text-[0.8125rem] text-muted-foreground">
+                      <span className="truncate">{entry.labels.join(", ")}</span>
+                      <span className="shrink-0 tabular-nums">{entry.timeLabel}</span>
+                    </li>
+                  ) : (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        onClick={() => show(entry)}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 rounded-xl border border-l-4 border-border px-3.5 py-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          TONES[entry.status],
+                          entry.attribution && entry.status === "CONFIRMED" && "border-l-sofia",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{entry.leadName}</span>
+                          <span className="block truncate text-[0.8125rem] text-muted-foreground">{entry.serviceName}</span>
+                        </span>
+                        <span className="shrink-0 text-[0.8125rem] tabular-nums">{entry.timeLabel}</span>
+                      </button>
+                    </li>
+                  ),
+                )}
+            </ul>
           </section>
         ))}
       </div>

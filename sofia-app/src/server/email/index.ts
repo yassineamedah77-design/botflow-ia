@@ -5,7 +5,7 @@ import { recordEventDetached } from "@/server/observability/audit";
 import { serializeError } from "@/server/observability/logger";
 
 import type { RenderedEmail } from "./templates";
-import { getEmailTransport } from "./transport";
+import { getEmailTransport, type EmailMessage } from "./transport";
 
 export * from "./templates";
 export { MemoryTransport, setEmailTransportForTesting } from "./transport";
@@ -38,14 +38,14 @@ export function senderAddress(name?: string) {
 export async function sendEmail(
   to: string,
   email: RenderedEmail,
-  context: { organizationId?: string | null; fromName?: string; replyTo?: string; headers?: Record<string, string> } = {},
+  context: { organizationId?: string | null; fromName?: string; replyTo?: string; headers?: Record<string, string>; calendar?: EmailMessage["calendar"] } = {},
 ): Promise<SendEmailResult> {
   const transport = getEmailTransport();
   const started = Date.now();
   let timer: NodeJS.Timeout | undefined;
   try {
     const result = await Promise.race([
-      transport.send({ ...email, to, from: senderAddress(context.fromName), replyTo: context.replyTo, headers: context.headers }),
+      transport.send({ ...email, to, from: senderAddress(context.fromName), replyTo: context.replyTo, headers: context.headers, calendar: context.calendar }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`Email transport timed out after ${SEND_TIMEOUT_MS} ms`)), SEND_TIMEOUT_MS);
       }),

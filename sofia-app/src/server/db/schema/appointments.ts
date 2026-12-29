@@ -28,6 +28,7 @@ export const appointments = pgTable(
     currency: text().notNull().default("EUR"),
     /** NULL = SOFIA's internal agenda. */
     calendarProvider: integrationProvider(),
+    /** Id of the event in the agendas that receive a copy, kept when the appointment moves. NULL: its own id. */
     externalEventId: text(),
     notes: text(),
     confirmedAt: timestamptz(),

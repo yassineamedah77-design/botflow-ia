@@ -17,11 +17,13 @@ import {
   type AutomationType,
   type OutreachType,
 } from "@/lib/automations";
+import { sendCalendarInvites } from "@/server/calendars/outgoing";
 import { withSystem, withTenant, type Transaction } from "@/server/db/context";
 import {
   appointments,
   automations,
   businessProfiles,
+  calendarFeeds,
   campaignRecipients,
   campaigns,
   conversations,
@@ -633,6 +635,8 @@ export async function runAutomations(organizationId: string, now = new Date(), d
     }
   }
   await withTenant(org.id, (tx) => completeCampaigns(tx, org, now));
+  // The team's own agenda follows: same moments, same passes.
+  await sendCalendarInvites(org.id, now).catch((error: unknown) => logger.error("Calendar invitations failed", { err: error, organizationId: org.id }));
   return result;
 }
 
@@ -650,6 +654,7 @@ export async function runAllAutomations(now = new Date(), budgetMs = 45_000): Pr
           or(
             exists(tx.select({ one: sql`1` }).from(automations).where(and(eq(automations.organizationId, organizations.id), eq(automations.isEnabled, true), ne(automations.type, "REACTIVATION")))),
             exists(tx.select({ one: sql`1` }).from(followups).where(and(eq(followups.organizationId, organizations.id), eq(followups.status, "SCHEDULED"), lte(followups.scheduledAt, now)))),
+            exists(tx.select({ one: sql`1` }).from(calendarFeeds).where(and(eq(calendarFeeds.organizationId, organizations.id), isNotNull(calendarFeeds.inviteUserId)))),
           ),
         ),
       )
