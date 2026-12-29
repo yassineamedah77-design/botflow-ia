@@ -32,6 +32,8 @@ const serverEnv = {
 // reaching localhost (Local Network Access); in production both sides are public.
 const launchOptions = {
   args: ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults"],
+  // Machines that ship their own Chromium and cannot download Playwright's (Claude Code cloud sessions).
+  executablePath: process.env.E2E_CHROMIUM_PATH || undefined,
 };
 
 const prepare = "tsx --conditions=react-server scripts/e2e-prepare.ts";
