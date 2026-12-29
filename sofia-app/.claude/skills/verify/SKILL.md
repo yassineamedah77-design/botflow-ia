@@ -43,7 +43,7 @@ Dans une session cloud, Playwright ne peut pas télécharger son navigateur : aj
 ## Selon ce qui change
 
 - Une table ou une migration : le test d'intégration qui vérifie l'isolation entre établissements doit passer, jamais être contourné (`docs/ARCHITECTURE.md`, partie 4).
-- Le prompt, les outils ou les garde-fous de l'IA : `npm run ai:bench -- --replay` ne coûte rien. Le banc complet appelle le vrai modèle et se paie : demande d'abord.
+- Le prompt, les outils ou les garde-fous de l'IA : `npm run ai:bench -- --replay` ne coûte rien, mais rejoue des réponses toutes faites : il contrôle le banc, pas le prompt. Seul le banc complet prouve qu'un prompt marche. Il appelle le vrai modèle et se paie : demande d'abord, et tant qu'il n'a pas tourné, dis que le changement n'est pas vérifié.
 - Un écran : capture à 390 px et 1440 px, en clair et en sombre, comparée à `docs/DESIGN.md`.
 
 ## Rendre compte

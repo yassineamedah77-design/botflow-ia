@@ -119,6 +119,11 @@ if (!existsSync(".next/BUILD_ID")) {
   console.error("Pas de build : lance `npm run build` à la racine d'abord.");
   process.exit(2);
 }
+// Un serveur oublié sur ce port répondrait à la place du nouveau build, et tout paraîtrait bon.
+if (await fetch(BASE).then(() => true, () => false)) {
+  console.error(`Le port ${PORT} répond déjà : arrête ce serveur, ou choisis un autre port avec SMOKE_PORT.`);
+  process.exit(2);
+}
 mkdirSync(OUT, { recursive: true });
 
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { stdio: "ignore" });
