@@ -43,6 +43,13 @@
       "when": 1798327958031,
       "tag": "0005_sofia_direct_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798543266718,
+      "tag": "0006_linked_calendars",
+      "breakpoints": true
     }
   ]
 }

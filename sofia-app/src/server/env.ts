@@ -44,6 +44,8 @@ const envSchema = z
     EMAIL_TRANSPORT: z.enum(["smtp", "console", "file"]).default("console"),
     SMTP_URL: z.string().optional(),
     EMAIL_FROM: z.string().min(3).default("SOFIA <no-reply@sofia.local>"),
+    /** Mailbox that receives the "Oui" of calendar invitations. Without it they go to EMAIL_FROM, which must then accept mail. */
+    CALENDAR_REPLY_TO: z.preprocess((value) => (value === "" ? undefined : value), z.email().optional()),
     EMAIL_OUTBOX_DIR: z.string().default(".mail-outbox"),
 
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),

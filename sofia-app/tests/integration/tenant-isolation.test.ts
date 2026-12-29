@@ -67,6 +67,10 @@ describe("tenant isolation (PostgreSQL Row-Level Security)", () => {
       "campaign_recipients",
       "business_profiles",
       "business_hours",
+      "calendar_links",
+      "calendar_busy",
+      "calendar_feeds",
+      "calendar_invites",
     ]) {
       expect(names).toContain(table);
     }

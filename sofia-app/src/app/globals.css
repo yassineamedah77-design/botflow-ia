@@ -193,6 +193,12 @@
 }
 
 @layer utilities {
+  /* Hours taken in a linked agenda: hatched, so they never read as one of our appointments. */
+  .agenda-elsewhere {
+    background-color: var(--muted);
+    background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in oklab, var(--foreground) 7%, transparent) 5px 6px);
+  }
+
   /* Numbers that line up in tables and KPI cards. */
   .tabular {
     font-variant-numeric: tabular-nums;

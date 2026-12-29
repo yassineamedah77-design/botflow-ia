@@ -11,7 +11,7 @@ import { recordEvent, recordEventDetached } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
 import { consumeRateLimit } from "@/server/security/rate-limit";
 import { notify } from "@/server/services/notifications";
-import { bookForCustomer, databaseAgenda, listUpcomingAppointments, type AgendaReader, type SlotQuery, type UpcomingAppointment } from "@/server/services/sofia-bookings";
+import { agendasAnswer, bookForCustomer, databaseAgenda, listUpcomingAppointments, type AgendaReader, type SlotQuery, type UpcomingAppointment } from "@/server/services/sofia-bookings";
 
 import { bookedReply, bookingSlot, findBookingClaim, freeSlotsTool, joinNotes, slotUnavailableReply, toTeamRequest } from "./booking";
 import { applyGuards, type GuardViolation } from "./guards";
@@ -394,15 +394,15 @@ export async function handleInboundMessage(
 
   if (result.status === "failed") return leaveToTeam(organizationId, conversationId, result, now);
 
-  // Counted before the transaction: past the day's cap, the team confirms.
-  const mayBook = result.turn.action.type !== "booking" || (await consumeRateLimit("sofiaBookingsByOrganization", organizationId, { now })).allowed;
+  // Known before the transaction: without the linked agendas, or past the day's cap, the team confirms.
+  const heldBack = result.turn.action.type === "booking" ? await holdBackBooking(organizationId, now) : null;
   let stored: { messageId: string; turn: SofiaTurn; appointmentId: string | null };
   try {
     stored = await withTenant(organizationId, async (tx) => {
       if (result.turn.action.type === "booking" && !lead) throw new Error("A booking needs a contact.");
       const settled =
         result.turn.action.type === "booking" && lead
-          ? await settleBooking(tx, { organization, conversationId, lead, snapshot, turn: result.turn, action: result.turn.action, mayBook, onAnotherFile, now })
+          ? await settleBooking(tx, { organization, conversationId, lead, snapshot, turn: result.turn, action: result.turn.action, heldBack, onAnotherFile, now })
           : { turn: result.turn, appointmentId: null, adjustment: null };
       const { turn } = settled;
       const [message] = await tx
@@ -470,6 +470,14 @@ export async function handleInboundMessage(
 
   if (result.replaced) logger.warn("SOFIA reply replaced by a guard", { organizationId, conversationId, violations: result.violations });
   return { status: "answered", ...stored };
+}
+
+type HeldBack = "agenda_unreadable" | "daily_limit";
+
+/** Why SOFIA must not book anything right now, if there is a reason. */
+async function holdBackBooking(organizationId: string, now: Date): Promise<HeldBack | null> {
+  if (!(await agendasAnswer(organizationId))) return "agenda_unreadable";
+  return (await consumeRateLimit("sofiaBookingsByOrganization", organizationId, { now })).allowed ? null : "daily_limit";
 }
 
 type FailedTurn = Pick<Extract<RunTurnResult, { status: "failed" }>, "reason" | "detail">;
@@ -551,7 +559,7 @@ async function settleBooking(
     snapshot: KnowledgeSnapshot;
     turn: SofiaTurn;
     action: BookingAction;
-    mayBook: boolean;
+    heldBack: HeldBack | null;
     onAnotherFile: string | null;
     now: Date;
   },
@@ -563,9 +571,9 @@ async function settleBooking(
   const contact = elsewhere.length > 0 ? `Coordonnées données, déjà sur une autre fiche : ${elsewhere.join(" · ")}` : input.onAnotherFile;
   const notes = joinNotes(action.notes, action.isNewClient && "Première visite", contact);
 
-  const outcome = input.mayBook
-    ? await bookForCustomer(tx, organization, { leadId: lead.id, conversationId: input.conversationId, serviceSlug: action.serviceSlug, ...slot, notes }, now)
-    : ({ status: "refused", reason: "daily_limit" } as const);
+  const outcome = input.heldBack
+    ? ({ status: "refused", reason: input.heldBack } as const)
+    : await bookForCustomer(tx, organization, { leadId: lead.id, conversationId: input.conversationId, serviceSlug: action.serviceSlug, ...slot, notes }, now);
 
   if (outcome.status === "booked") {
     const reply = bookedReply(
@@ -582,7 +590,12 @@ async function settleBooking(
       adjustment: `créneau demandé indisponible (${slot.day} ${slot.time}) : autres horaires proposés`,
     };
   }
-  const reason = { too_many: "déjà plusieurs rendez-vous à venir", service_unavailable: "prestation retirée entre-temps", daily_limit: "limite quotidienne de réservations atteinte" }[outcome.reason];
+  const reason = {
+    too_many: "déjà plusieurs rendez-vous à venir",
+    service_unavailable: "prestation retirée entre-temps",
+    daily_limit: "limite quotidienne de réservations atteinte",
+    agenda_unreadable: "un agenda relié est illisible, vérifiez l'heure avant de confirmer",
+  }[outcome.reason];
   return { turn: { ...turn, ...toTeamRequest(action, turn.language, reason) }, appointmentId: null, adjustment: `rendez-vous laissé à l'équipe : ${reason}` };
 }
 

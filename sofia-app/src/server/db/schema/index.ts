@@ -6,6 +6,7 @@ export * from "./integrations";
 export * from "./crm";
 export * from "./conversations";
 export * from "./appointments";
+export * from "./calendars";
 export * from "./automation";
 export * from "./revenue";
 export * from "./relations";

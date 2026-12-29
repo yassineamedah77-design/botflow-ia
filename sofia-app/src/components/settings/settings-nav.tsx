@@ -7,13 +7,14 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/settings", label: "Établissement" },
   { href: "/settings/sofia", label: "SOFIA" },
+  { href: "/settings/calendars", label: "Agendas" },
   { href: "/settings/account", label: "Mon compte" },
 ];
 
 export function SettingsNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Paramètres" className="mb-8 flex gap-1 border-b border-border">
+    <nav aria-label="Paramètres" className="mb-8 flex overflow-x-auto overflow-y-hidden border-b border-border sm:gap-1">
       {LINKS.map((link) => {
         const active = pathname === link.href;
         return (
@@ -22,7 +23,7 @@ export function SettingsNav() {
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 px-3 pb-3 text-sm font-medium transition-colors",
+              "-mb-px shrink-0 border-b-2 px-2 pb-3 sm:px-3 text-sm font-medium transition-colors",
               active ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >

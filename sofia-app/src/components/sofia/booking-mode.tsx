@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "cn";
+import Link from "next/link";
 import { useId, useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -75,8 +76,11 @@ export function BookingMode({ direct, canChange, action }: { direct: boolean; ca
           })}
         </fieldset>
         <p className="max-w-2xl text-[0.8125rem] leading-relaxed text-muted-foreground">
-          SOFIA lit l&apos;agenda de la page Rendez-vous. Si vous notez aussi des rendez-vous ailleurs, ajoutez-les dans cet agenda, ou choisissez « Votre
-          équipe confirme » : sinon, deux clientes pourraient avoir la même heure.
+          SOFIA regarde l&apos;agenda de la page Rendez-vous et ceux que vous avez reliés. Vous en utilisez un autre (Google, Outlook, Planity…) ?{" "}
+          <Link href="/settings/calendars" className="font-medium text-foreground underline underline-offset-4">
+            Reliez-le
+          </Link>
+          , ou choisissez « Votre équipe confirme » : sinon, deux clientes pourraient avoir la même heure.
           {canChange ? null : " Seuls les propriétaires et administrateurs peuvent changer ce réglage."}
         </p>
       </CardContent>

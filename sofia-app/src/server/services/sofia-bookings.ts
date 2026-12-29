@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { isoDayInZone } from "@/lib/knowledge-dates";
 import { zonedTimeToUtc } from "@/lib/timezone";
 import { loadAutomationSettings } from "@/server/automations/engine";
+import { FRESH_FOR, refreshCalendars } from "@/server/calendars/sync";
 import { withTenant, type Transaction } from "@/server/db/context";
 import { appointments, businessClosures, businessHours, leads, revenueAttributions, services } from "@/server/db/schema";
 import { recordAudit, recordEvent } from "@/server/observability/audit";
@@ -22,6 +23,10 @@ import { notify } from "./notifications";
  * notice, a horizon, and a cap per contact. The slot is checked again, under
  * the agenda's lock, in the transaction that writes the appointment and her
  * answer: a customer never reads "c'est réservé" for a slot that is not hers.
+ *
+ * When the establishment has linked its other agendas, they are read again
+ * before she looks and before she books. If one does not answer, she stops
+ * booking and the team decides: an unreadable agenda is never a free one.
  */
 
 const MINUTE = 60_000;
@@ -44,8 +49,8 @@ export interface SlotQuery {
   period: DayPeriod;
 }
 
-/** What SOFIA may look up in the agenda: free starts only, never who else is coming. */
-export type AgendaReader = (query: SlotQuery) => Promise<OpenDays>;
+/** What SOFIA may look up in the agenda: free starts only, never who else is coming. NULL: a linked agenda cannot be read. */
+export type AgendaReader = (query: SlotQuery) => Promise<OpenDays | null>;
 
 export const earliestStart = (now: Date) => new Date(now.getTime() + SOFIA_NOTICE_MINUTES * MINUTE);
 
@@ -92,13 +97,21 @@ async function readOpenDays(tx: Transaction, organization: AgendaOrganization, s
   });
 }
 
-/** The establishment's agenda, each look its own short transaction. */
+/** The establishment's agendas, each look its own short transaction. */
 export function databaseAgenda(organization: AgendaOrganization, now: Date): AgendaReader {
-  return (query) =>
-    withTenant(organization.id, async (tx) => {
+  return async (query) => {
+    const { unreadable } = await refreshCalendars(organization.id, FRESH_FOR.look);
+    if (unreadable.length > 0) return null;
+    return withTenant(organization.id, async (tx) => {
       const service = await loadBookableService(tx, organization.id, query.serviceSlug);
       return service ? readOpenDays(tx, organization, service, query, now) : { days: [], more: false, next: [] };
     });
+  };
+}
+
+/** Right before booking, outside the transaction that writes: false when a linked agenda cannot vouch for the slot. */
+export async function agendasAnswer(organizationId: string): Promise<boolean> {
+  return (await refreshCalendars(organizationId, FRESH_FOR.book)).unreadable.length === 0;
 }
 
 export interface UpcomingAppointment {
