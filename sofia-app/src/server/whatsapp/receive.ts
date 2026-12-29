@@ -29,7 +29,7 @@ export function verifySubscription(params: URLSearchParams): string | null {
 
 export type DeliveryResult =
   | { status: "rejected"; reason: "not_configured" | "signature" | "too_large" | "invalid_json" }
-  | { status: "accepted"; toAnswer: Array<{ route: WhatsappRoute; stored: StoredInbound }> };
+  | { status: "accepted"; toAnswer: Array<{ route: WhatsappRoute; stored: StoredInbound }>; /** Something could not be handled yet: Meta must send the delivery again. */ incomplete: boolean };
 
 /** Stores what a delivery says; returns the messages SOFIA should now answer. */
 export async function receiveDelivery(rawBody: string, signature: string | null, now = new Date()): Promise<DeliveryResult> {
@@ -46,6 +46,7 @@ export async function receiveDelivery(rawBody: string, signature: string | null,
 
   const routes = new Map<string, WhatsappRoute | null>();
   const toAnswer: Array<{ route: WhatsappRoute; stored: StoredInbound }> = [];
+  let incomplete = false;
   for (const [index, event] of parseWebhookPayload(payload).entries()) {
     if (!routes.has(event.phoneNumberId)) routes.set(event.phoneNumberId, await findWhatsappRoute(event.phoneNumberId));
     const route = routes.get(event.phoneNumberId);
@@ -54,13 +55,19 @@ export async function receiveDelivery(rawBody: string, signature: string | null,
       logger.warn("WhatsApp webhook for an unknown or inactive number", { phoneNumberId: event.phoneNumberId, kind: event.kind });
       continue;
     }
-    if (event.kind === "status") {
-      await applyStatus(route, event, now);
-      continue;
+    // One event that fails must not cost the others their answer.
+    try {
+      if (event.kind === "status") {
+        if ((await applyStatus(route, event, now)) === "retry") incomplete = true;
+        continue;
+      }
+      // Several messages in one delivery keep their order, a millisecond apart.
+      const stored = await storeInboundMessage(route, event, new Date(now.getTime() + index));
+      if (stored?.answer) toAnswer.push({ route, stored });
+    } catch (error) {
+      logger.error("WhatsApp event failed", { err: error, organizationId: route.organizationId, kind: event.kind });
+      incomplete = true;
     }
-    // Several messages in one delivery keep their order, a millisecond apart.
-    const stored = await storeInboundMessage(route, event, new Date(now.getTime() + index));
-    if (stored?.answer) toAnswer.push({ route, stored });
   }
-  return { status: "accepted", toAnswer };
+  return { status: "accepted", toAnswer, incomplete };
 }

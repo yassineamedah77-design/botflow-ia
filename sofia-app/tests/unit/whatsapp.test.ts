@@ -138,9 +138,16 @@ describe("Graph API calls", () => {
     expect(window).toMatchObject({ isOutsideWindow: true });
   });
 
+  it("never sends a message again when Meta may have accepted it", async () => {
+    const calls: string[] = [];
+    const error = await sendTextMessage("123", "336", "Bonjour", options([json(500, {}), json(200, { messages: [{ id: "twice" }] })], calls)).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ isUncertain: true });
+    expect(calls).toHaveLength(1);
+  });
+
   it("gives up after three attempts", async () => {
     const calls: string[] = [];
-    await expect(sendTextMessage("123", "336", "Bonjour", options([json(500, {}), json(500, {}), json(500, {}), json(200, { messages: [{ id: "late" }] })], calls))).rejects.toBeInstanceOf(GraphError);
+    await expect(sendTextMessage("123", "336", "Bonjour", options([json(503, {}), json(503, {}), json(503, {}), json(200, { messages: [{ id: "late" }] })], calls))).rejects.toBeInstanceOf(GraphError);
     expect(calls).toHaveLength(3);
   });
 });

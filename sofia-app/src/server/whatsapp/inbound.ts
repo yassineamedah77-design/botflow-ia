@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { getLlmProvider } from "@/server/ai/config";
@@ -15,6 +15,7 @@ import { recordEvent } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
 import { consumeRateLimit } from "@/server/security/rate-limit";
 import { notify } from "@/server/services/notifications";
+import { keepWrittenContact } from "@/server/widget/visitor";
 
 import type { WhatsappRoute } from "./connection";
 import { isWhatsappNumber } from "./graph";
@@ -46,6 +47,14 @@ function splitName(name: string | null): { firstName: string | null; lastName: s
   return { firstName: first?.slice(0, 80) || null, lastName: rest.join(" ").slice(0, 80) || null };
 }
 
+/** Keeps the WhatsApp id Meta gives beside the number, unless her file already has one or another file holds it. */
+async function rememberUserId(tx: Transaction, organizationId: string, leadId: string, userId: string | null) {
+  if (!userId) return;
+  const [holder] = await tx.select({ id: leads.id }).from(leads).where(and(eq(leads.organizationId, organizationId), eq(leads.whatsappId, userId))).limit(1);
+  if (holder) return;
+  await tx.update(leads).set({ whatsappId: userId }).where(and(eq(leads.id, leadId), isNull(leads.whatsappId)));
+}
+
 async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, event: InboundEvent, now: Date) {
   const [existing] = await tx
     .select()
@@ -53,17 +62,34 @@ async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, eve
     .where(and(eq(conversations.organizationId, route.organizationId), eq(conversations.channel, "WHATSAPP"), inArray(conversations.externalThreadId, event.userId ? [event.waId, event.userId] : [event.waId])))
     .orderBy(desc(conversations.lastMessageAt))
     .limit(1);
-  if (existing) return { conversation: existing, created: false };
+  if (existing) {
+    await rememberUserId(tx, route.organizationId, existing.leadId, event.userId);
+    return { conversation: existing, created: false };
+  }
+  // She hid her number since: the id Meta gave with it still leads to her conversation.
+  if (event.userId) {
+    const [same] = await tx
+      .select({ conversation: conversations })
+      .from(conversations)
+      .innerJoin(leads, eq(leads.id, conversations.leadId))
+      .where(and(eq(conversations.organizationId, route.organizationId), eq(conversations.channel, "WHATSAPP"), eq(leads.whatsappId, event.userId)))
+      .orderBy(desc(conversations.lastMessageAt))
+      .limit(1);
+    if (same) return { conversation: same.conversation, created: false };
+  }
 
   // A customer the establishment already knows by her number keeps her file.
   const phone = isWhatsappNumber(event.waId) ? normalizePhone(`+${event.waId}`) : null;
   // Number hidden behind a username: her WhatsApp id is what names her, and the way to reach her.
-  const whatsappId = isWhatsappNumber(event.waId) ? null : event.waId;
+  const hidden = !isWhatsappNumber(event.waId);
+  const whatsappId = hidden ? event.waId : event.userId;
   const [known] = phone || whatsappId
     ? await tx
         .select()
         .from(leads)
-        .where(and(eq(leads.organizationId, route.organizationId), phone ? eq(leads.phone, phone) : eq(leads.whatsappId, whatsappId!)))
+        .where(and(eq(leads.organizationId, route.organizationId), phone ? or(eq(leads.phone, phone), whatsappId ? eq(leads.whatsappId, whatsappId) : undefined) : eq(leads.whatsappId, whatsappId!)))
+        // Two files could match, one by number and one by id: the number wins.
+        .orderBy(sql`${leads.phone} = ${phone} desc nulls last`)
         .limit(1)
     : [];
   let leadId = known?.id;
@@ -73,6 +99,7 @@ async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, eve
     if (!known.firstName && name.firstName) fill.firstName = name.firstName;
     if (!known.lastName && !known.firstName && name.lastName) fill.lastName = name.lastName;
     await tx.update(leads).set(fill).where(eq(leads.id, known.id));
+    await rememberUserId(tx, route.organizationId, known.id, event.userId);
   } else {
     const [lead] = await tx
       .insert(leads)
@@ -105,7 +132,7 @@ async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, eve
     conversationId: conversation!.id,
     direction: "INBOUND",
     authorType: "SYSTEM",
-    body: `Conversation ouverte sur WhatsApp ${whatsappId ? "par une personne dont le numéro est masqué" : `depuis le ${formatPhone(phone) || `+${event.waId}`}`}${known ? ", une personne déjà connue de l'établissement" : ""}.`,
+    body: `Conversation ouverte sur WhatsApp ${hidden ? "par une personne dont le numéro est masqué" : `depuis le ${formatPhone(phone) || `+${event.waId}`}`}${known ? ", une personne déjà connue de l'établissement" : ""}.`,
     status: "RECEIVED",
     createdAt: new Date(event.timestamp.getTime() - 1),
   });
@@ -157,27 +184,31 @@ export async function storeInboundMessage(route: WhatsappRoute, event: InboundEv
         .returning({ id: messages.id });
 
       const answerable = isAnswerable(event);
-      const needsTeam = !answerable && !conversation.humanRequestedAt;
+      // SOFIA would have answered, but Meta refuses the number's token: someone must know she is waiting.
+      const cannotSend = answerable && route.status !== "CONNECTED" && route.sofiaStatus === "ACTIVE" && conversation.handlingMode === "AI_ACTIVE";
+      const needsTeam = (!answerable || cannotSend) && !conversation.humanRequestedAt;
+      // A delivery Meta retried late never moves the conversation back in time.
+      const latest = !conversation.lastMessageAt || receivedAt >= conversation.lastMessageAt;
       await tx
         .update(conversations)
         .set({
           status: "OPEN",
-          lastMessageAt: receivedAt,
+          ...(latest ? { lastMessageAt: receivedAt, lastMessagePreview: body.slice(0, 160) } : {}),
           // The 24 h window counts from the customer's own message.
-          lastInboundAt: sentAt,
-          lastMessagePreview: body.slice(0, 160),
+          lastInboundAt: conversation.lastInboundAt && conversation.lastInboundAt > sentAt ? conversation.lastInboundAt : sentAt,
           unreadCount: sql`${conversations.unreadCount} + 1`,
           ...(needsTeam ? { humanRequestedAt: now } : {}),
           updatedAt: now,
         })
         .where(eq(conversations.id, conversation.id));
       await tx.update(leads).set({ lastInteractionAt: now, updatedAt: now }).where(eq(leads.id, conversation.leadId));
+      if (event.text) await keepWrittenContact(tx, route, conversation, event.text, now);
       if (needsTeam) {
         await notify(tx, {
           organizationId: route.organizationId,
           type: "HUMAN_REQUESTED",
           title: "Message WhatsApp à traiter par l'équipe",
-          body: `${body.slice(0, 120)} SOFIA ne lit que les messages écrits.`,
+          body: `${body.slice(0, 120)} ${cannotSend ? "SOFIA ne peut pas répondre : le numéro WhatsApp est à reconnecter." : "SOFIA ne lit que les messages écrits."}`,
           linkUrl: `/inbox?conversation=${conversation.id}`,
           entityType: "conversation",
           entityId: conversation.id,
@@ -211,15 +242,19 @@ export async function storeInboundMessage(route: WhatsappRoute, event: InboundEv
 
 const STATUS_RANK = { PENDING: 0, SENT: 1, DELIVERED: 2, READ: 3 } as const;
 
+/** A failure reported this soon may be about a message whose id is not saved yet. */
+const UNSAVED_ID_MS = 2 * 60_000;
+
 /** A delivery report: the message moves forward (sent → delivered → read) or fails, never backwards. */
 export async function applyStatus(route: WhatsappRoute, event: StatusEvent, now = new Date()) {
-  await withTenant(route.organizationId, async (tx) => {
+  return withTenant(route.organizationId, async (tx): Promise<"done" | "retry"> => {
     const [message] = await tx
       .select({ id: messages.id, status: messages.status, conversationId: messages.conversationId, authorType: messages.authorType })
       .from(messages)
       .where(and(eq(messages.organizationId, route.organizationId), eq(messages.externalMessageId, event.messageId), eq(messages.direction, "OUTBOUND")))
       .limit(1);
-    if (!message || message.status === "FAILED") return;
+    if (!message) return event.status === "FAILED" && now.getTime() - event.timestamp.getTime() < UNSAVED_ID_MS ? "retry" : "done";
+    if (message.status === "FAILED") return "done";
 
     if (event.status === "FAILED") {
       await tx
@@ -237,11 +272,11 @@ export async function applyStatus(route: WhatsappRoute, event: StatusEvent, now 
         entityId: message.conversationId,
         recipients: "team",
       });
-      return;
+      return "done";
     }
 
     const current = STATUS_RANK[message.status as keyof typeof STATUS_RANK] ?? 0;
-    if (STATUS_RANK[event.status] <= current) return;
+    if (STATUS_RANK[event.status] <= current) return "done";
     await tx
       .update(messages)
       .set({
@@ -252,6 +287,7 @@ export async function applyStatus(route: WhatsappRoute, event: StatusEvent, now 
         ...(event.status === "READ" ? { readAt: event.timestamp, deliveredAt: sql`coalesce(${messages.deliveredAt}, ${event.timestamp})` } : {}),
       })
       .where(eq(messages.id, message.id));
+    return "done";
   });
 }
 
@@ -259,12 +295,26 @@ export async function applyStatus(route: WhatsappRoute, event: StatusEvent, now 
 export async function deliverWhatsappMessage(organizationId: string, messageId: string, now = new Date()): Promise<boolean> {
   return withTenant(organizationId, async (tx) => {
     const [message] = await tx
-      .select({ id: messages.id, body: messages.body, status: messages.status, conversationId: messages.conversationId, threadId: conversations.externalThreadId })
+      .select({ id: messages.id, body: messages.body, status: messages.status, conversationId: messages.conversationId, aiMetadata: messages.aiMetadata, threadId: conversations.externalThreadId, handlingMode: conversations.handlingMode })
       .from(messages)
       .innerJoin(conversations, eq(conversations.id, messages.conversationId))
       .where(and(eq(messages.id, messageId), eq(messages.organizationId, organizationId)))
       .limit(1);
     if (!message || message.status !== "PENDING" || !message.body) return false;
+    // While SOFIA was writing, someone of the team took the conversation: she keeps quiet.
+    if (message.handlingMode === "HUMAN_ACTIVE") {
+      await tx.update(messages).set({ status: "FAILED", failedAt: now, error: "Non envoyé : l'équipe a repris la conversation." }).where(eq(messages.id, message.id));
+      return false;
+    }
+    // She wrote again meanwhile: the answer to that message covers both. One that did something is still sent.
+    const metadata = message.aiMetadata as { answeredThrough?: string; appointmentId?: string | null; action?: { type?: string } } | null;
+    if (metadata?.answeredThrough && !metadata.appointmentId && metadata.action?.type === "none") {
+      const latest = await latestAnswerable(tx, message.conversationId);
+      if (latest && latest.createdAt > new Date(metadata.answeredThrough)) {
+        await tx.delete(messages).where(eq(messages.id, message.id));
+        return false;
+      }
+    }
     try {
       const adapter = await getChannelAdapter(tx, { id: organizationId, isDemo: false }, "WHATSAPP");
       const receipt = await adapter.send({ organizationId, channel: "WHATSAPP", externalThreadId: message.threadId, body: message.body });
@@ -298,21 +348,34 @@ export async function deliverWhatsappMessage(organizationId: string, messageId: 
   });
 }
 
-/** Whether this message is still the one to answer: the latest from the customer, with nothing sent after it. */
-async function isLatestUnanswered(tx: Transaction, conversationId: string, messageId: string) {
+/** The customer's latest message SOFIA can answer; a photo or a voice note goes to the team instead. */
+async function latestAnswerable(tx: Transaction, conversationId: string) {
   const [latest] = await tx
     .select({ id: messages.id, createdAt: messages.createdAt })
     .from(messages)
-    .where(and(eq(messages.conversationId, conversationId), eq(messages.direction, "INBOUND"), eq(messages.authorType, "CONTACT")))
+    .where(
+      and(
+        eq(messages.conversationId, conversationId),
+        eq(messages.direction, "INBOUND"),
+        eq(messages.authorType, "CONTACT"),
+        inArray(messages.contentType, ["TEXT", "INTERACTIVE"]),
+      ),
+    )
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(1);
+  return latest ?? null;
+}
+
+/** Whether this message is still the one to answer: the latest from the customer, not covered by an answer yet. */
+async function isLatestUnanswered(tx: Transaction, conversationId: string, messageId: string) {
+  const latest = await latestAnswerable(tx, conversationId);
   if (latest?.id !== messageId) return false;
-  const [answered] = await tx
-    .select({ id: messages.id })
+  const later = await tx
+    .select({ authorType: messages.authorType, answeredThrough: sql<string | null>`${messages.aiMetadata} ->> 'answeredThrough'` })
     .from(messages)
-    .where(and(eq(messages.conversationId, conversationId), eq(messages.direction, "OUTBOUND"), inArray(messages.authorType, ["AI", "USER"]), gt(messages.createdAt, latest.createdAt)))
-    .limit(1);
-  return !answered;
+    .where(and(eq(messages.conversationId, conversationId), eq(messages.direction, "OUTBOUND"), inArray(messages.authorType, ["AI", "USER"]), gt(messages.createdAt, latest.createdAt)));
+  // SOFIA may have been writing to an earlier message when this one came: that is not its answer.
+  return !later.some((message) => message.authorType === "USER" || !message.answeredThrough || new Date(message.answeredThrough) >= latest.createdAt);
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

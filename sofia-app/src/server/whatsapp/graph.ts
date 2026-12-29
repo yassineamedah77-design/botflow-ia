@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHmac } from "node:crypto";
+
 import { env } from "@/server/env";
 
 /*
@@ -46,6 +48,15 @@ export class GraphError extends Error {
     return this.code === 131047;
   }
 
+  /** No clear answer from Meta: the message may have been accepted all the same. */
+  get isUncertain() {
+    return this.isTransient && !this.isRefusal;
+  }
+
+  get isRefusal() {
+    return this.httpStatus === 429 || this.httpStatus === 503 || REFUSED_CODES.has(this.code);
+  }
+
   get isTransient() {
     return this.httpStatus === 0 || this.httpStatus === 429 || this.httpStatus >= 500 || TRANSIENT_CODES.has(this.code);
   }
@@ -53,6 +64,9 @@ export class GraphError extends Error {
 
 /** Throttling and temporary unavailability, per Meta's error code reference. */
 const TRANSIENT_CODES = new Set([1, 2, 4, 17, 341, 80007, 130429, 131000, 131016]);
+
+/** Throttled or overloaded: Meta says it did nothing, so sending again cannot deliver twice. */
+const REFUSED_CODES = new Set([4, 17, 341, 80007, 130429, 131016]);
 
 const RETRY_DELAYS_MS = [500, 1500];
 const TIMEOUT_MS = 10_000;
@@ -64,6 +78,8 @@ async function graphRequest<T>(
   path: string,
   options: GraphOptions,
   body?: Record<string, unknown>,
+  /** A send is only repeated when Meta clearly refused it: a customer never gets the same message twice. */
+  retry: "transient" | "refused" = "transient",
 ): Promise<T> {
   const url = `${options.baseUrl ?? env().WHATSAPP_GRAPH_URL}/${options.version ?? env().WHATSAPP_GRAPH_VERSION}/${path}`;
   const doFetch = options.fetch ?? fetch;
@@ -94,7 +110,7 @@ async function graphRequest<T>(
     } catch (cause) {
       error = new GraphError(cause instanceof Error ? cause.message : "Network error", 0, 0);
     }
-    if (!error.isTransient || attempt >= RETRY_DELAYS_MS.length) throw error;
+    if (!(retry === "refused" ? error.isRefusal : error.isTransient) || attempt >= RETRY_DELAYS_MS.length) throw error;
     await sleep(RETRY_DELAYS_MS[attempt]!);
   }
 }
@@ -107,10 +123,16 @@ export interface PhoneNumberInfo {
   code_verification_status?: string;
 }
 
-export function getPhoneNumber(phoneNumberId: string, options: GraphOptions) {
+/**
+ * Meta checks the proof against the app that issued the token: a token from
+ * another app than BotFlow's is refused here, when its messages would
+ * otherwise go to that other app.
+ */
+export function getPhoneNumber(phoneNumberId: string, options: GraphOptions & { appSecret?: string }) {
+  const proof = options.appSecret ? `&appsecret_proof=${createHmac("sha256", options.appSecret).update(options.accessToken).digest("hex")}` : "";
   return graphRequest<PhoneNumberInfo>(
     "GET",
-    `${encodeURIComponent(phoneNumberId)}?fields=id,display_phone_number,verified_name,quality_rating,code_verification_status`,
+    `${encodeURIComponent(phoneNumberId)}?fields=id,display_phone_number,verified_name,quality_rating,code_verification_status${proof}`,
     options,
   );
 }
@@ -147,7 +169,7 @@ export async function sendTextMessage(phoneNumberId: string, to: string, body: s
     type: "text",
     // Links stay links, without a preview card SOFIA did not choose.
     text: { body, preview_url: false },
-  });
+  }, "refused");
   return sentMessageId(result);
 }
 
@@ -171,6 +193,6 @@ export async function sendTemplateMessage(phoneNumberId: string, to: string, tem
       language: { code: template.language },
       ...(parameters.length > 0 ? { components: [{ type: "body", parameters: parameters.map((text) => ({ type: "text", text })) }] } : {}),
     },
-  });
+  }, "refused");
   return sentMessageId(result);
 }

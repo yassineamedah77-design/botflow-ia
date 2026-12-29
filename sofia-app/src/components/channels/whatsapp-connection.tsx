@@ -59,7 +59,7 @@ export function WhatsappConnectForm({ action, reconnect }: { action: FormAction;
         id="accessToken"
         label="Jeton d'accès permanent"
         error={fieldError(state, "accessToken")}
-        hint="Paramètres de l'entreprise Meta → Utilisateurs système : générez un jeton sans expiration avec les autorisations whatsapp_business_messaging et whatsapp_business_management. Il est chiffré et ne s'affiche plus jamais."
+        hint="Paramètres de l'entreprise Meta → Utilisateurs système : choisissez l'application SOFIA et générez un jeton sans expiration avec les autorisations whatsapp_business_messaging et whatsapp_business_management. Il est chiffré et ne s'affiche plus jamais."
       >
         {(props) => <Input {...props} name="accessToken" type="password" autoComplete="off" spellCheck={false} required />}
       </FormField>

@@ -4,8 +4,9 @@ import { logger } from "@/server/observability/logger";
 import { answerWhatsappMessage } from "@/server/whatsapp/inbound";
 import { receiveDelivery, verifySubscription } from "@/server/whatsapp/receive";
 
-// SOFIA answers after Meta got its 200, within this function's lifetime.
-export const maxDuration = 60;
+// SOFIA answers after Meta got its reply, within this function's lifetime: the
+// wait for a burst, the model (retried once when slow) and the send must fit.
+export const maxDuration = 300;
 
 const noStore = { "Cache-Control": "no-store" };
 
@@ -41,5 +42,7 @@ export async function POST(request: NextRequest) {
       }
     });
   }
+  // What was stored is answered above; Meta sends the rest again.
+  if (result.incomplete) return NextResponse.json({ error: "incomplete" }, { status: 500, headers: noStore });
   return NextResponse.json({ received: true }, { headers: noStore });
 }

@@ -7,7 +7,7 @@ import type { WhatsappConnectionInput } from "@/lib/validation/whatsapp";
 import type { TenantContext } from "@/server/auth/context";
 import { withSystem, withTenant, type Transaction } from "@/server/db/context";
 import { integrations, organizations } from "@/server/db/schema";
-import { isWhatsappOpen } from "@/server/env";
+import { env, isWhatsappOpen } from "@/server/env";
 import { AppError, isUniqueViolation } from "@/server/errors";
 import { recordAudit, recordEvent } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
@@ -64,6 +64,9 @@ export function readWhatsappCredentials(encrypted: string | null): WhatsappCrede
 function connectionErrorMessage(error: unknown): string {
   if (!(error instanceof GraphError)) return "Meta n'a pas pu être joint. Réessayez dans quelques minutes.";
   if (error.isAuthError) return "Meta refuse ce jeton d'accès : il est expiré, révoqué ou incomplet. Générez un jeton permanent d'utilisateur système et recollez-le.";
+  if (/appsecret_proof/i.test(error.message)) {
+    return "Ce jeton vient d'une autre application Meta que celle de SOFIA : générez-le en choisissant l'application SOFIA, sinon aucun message n'arriverait ici.";
+  }
   if (error.code === 100 || error.httpStatus === 404) {
     return "Meta ne trouve pas ce numéro ou ce compte avec ce jeton. Vérifiez les deux identifiants, et que l'utilisateur système a bien accès au compte WhatsApp Business.";
   }
@@ -96,7 +99,7 @@ export async function connectWhatsapp(
   const graph: GraphOptions = { ...options.graph, accessToken: input.accessToken };
   let phone;
   try {
-    phone = await getPhoneNumber(input.phoneNumberId, graph);
+    phone = await getPhoneNumber(input.phoneNumberId, { ...graph, appSecret: env().META_APP_SECRET });
     const numbers = await listBusinessPhoneNumbers(input.businessAccountId, graph);
     if (!numbers.data.some((number) => number.id === input.phoneNumberId)) {
       throw new AppError("VALIDATION", "Ce numéro n'appartient pas à ce compte WhatsApp Business. Vérifiez les deux identifiants dans le WhatsApp Manager.");
@@ -261,6 +264,7 @@ export interface WhatsappRoute {
   status: "NOT_CONNECTED" | "PENDING" | "CONNECTED" | "ERROR" | "DISCONNECTED";
   organizationActive: boolean;
   sofiaStatus: "INACTIVE" | "ACTIVE" | "PAUSED";
+  country: string;
   credentials: WhatsappCredentials | null;
 }
 
@@ -279,6 +283,7 @@ export async function findWhatsappRoute(phoneNumberId: string): Promise<Whatsapp
         credentialsEncrypted: integrations.credentialsEncrypted,
         organizationStatus: organizations.status,
         sofiaStatus: organizations.sofiaStatus,
+        country: organizations.country,
       })
       .from(integrations)
       .innerJoin(organizations, eq(organizations.id, integrations.organizationId))
@@ -292,6 +297,7 @@ export async function findWhatsappRoute(phoneNumberId: string): Promise<Whatsapp
       status: row.status,
       organizationActive: row.organizationStatus === "ACTIVE",
       sofiaStatus: row.sofiaStatus,
+      country: row.country,
       credentials: readWhatsappCredentials(row.credentialsEncrypted),
     };
   });

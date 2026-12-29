@@ -86,6 +86,7 @@ function whatsappFailureMessage(error: GraphError): string {
   if (error.isOutsideWindow) return "La dernière réponse de la cliente date de plus de 24 h : WhatsApp n'autorise alors que les modèles de messages approuvés par Meta.";
   if (error.code === 131026) return "Ce numéro ne peut pas recevoir de message WhatsApp (il n'utilise pas WhatsApp, ou n'a pas accepté les conditions récentes).";
   if (error.code === 131021) return "WhatsApp refuse d'envoyer un message à votre propre numéro.";
+  if (error.isUncertain) return "WhatsApp n'a pas confirmé l'envoi : le message est peut-être parti. Vérifiez sur le téléphone avant de le renvoyer.";
   if (error.isTransient) return "WhatsApp est momentanément indisponible : le message n'est pas parti. Réessayez dans quelques minutes.";
   return `WhatsApp a refusé le message : ${error.message}`;
 }

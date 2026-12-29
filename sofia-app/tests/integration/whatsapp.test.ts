@@ -37,6 +37,8 @@ class FakeGraph {
   readonly sent: Array<{ phoneNumberId: string; to: string; body: string }> = [];
   readonly numbers = new Map<string, { waba: string; display: string; name: string }>();
   readonly validTokens = new Set([TOKEN]);
+  /** Tokens Meta issued to another app than SOFIA's. */
+  readonly foreignTokens = new Set<string>();
   failNextSend: { status: number; code: number; message: string } | null = null;
   private counter = 0;
 
@@ -47,6 +49,10 @@ class FakeGraph {
     const token = new Headers(init?.headers).get("authorization")?.replace("Bearer ", "") ?? "";
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
     if (!this.validTokens.has(token)) return json(401, { error: { message: "Invalid OAuth access token.", code: 190 } });
+
+    const proof = url.searchParams.get("appsecret_proof");
+    const expected = createHmac("sha256", this.foreignTokens.has(token) ? "another app" : APP_SECRET).update(token).digest("hex");
+    if (proof && proof !== expected) return json(400, { error: { message: "Invalid appsecret_proof provided in the API argument", code: 100 } });
 
     if (!edge && init?.method === "GET") {
       const number = this.numbers.get(id!);
@@ -225,6 +231,17 @@ describe("connecting a WhatsApp number", () => {
     await expect(connectWhatsapp(other.ctx, input, meta)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
+  it("refuses a token made for another Meta app, whose messages would never reach SOFIA", async () => {
+    const owner = await readyEstablishment("Institut Ailleurs");
+    graph.numbers.set("1100008", { waba: "waba1100008", display: "+33 6 12 34 56 78", name: "Institut Ailleurs" });
+    const foreign = "EAAGtokenOfAnotherApp0123456789";
+    graph.validTokens.add(foreign);
+    graph.foreignTokens.add(foreign);
+    await expect(connectWhatsapp(owner.ctx, { phoneNumberId: "1100008", businessAccountId: "waba1100008", accessToken: foreign }, meta)).rejects.toMatchObject({
+      message: expect.stringContaining("autre application Meta"),
+    });
+  });
+
   it("stays closed, and marked as coming soon, until the server has both Meta keys", async () => {
     const owner = await readyEstablishment("Institut Patience");
     const checklist = () => withTenant(owner.organizationId, (tx) => getSetupChecklist(tx, owner.organizationId));
@@ -376,6 +393,89 @@ describe("a customer writing on WhatsApp", () => {
     expect((await deliver(delivery(PHONE_ID, visible))).toAnswer[0]!.stored.conversationId).toBe(stored.conversationId);
     const [lead] = await withTenant(owner.organizationId, (tx) => tx.select().from(leads).where(eq(leads.whatsappId, userId)));
     expect(lead).toMatchObject({ firstName: "Zoé", phone: null });
+  });
+
+  /** Runs `during` while the model is writing. */
+  class SlowProvider extends QueueProvider {
+    constructor(answers: SofiaTurn[], private readonly during: () => Promise<unknown>) {
+      super(answers);
+    }
+    override async generate<T>(request: LlmRequest<T>): Promise<LlmResult<T>> {
+      const result = await super.generate(request);
+      await this.during();
+      return result;
+    }
+  }
+
+  it("answers a message that arrives while SOFIA is writing, once", async () => {
+    await setSofia(owner.organizationId, "ACTIVE");
+    const first = (await deliver(delivery(PHONE_ID, textMessage("33601010101", "Combien coûte le soin visage ?")))).toAnswer[0]!;
+    let second: typeof first | undefined;
+    const slow = new SlowProvider([answer({ reply: "Première réponse." })], async () => {
+      second = (await deliver(delivery(PHONE_ID, textMessage("33601010101", "Et combien de temps dure-t-il ?")))).toAnswer[0]!;
+    });
+    await answerWhatsappMessage(first.route, first.stored, { provider: slow, burstWindowMs: 0 });
+    expect(graph.sent).toHaveLength(0);
+    const outcome = await answerWhatsappMessage(second!.route, second!.stored, { provider: new QueueProvider([answer({ reply: "85 € pour une heure." })]), burstWindowMs: 0 });
+    expect(outcome.status).toBe("answered");
+    expect(graph.sent.map((message) => message.body)).toEqual(["85 € pour une heure."]);
+  });
+
+  it("still answers the later message when the first answer had to leave", async () => {
+    await setSofia(owner.organizationId, "ACTIVE");
+    const first = (await deliver(delivery(PHONE_ID, textMessage("33601010102", "Je veux parler à quelqu'un")))).toAnswer[0]!;
+    let second: typeof first | undefined;
+    const handoff = answer({ reply: "Je préviens l'équipe.", action: { type: "handoff", reason: "human_request", urgency: "normal", summary: "Veut parler à une personne" } });
+    const slow = new SlowProvider([handoff], async () => {
+      second = (await deliver(delivery(PHONE_ID, textMessage("33601010102", "Et le prix du soin visage ?")))).toAnswer[0]!;
+    });
+    await answerWhatsappMessage(first.route, first.stored, { provider: slow, burstWindowMs: 0 });
+    expect(graph.sent).toHaveLength(1);
+    expect((await answerWhatsappMessage(second!.route, second!.stored, { provider: new QueueProvider([answer()]), burstWindowMs: 0 })).status).toBe("answered");
+    expect(graph.sent).toHaveLength(2);
+  });
+
+  it("keeps quiet when the team takes over while she is writing", async () => {
+    await setSofia(owner.organizationId, "ACTIVE");
+    const { route, stored } = (await deliver(delivery(PHONE_ID, textMessage("33601010103", "Combien coûte le soin visage ?")))).toAnswer[0]!;
+    const slow = new SlowProvider([answer()], () => takeOverConversation(owner.ctx, stored.conversationId, meta));
+    await answerWhatsappMessage(route, stored, { provider: slow, burstWindowMs: 0 });
+    expect(graph.sent).toHaveLength(0);
+  });
+
+  it("answers a question followed at once by a photo", async () => {
+    await setSofia(owner.organizationId, "ACTIVE");
+    const { route, stored } = (await deliver(delivery(PHONE_ID, textMessage("33601010104", "Quel est le prix du soin visage ?")))).toAnswer[0]!;
+    await deliver(delivery(PHONE_ID, { messages: [{ from: "33601010104", id: nextId(), timestamp: seconds(), type: "image", image: { id: "media1" } }] }));
+    // The photo goes to the team, the question still gets its answer.
+    expect((await answerWhatsappMessage(route, stored, { provider: new QueueProvider([answer()]), burstWindowMs: 0 })).status).toBe("answered");
+    expect(graph.sent).toHaveLength(1);
+  });
+
+  it("recognises a customer who hid her number since, and keeps the details she writes", async () => {
+    const both = { contacts: [{ wa_id: "33601010105", user_id: "FR.5105", profile: { name: "Julie" } }] };
+    await deliver(delivery(PHONE_ID, { ...both, messages: [{ from: "33601010105", from_user_id: "FR.5105", id: nextId(), timestamp: seconds(), type: "text", text: { body: "Bonjour" } }] }));
+    await deliver(delivery(PHONE_ID, { contacts: [{ user_id: "FR.5105", profile: { name: "Julie" } }], messages: [{ from_user_id: "FR.5105", id: nextId(), timestamp: seconds(), type: "text", text: { body: "Mon email : julie.martin@exemple.fr" } }] }));
+    const files = await withTenant(owner.organizationId, (tx) => tx.select().from(leads).where(eq(leads.whatsappId, "FR.5105")));
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatchObject({ phone: "+33601010105", email: "julie.martin@exemple.fr" });
+    const threads = await withTenant(owner.organizationId, (tx) => tx.select().from(conversations).where(eq(conversations.leadId, files[0]!.id)));
+    expect(threads).toHaveLength(1);
+    expect(threads[0]!.unreadCount).toBe(2);
+  });
+
+  it("keeps the reply window of the newest message when Meta delivers an old one late", async () => {
+    await deliver(delivery(PHONE_ID, textMessage("33601010106", "Bonjour")));
+    const old = String(Math.floor(Date.now() / 1000) - 23 * 3600);
+    await deliver(delivery(PHONE_ID, { messages: [{ from: "33601010106", id: nextId(), timestamp: old, type: "text", text: { body: "Message ancien" } }] }));
+    const [conversation] = await withTenant(owner.organizationId, (tx) => tx.select().from(conversations).where(eq(conversations.externalThreadId, "33601010106")));
+    expect(Date.now() - conversation!.lastInboundAt!.getTime()).toBeLessThan(60_000);
+  });
+
+  it("asks Meta again for a failure about a message it does not know yet", async () => {
+    const failed = (timestamp: string) => delivery(PHONE_ID, { statuses: [{ id: "wamid.unknown", status: "failed", timestamp, recipient_id: "336" }] });
+    expect((await deliver(failed(seconds()))).incomplete).toBe(true);
+    expect((await deliver(failed(String(Math.floor(Date.now() / 1000) - 600)))).incomplete).toBe(false);
   });
 
   it("sends voice notes and photos to the team, never to SOFIA", async () => {
