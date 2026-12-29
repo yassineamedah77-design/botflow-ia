@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { findFreePractitioner } from "@/lib/appointments";
-import { CALENDAR_ERROR_MESSAGES, CALENDAR_GUIDES, CALENDAR_SOFTWARE, mergeBusyBlocks } from "@/lib/calendars";
+import { CALENDAR_ERROR_MESSAGES, CALENDAR_GUIDES, CALENDAR_SOFTWARE, linkErrorMessage, mergeBusyBlocks } from "@/lib/calendars";
 import { CALENDAR_ERROR_CODES, CalendarError } from "@/server/calendars/errors";
 import { calendarAddress, isPublicAddress } from "@/server/calendars/fetch";
 import { readBusy } from "@/server/calendars/ics";
@@ -65,7 +65,16 @@ describe("reading another agenda", () => {
 
   it("ignores what takes no one's time", () => {
     const time = ["DTSTART:20261006T080000Z", "DTEND:20261006T090000Z"];
-    expect(read(event(...time, "TRANSP:TRANSPARENT"), event(...time, "STATUS:CANCELLED"), event(...time, "X-MICROSOFT-CDO-BUSYSTATUS:FREE"), event("DTSTART:20261006T080000Z"))).toEqual([]);
+    expect(read(event(...time, "TRANSP:TRANSPARENT"), event(...time, "STATUS:CANCELLED"), event(...time, "X-MICROSOFT-CDO-BUSYSTATUS:FREE"))).toEqual([]);
+  });
+
+  it("holds half an hour for an appointment noted without its end", () => {
+    const half = ["2026-10-06T08:00/2026-10-06T08:30"];
+    expect(read(event("DTSTART:20261006T080000Z", "DTEND:20261006T080000Z"))).toEqual(half);
+    expect(read(event("DTSTART:20261006T080000Z"))).toEqual(half);
+    expect(read(event("DTSTART:20261006T080000Z", "DURATION:PT0S"))).toEqual(half);
+    expect(read(event("DTSTART:20261006T080000Z", "DTEND:20261006T080000Z", "TRANSP:TRANSPARENT"))).toEqual([]);
+    expect(read(event("DTSTART;VALUE=DATE:20261006", "DTEND;VALUE=DATE:20261006"))).toEqual(["2026-10-05T22:00/2026-10-06T22:00 day"]);
   });
 
   it("never takes a file it does not understand for an empty agenda", () => {
@@ -80,6 +89,14 @@ describe("reading another agenda", () => {
   it("has words for every failure, and a guide for every agenda", () => {
     expect(Object.keys(CALENDAR_ERROR_MESSAGES).sort()).toEqual([...CALENDAR_ERROR_CODES].sort());
     for (const software of CALENDAR_SOFTWARE) expect(CALENDAR_GUIDES[software].steps.length).toBeGreaterThan(0);
+  });
+
+  it("points to the right address when Google's public one was pasted", () => {
+    const google = (kind: string) => `https://calendar.google.com/calendar/ical/institut%40example.com/${kind}/basic.ics`;
+    expect(linkErrorMessage("not_found", google("public"))).toContain("Adresse secrète au format iCal");
+    expect(linkErrorMessage("not_found", google("private-0a1b"))).toBe(CALENDAR_ERROR_MESSAGES.not_found);
+    expect(linkErrorMessage("unreachable", google("public"))).toBe(CALENDAR_ERROR_MESSAGES.unreachable);
+    expect(linkErrorMessage("not_found", "https://agenda.example.com/public/x.ics")).toBe(CALENDAR_ERROR_MESSAGES.not_found);
   });
 });
 

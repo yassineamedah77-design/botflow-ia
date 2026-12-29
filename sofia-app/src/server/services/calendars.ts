@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, count, eq, isNotNull } from "drizzle-orm";
 
-import { CALENDAR_GUIDES, calendarErrorMessage, type CalendarSoftware } from "@/lib/calendars";
+import { CALENDAR_GUIDES, calendarErrorMessage, linkErrorMessage, type CalendarSoftware } from "@/lib/calendars";
 import type { CalendarLinkInput } from "@/lib/validation/calendars";
 import type { TenantContext } from "@/server/auth/context";
 import { CalendarError } from "@/server/calendars/errors";
@@ -82,7 +82,7 @@ export async function linkCalendar(ctx: TenantContext, input: CalendarLinkInput,
     busy = readBusy(await fetchCalendar(address.toString(), 15_000), readingWindow(startedAt), ctx.organization.timezone);
   } catch (error) {
     if (!(error instanceof CalendarError)) throw error;
-    const message = calendarErrorMessage(error.code);
+    const message = linkErrorMessage(error.code, input.address);
     throw new AppError("VALIDATION", message, { fieldErrors: { address: [message] }, cause: error });
   }
   // Our own feed read back: nothing to learn from it.

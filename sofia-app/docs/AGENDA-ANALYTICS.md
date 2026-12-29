@@ -33,7 +33,7 @@ Chaque institut garde le sien : Google, Outlook, Apple, Fresha, Treatwell, Plani
 | Treatwell | À demander | Treatwell sait recevoir un lien ; l'inverse n'est pas confirmé dans son aide |
 | Planity | À demander | Aucun lien public trouvé. Sans lien, choisir « Votre équipe confirme » |
 
-**Quand l'agenda est lu.** Jamais en arrière-plan : avant de proposer une heure (si la dernière lecture a plus de 2 minutes), puis juste avant de réserver (plus de 20 secondes). Un événement marqué « disponible » ou annulé ne bloque rien, un rappel sans durée non plus. Dans un agenda d'équipe, un événement prend une personne sans dire laquelle, et une journée entière ferme l'établissement.
+**Quand l'agenda est lu.** Jamais en arrière-plan : avant de proposer une heure (si la dernière lecture a plus de 2 minutes), puis juste avant de réserver (plus de 20 secondes). Un événement marqué « disponible » ou annulé ne bloque rien. Un rendez-vous noté sans heure de fin, ou qui finit à l'heure où il commence, bloque 30 minutes : quelqu'un est attendu à cette heure-là. Dans un agenda d'équipe, un événement prend une personne sans dire laquelle, et une journée entière ferme l'établissement.
 
 **Un agenda illisible n'est jamais pris pour un agenda vide.** S'il ne répond plus depuis 5 minutes, SOFIA ne réserve plus seule : elle transmet les demandes à l'équipe, et les responsables reçoivent une alerte, une par jour au plus. Il en va de même pour un fichier coupé en route ou que SOFIA ne comprend pas entièrement.
 

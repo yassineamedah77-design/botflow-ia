@@ -27,6 +27,8 @@ export interface ExternalBusy {
 const MAX_STEPS = 400_000;
 const MAX_BUSY = 20_000;
 const DAY = 24 * 3600 * 1000;
+/** An appointment noted without its end: Google draws half an hour, and someone is expected at that time. */
+const UNKNOWN_LENGTH = 30 * 60 * 1000;
 
 const KEPT = /^(?:DTSTART|DTEND|DURATION|RRULE|RDATE|EXDATE|RECURRENCE-ID|UID|STATUS|TRANSP|X-MICROSOFT-CDO-BUSYSTATUS)[;:]/i;
 const REPEATS = /^(?:RRULE|RDATE|RECURRENCE-ID|DURATION)[;:]/im;
@@ -129,15 +131,12 @@ function collect(calendar: ICAL.Component, window: { from: Date; to: Date }, tim
     const start = startProperty.getFirstValue() as unknown as ICAL.Time;
     const endProperty = event.getFirstProperty("dtend");
     const startsAt = instant(start, startProperty);
-    const length = endProperty
+    const written = endProperty
       ? instant(endProperty.getFirstValue() as unknown as ICAL.Time, endProperty) - startsAt
       : event.getFirstProperty("duration")
         ? (event.getFirstPropertyValue("duration") as unknown as ICAL.Duration).toSeconds() * 1000
-        : start.isDate
-          ? DAY
-          : 0;
-    // A reminder without duration takes no time.
-    if (length <= 0) continue;
+        : 0;
+    const length = written > 0 ? written : start.isDate ? DAY : UNKNOWN_LENGTH;
     const sofiaUid = SOFIA_UID.exec(String(event.getFirstPropertyValue("uid") ?? ""))?.[1]?.toLowerCase() ?? null;
 
     const add = (time: ICAL.Time, property: ICAL.Property) => {
