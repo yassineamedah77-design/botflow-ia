@@ -151,6 +151,7 @@ describe("linked agendas", () => {
       await expect(link()).rejects.toMatchObject({ code: "VALIDATION", message: expect.stringContaining("pas un agenda") });
       await expect(link(null, "https://localhost/agenda.ics")).rejects.toMatchObject({ code: "VALIDATION" });
       expect(opened).toEqual([ADDRESS]);
+      await expect(link(null, "https://calendar.google.com/calendar/ical/institut%40example.com/public/basic.ics")).rejects.toMatchObject({ message: expect.stringContaining("Adresse secrète au format iCal") });
       change(file());
       await link();
       await expect(link(ana)).rejects.toMatchObject({ code: "CONFLICT", message: "Cet agenda est déjà relié." });

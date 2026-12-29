@@ -18,6 +18,7 @@ test.describe("other agendas", () => {
     // The steps follow the agenda chosen; a link that is not one is refused in plain words.
     await page.goto("/settings/calendars");
     await page.getByRole("radio", { name: "Google Agenda" }).check();
+    await expect(page.getByTestId("calendar-guide")).toContainText("Un menu s'ouvre sous ce nom");
     await expect(page.getByTestId("calendar-guide")).toContainText("Adresse secrète au format iCal");
     await page.getByLabel("Lien de votre agenda").fill("https://localhost/agenda.ics");
     await page.getByRole("button", { name: "Relier cet agenda" }).click();

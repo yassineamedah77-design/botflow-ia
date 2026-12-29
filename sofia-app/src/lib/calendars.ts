@@ -27,10 +27,13 @@ export const CALENDAR_GUIDES: Record<CalendarSoftware, CalendarGuide> = {
     steps: [
       "Sur un ordinateur, ouvrez Google Agenda (calendar.google.com). L'application du téléphone ne montre pas ce lien.",
       "En haut à droite, cliquez sur la roue dentée, puis sur « Paramètres ».",
-      "À gauche, sous « Paramètres de mes agendas », cliquez sur l'agenda où vous notez vos rendez-vous.",
-      "Cliquez sur « Intégrer l'agenda », puis copiez l'« Adresse secrète au format iCal ».",
+      "Dans la colonne de gauche, descendez jusqu'à « Paramètres de mes agendas ». Cliquez sur le nom de votre agenda : c'est souvent votre propre nom.",
+      "Un menu s'ouvre sous ce nom. Cliquez sur « Intégrer l'agenda ».",
+      "Trouvez « Adresse secrète au format iCal ». Ne prenez pas l'« Adresse publique », placée juste avant : elle ne marche pas.",
+      "L'adresse est cachée par des points. Cliquez sur l'œil à côté, puis sur « OK » quand Google vous avertit.",
+      "Cliquez sur les deux feuilles, à côté de l'œil, pour copier l'adresse.",
     ],
-    note: "Dans Google, une journée entière est souvent notée « Disponible ». Pour qu'elle bloque les rendez-vous (congé, fermeture), choisissez « Occupé ».",
+    note: "SOFIA ne tient pas compte de ce qui est noté « Disponible » dans Google, comme le sont souvent les journées entières. Pour bloquer l'heure ou la journée, choisissez « Occupé ».",
     back: "Choisissez qui reçoit les invitations, plus bas sur cette page : chaque rendez-vous de SOFIA arrive alors dans cet agenda.",
   },
   outlook: {
@@ -110,6 +113,15 @@ export const CALENDAR_ERROR_MESSAGES: Record<CalendarErrorCode, string> = {
 };
 
 export const calendarErrorMessage = (code: string | null) => (code && code in CALENDAR_ERROR_MESSAGES ? CALENDAR_ERROR_MESSAGES[code as CalendarErrorCode] : CALENDAR_ERROR_MESSAGES.unreachable);
+
+/** Google shows two almost identical addresses, and the public one only answers when the whole agenda is public. */
+const GOOGLE_PUBLIC_ADDRESS = /\/\/calendar\.google\.com\/calendar\/ical\/[^/]+\/public\//i;
+
+/** The same, for a link someone has just pasted. */
+export const linkErrorMessage = (code: CalendarErrorCode, address: string) =>
+  (code === "not_found" || code === "denied") && GOOGLE_PUBLIC_ADDRESS.test(address)
+    ? "C'est l'adresse publique de Google, et votre agenda est privé. Copiez plutôt l'« Adresse secrète au format iCal », juste en dessous."
+    : calendarErrorMessage(code);
 
 export interface BusyBlock {
   /** Minutes since local midnight. */
