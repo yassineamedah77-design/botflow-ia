@@ -33,5 +33,6 @@
 - [AI employee for small business (English)](https://www.botflow-ia.fr/en)
 - [Agent IA pour PME : définition, exemples et prix](https://www.botflow-ia.fr/services/agent-ia-chatbot)
 - [Assistant IA pour entreprise : lequel choisir](https://www.botflow-ia.fr/assistant-ia)
+- [Anti no-show : rappels, déplacements et liste d'attente](https://www.botflow-ia.fr/solutions/no-show-killer)
 - [Calculateur : coût des messages sans réponse](https://www.botflow-ia.fr/calculateur)
 - Contact : contact.botflow@gmail.com
