@@ -4,18 +4,42 @@
  * (Europe/Paris, Europe/Lisbon…), daylight saving time included.
  */
 
+/** Building a formatter costs far more than using it, and a whole agenda is converted at once. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clockOf(timeZone: string): Intl.DateTimeFormat {
+  let clock = clocks.get(timeZone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    clocks.set(timeZone, clock);
+  }
+  return clock;
+}
+
+/** Whether this is a zone the platform knows ("Europe/Paris"). */
+export function isTimeZone(name: string): boolean {
+  // "+02:00" is a valid zone for Intl, but no one's name for one.
+  if (!/^[A-Za-z]/.test(name) || name.length > 60) return false;
+  try {
+    clockOf(name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Wall-clock time of `date` in `timeZone`, read back as if it were UTC (epoch ms). */
 export function zonedWallClock(date: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(date);
+  const parts = clockOf(timeZone).formatToParts(date);
   const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
   return Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
 }

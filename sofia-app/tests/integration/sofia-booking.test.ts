@@ -5,7 +5,6 @@ import { addIsoDays, isoWeekStart, describeSlot } from "@/lib/appointments";
 import { isoDayInZone } from "@/lib/knowledge-dates";
 import { ALREADY_ON_FILE } from "@/lib/widget";
 import { handleInboundMessage, type InboundOutcome } from "@/server/ai/orchestrator";
-import type { LlmProvider, LlmRequest, LlmResult } from "@/server/ai/provider";
 import type { BookingAction, SofiaTurn } from "@/server/ai/reply";
 import { enableAllAutomations, runAutomations } from "@/server/automations/engine";
 import { withTenant } from "@/server/db/context";
@@ -14,35 +13,7 @@ import { SOFIA_MAX_UPCOMING } from "@/server/services/sofia-bookings";
 import { setSofiaBooking } from "@/server/services/sofia";
 
 import { addMember, createEstablishment, meta } from "./helpers";
-
-/** Answers what the test prepared, after the tool calls it asks for. */
-class PreparedProvider implements LlmProvider {
-  readonly name = "prepared";
-  readonly requests: Array<LlmRequest<unknown>> = [];
-  readonly toolAnswers: string[] = [];
-  constructor(
-    private readonly turn: Partial<SofiaTurn>,
-    private readonly lookup: unknown = null,
-  ) {}
-  async generate<T>(request: LlmRequest<T>): Promise<LlmResult<T>> {
-    this.requests.push(request as LlmRequest<unknown>);
-    if (this.lookup) {
-      const tool = request.tools.find((candidate) => candidate.name === "find_free_slots")!;
-      const parsed = tool.parseInput(this.lookup);
-      if (!parsed.success) throw new Error(parsed.error);
-      this.toolAnswers.push(await tool.run(parsed.data));
-    }
-    return {
-      output: request.output.parse({ reply: "À bientôt !", language: "fr", intent: "BOOKING_REQUEST", intentLevel: "READY_TO_BOOK", action: { type: "none" }, ...this.turn }),
-      provider: this.name,
-      model: "prepared-model",
-      usedFallback: false,
-      usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
-      toolCalls: [],
-      latencyMs: 1,
-    };
-  }
-}
+import { PreparedProvider } from "./prepared-provider";
 
 const DAY = 24 * 3600 * 1000;
 // A Tuesday at least a week ahead: open 10:00 to 13:00.

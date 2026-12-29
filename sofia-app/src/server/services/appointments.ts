@@ -17,6 +17,7 @@ import { formatPhone } from "@/lib/phone";
 import { zonedTimeToUtc } from "@/lib/timezone";
 import type { AppointmentFormInput, AppointmentOutcome } from "@/lib/validation/appointments";
 import type { TenantContext } from "@/server/auth/context";
+import { FRESH_FOR, loadExternalBusy, refreshCalendars } from "@/server/calendars/sync";
 import { withTenant, type Transaction } from "@/server/db/context";
 import {
   appointments,
@@ -40,7 +41,8 @@ import { notify } from "./notifications";
 
 /*
  * SOFIA's own agenda (specification §9). Slots come from the opening hours,
- * the closures, the service's duration and who is free; the same rules are
+ * the closures, the service's duration and who is free, here and in the
+ * establishment's other agendas (server/calendars); the same rules are
  * checked again, one booking at a time, when an appointment is written, so
  * two people can never take the same slot. SOFIA books through the same rules
  * (sofia-bookings.ts).
@@ -229,8 +231,9 @@ export async function loadTeam(tx: Transaction, organizationId: string, serviceI
   return { team, eligible: eligible.length ? eligible : team };
 }
 
+/** When the team is taken: the platform's appointments, and the other agendas as last read (server/calendars/sync.ts). */
 export async function loadBusy(tx: Transaction, organizationId: string, range: DateRange, excludeId: string | null): Promise<BusyInterval[]> {
-  return tx
+  const own: BusyInterval[] = await tx
     .select({ startsAt: appointments.startsAt, endsAt: appointments.endsAt, practitionerId: appointments.practitionerId })
     .from(appointments)
     .where(
@@ -242,6 +245,23 @@ export async function loadBusy(tx: Transaction, organizationId: string, range: D
         excludeId ? ne(appointments.id, excludeId) : undefined,
       ),
     );
+  const external: BusyInterval[] = await loadExternalBusy(tx, organizationId, range);
+  if (excludeId && external.length > 0) {
+    // An agenda that subscribes to ours gives the appointment back as an event of its own: moved, it leaves its hour there too.
+    const [moved] = await tx
+      .select({ startsAt: appointments.startsAt, endsAt: appointments.endsAt, practitionerId: appointments.practitionerId })
+      .from(appointments)
+      .where(and(eq(appointments.organizationId, organizationId), eq(appointments.id, excludeId)))
+      .limit(1);
+    const copy = external.findIndex(
+      (entry) =>
+        entry.startsAt.getTime() === moved?.startsAt.getTime() &&
+        entry.endsAt.getTime() === moved.endsAt.getTime() &&
+        (entry.practitionerId === null || entry.practitionerId === moved.practitionerId),
+    );
+    if (copy >= 0) external.splice(copy, 1);
+  }
+  return [...own, ...external];
 }
 
 /** Opening ranges of a calendar day; none on a closure. */
@@ -292,6 +312,7 @@ export async function getFreeSlots(
 ): Promise<string[]> {
   requirePermission(ctx.can("appointments:read"));
   const organizationId = ctx.organization.id;
+  await refreshCalendars(organizationId, FRESH_FOR.look);
   return withTenant(organizationId, async (tx) => {
     const service = await loadService(tx, organizationId, input.serviceId);
     const { slots } = await daySlots(
@@ -388,6 +409,7 @@ async function findSofiaRequest(tx: Transaction, organizationId: string, leadId:
 export async function createAppointment(ctx: TenantContext, input: AppointmentFormInput, meta: RequestMeta, now = new Date()): Promise<{ id: string; startsAt: Date }> {
   requirePermission(ctx.can("appointments:write"));
   const organizationId = ctx.organization.id;
+  await refreshCalendars(organizationId, FRESH_FOR.book);
   return withTenant(organizationId, async (tx) => {
     await lockAgenda(tx, organizationId);
     const lead = await getLeadOption(tx, organizationId, input.leadId);
@@ -485,6 +507,7 @@ export async function moveAppointment(
 ): Promise<{ id: string; startsAt: Date }> {
   requirePermission(ctx.can("appointments:write"));
   const organizationId = ctx.organization.id;
+  await refreshCalendars(organizationId, FRESH_FOR.book);
   return withTenant(organizationId, async (tx) => {
     await lockAgenda(tx, organizationId);
     const previous = await lockAppointment(tx, organizationId, input.appointmentId);
@@ -513,6 +536,8 @@ export async function moveAppointment(
         notes: previous.notes,
         confirmedAt: now,
         rescheduledFromId: previous.id,
+        // The same event in the agendas that have a copy: it moves there too.
+        externalEventId: afterNoShow ? null : (previous.externalEventId ?? previous.id),
         createdByType: "USER",
         createdByUserId: ctx.user.id,
         createdAt: now,

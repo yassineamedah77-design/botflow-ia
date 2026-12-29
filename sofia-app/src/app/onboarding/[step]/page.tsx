@@ -234,14 +234,30 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
               </ul>
               <p className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
                 <CalendarClockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                Quand une cliente demande un rendez-vous, SOFIA vous transmet sa demande et votre équipe l&apos;inscrit dans l&apos;agenda. Un même créneau ne
-                peut pas être réservé deux fois chez la même praticienne.
+                Quand une cliente demande un rendez-vous, SOFIA regarde les heures libres et l&apos;inscrit dans cet agenda. Un même créneau ne peut pas être
+                réservé deux fois chez la même praticienne.
               </p>
               {data.checklist.calendar ? (
                 <Link href="/appointments" className={buttonVariants({ variant: "outline", className: "w-fit" })}>
                   Ouvrir l&apos;agenda
                 </Link>
               ) : null}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Vous utilisez déjà un autre agenda ?</CardTitle>
+              <CardDescription>Google, Outlook, Apple, Fresha, Treatwell, Planity… Gardez-le : SOFIA s&apos;y adapte.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Donnez son lien à SOFIA : elle voit les heures déjà prises et ne propose que les autres. Chaque rendez-vous qu&apos;elle prend peut aussi arriver
+                dans votre agenda.
+              </p>
+              <Link href="/settings/calendars" className={buttonVariants({ variant: "outline", className: "w-fit" })}>
+                <CalendarDaysIcon aria-hidden />
+                Relier mon agenda
+              </Link>
             </CardContent>
           </Card>
         </div>

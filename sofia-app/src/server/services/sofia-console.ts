@@ -17,7 +17,7 @@ import { recordEventDetached } from "@/server/observability/audit";
 import { consumeRateLimit, formatRetryAfter } from "@/server/security/rate-limit";
 
 import { requirePermission } from "./guards";
-import { checkSofiaSlot, databaseAgenda, type SlotQuery } from "./sofia-bookings";
+import { agendasAnswer, checkSofiaSlot, databaseAgenda, type SlotQuery } from "./sofia-bookings";
 
 /*
  * "Tester SOFIA": the team writes as a customer and sees exactly what SOFIA
@@ -73,6 +73,7 @@ async function previewBooking(ctx: TenantContext, snapshot: KnowledgeSnapshot, t
   if (turn.action.type !== "booking") return turn;
   const { action } = turn;
   const slot = bookingSlot(action)!;
+  if (!(await agendasAnswer(ctx.organization.id))) return { ...turn, ...toTeamRequest(action, turn.language) };
   const outcome = await withTenant(ctx.organization.id, (tx) => checkSofiaSlot(tx, ctx.organization, { serviceSlug: action.serviceSlug, ...slot }, now));
   if (outcome.status === "refused") return { ...turn, ...toTeamRequest(action, turn.language) };
   if (outcome.status === "slot_unavailable") return { ...turn, reply: slotUnavailableReply(turn.language, outcome.days, slot.time), action: { type: "none" } };

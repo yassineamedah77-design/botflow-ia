@@ -25,7 +25,7 @@ test.describe("mobile", () => {
     expect(consoleOverflow).toBeLessThanOrEqual(1);
 
     // The website channel, its preview and SOFIA's switch fit a phone too.
-    for (const path of ["/channels/website", "/settings/sofia"]) {
+    for (const path of ["/channels/website", "/settings/sofia", "/settings/calendars"]) {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);

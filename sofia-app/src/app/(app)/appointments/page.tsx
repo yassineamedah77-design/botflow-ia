@@ -1,4 +1,4 @@
-import { ChevronLeftIcon, ChevronRightIcon, ClipboardCheckIcon, ClockIcon } from "lucide-react";
+import { CalendarX2Icon, ChevronLeftIcon, ChevronRightIcon, ClipboardCheckIcon, ClockIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -7,7 +7,8 @@ import { AgendaWeek, type AgendaDay, type AgendaItem } from "@/components/appoin
 import { NewAppointmentDialog } from "@/components/appointments/new-appointment-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { addIsoDays, clockToMinutes, isoWeekStart, layoutDay, parseIsoDay } from "@/lib/appointments";
+import { addIsoDays, clockToMinutes, isoWeekStart, layoutDay, minutesToClock, parseIsoDay } from "@/lib/appointments";
+import { mergeBusyBlocks, type BusyBlock } from "@/lib/calendars";
 import { formatCurrency } from "@/lib/format";
 import { formatIsoDay, isoDayInZone } from "@/lib/knowledge-dates";
 import { formatPhone } from "@/lib/phone";
@@ -15,6 +16,7 @@ import { formatClockTime } from "@/lib/pricing";
 import { zonedParts, zonedTimeToUtc } from "@/lib/timezone";
 import { requireTenant } from "@/server/auth/dal";
 import { loadAutomationSettings } from "@/server/automations/engine";
+import { listFailingCalendars, loadExternalBusy, refreshCalendars } from "@/server/calendars/sync";
 import { withTenant } from "@/server/db/context";
 import { countAppointmentsToClose, getAgendaSettings, getLeadOption, listAppointments } from "@/server/services/appointments";
 
@@ -27,6 +29,10 @@ const LEGEND = [
   ["Honoré", "bg-success"],
   ["Absente", "bg-destructive"],
 ] as const;
+
+/** The page shows what the other agendas said a moment ago rather than keep the team waiting. */
+const CALENDARS_MAX_AGE = 5 * 60_000;
+const CALENDARS_BUDGET = 4_000;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clock = (date: Date, timeZone: string) => {
@@ -59,8 +65,11 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
   };
   const leadId = typeof lead === "string" && UUID_PATTERN.test(lead) ? lead : null;
 
-  const { items, settings, toClose, initialLead, confirmationOn } = await withTenant(organizationId, async (tx) => ({
+  await refreshCalendars(organizationId, CALENDARS_MAX_AGE, CALENDARS_BUDGET);
+  const { items, external, failing, settings, toClose, initialLead, confirmationOn } = await withTenant(organizationId, async (tx) => ({
     items: await listAppointments(tx, organizationId, range),
+    external: await loadExternalBusy(tx, organizationId, range),
+    failing: await listFailingCalendars(tx, organizationId),
     settings: await getAgendaSettings(tx, organizationId),
     toClose: await countAppointmentsToClose(tx, organizationId, now),
     initialLead: leadId ? await getLeadOption(tx, organizationId, leadId) : null,
@@ -71,12 +80,31 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
   const days: AgendaDay[] = isoDays.map((iso) => {
     const parts = parseIsoDay(iso)!;
     const ofDay = visible.filter((item) => isoDayInZone(item.startsAt, timezone) === iso);
+    const midnight = zonedTimeToUtc(parts, timezone).getTime();
+    const nextMidnight = zonedTimeToUtc({ ...parts, day: parts.day + 1 }, timezone).getTime();
+    const minuteOf = (instant: number) => {
+      const { hour, minute } = zonedParts(new Date(instant), timezone);
+      return hour * 60 + minute;
+    };
+    const elsewhere = mergeBusyBlocks(
+      external
+        .filter((entry) => entry.startsAt.getTime() < nextMidnight && entry.endsAt.getTime() > midnight)
+        .map((entry): BusyBlock => ({
+          startMinute: entry.startsAt.getTime() <= midnight ? 0 : minuteOf(entry.startsAt.getTime()),
+          endMinute: entry.endsAt.getTime() >= nextMidnight ? 24 * 60 : minuteOf(entry.endsAt.getTime()),
+          labels: [entry.label],
+        })),
+    );
     return {
       iso,
       weekday: formatIsoDay(iso, "fr-FR", { weekday: "long" }),
       dayNumber: String(parts.day),
       isToday: iso === today,
       open: settings.hours.filter((entry) => entry.dayOfWeek === parts.weekday).map((entry) => ({ from: clockToMinutes(entry.opensAt), to: clockToMinutes(entry.closesAt) })),
+      elsewhere: elsewhere.map((block) => ({
+        ...block,
+        timeLabel: block.startMinute === 0 && block.endMinute === 24 * 60 ? "toute la journée" : `${formatClockTime(minutesToClock(block.startMinute))} – ${formatClockTime(minutesToClock(block.endMinute))}`,
+      })),
       items: layoutDay(ofDay, timezone).map(({ item, startMinute, endMinute, column, columns }): AgendaItem => {
         const timeLabel = `${clock(item.startsAt, timezone)} – ${clock(item.endsAt, timezone)}`;
         return {
@@ -151,6 +179,17 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
             </AlertDescription>
           </Alert>
         ) : null}
+        {failing.length > 0 ? (
+          <Alert variant="warning">
+            <CalendarX2Icon aria-hidden />
+            <AlertDescription>
+              SOFIA ne peut plus lire {failing.map((link) => `« ${link.label} »`).join(", ")} : elle vous transmet les demandes au lieu de réserver.{" "}
+              <Link href="/settings/calendars" className="font-medium underline underline-offset-4">
+                Voir mes agendas
+              </Link>
+            </AlertDescription>
+          </Alert>
+        ) : null}
         {toClose > 0 ? (
           <Alert variant="info">
             <ClipboardCheckIcon aria-hidden />
@@ -201,6 +240,12 @@ export default async function AppointmentsPage(props: PageProps<"/appointments">
                 {label}
               </li>
             ))}
+            {external.length > 0 ? (
+              <li className="flex items-center gap-2">
+                <span className="agenda-elsewhere size-2.5 rounded-[3px] ring-1 ring-foreground/15" aria-hidden />
+                Pris dans un agenda relié
+              </li>
+            ) : null}
           </ul>
         </section>
       </div>

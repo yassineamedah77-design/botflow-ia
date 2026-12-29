@@ -44,7 +44,7 @@ API Instagram Messaging officielle (compte professionnel relié à une page Face
 
 ## Phase 7 — Rendez-vous
 
-**Livré : l'agenda interne** (bilan dans [`AGENDA-ANALYTICS.md`](AGENDA-ANALYTICS.md)). Vue semaine, créneaux libres calculés sans double réservation, création, déplacement, annulation, présence et absence par l'équipe, chiffre d'affaires attribué à SOFIA quand la demande vient d'elle. **Reste à faire :** la réservation directe par SOFIA dans la conversation (après le banc de test sur le vrai modèle), Google Calendar et Calendly, les confirmations et rappels envoyés aux clientes.
+**Livré : l'agenda interne** (bilan dans [`AGENDA-ANALYTICS.md`](AGENDA-ANALYTICS.md)). Vue semaine, créneaux libres calculés sans double réservation, création, déplacement, annulation, présence et absence par l'équipe, chiffre d'affaires attribué à SOFIA quand la demande vient d'elle. **Reste à faire :** une liaison directe avec Google Agenda, sans invitation à accepter. Les autres agendas se relient déjà par leur lien iCal.
 
 Périmètre complet : agenda interne SOFIA (créneaux calculés à partir des horaires, durées, praticiens, fermetures et rendez-vous existants, sans double réservation), adapters Google Calendar et Calendly, création / annulation / déplacement par SOFIA et par l'équipe, confirmations et rappels, vue calendrier dans l'interface.
 
