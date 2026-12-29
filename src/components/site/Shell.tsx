@@ -131,7 +131,7 @@ function Nav() {
 function Foot() {
   return (
     <footer style={{ position: "relative", zIndex: 2, borderTop: "1px solid rgba(255,255,255,.08)", padding: "60px 32px 40px", marginTop: 80 }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 40, color: "#8a948a", fontSize: 14 }}>
+      <div className="grid md:grid-cols-[2fr_1fr_1fr]" style={{ maxWidth: 1200, margin: "0 auto", gap: 40, color: "#8a948a", fontSize: 14 }}>
         <div>
           <div style={{ fontSize: 28, color: "#e9efe5", fontWeight: 600 }}>
             Botflow<span style={{ color: ACCENT }}>.</span>
