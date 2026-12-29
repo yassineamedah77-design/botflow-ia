@@ -123,7 +123,8 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
   const previous = ONBOARDING_STEPS[index - 1];
   const next = ONBOARDING_STEPS[index + 1];
   const canEdit = ctx.can("knowledge:write");
-  const soon = stepSoon(step);
+  const soon = stepSoon(step, data.checklist);
+  const whatsappOpen = data.checklist.whatsappOpen;
   const statusOf = (provider: string) => data.integrations.find((integration) => integration.provider === provider)?.status ?? "NOT_CONNECTED";
   const pricedServices = data.services.filter((service) => describePrice(service.priceType, service.priceCents).configured);
   const unpricedServices = data.services.filter((service) => !describePrice(service.priceType, service.priceCents).configured);
@@ -165,8 +166,10 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
                 horaires se renseignent dès aujourd&apos;hui : comptez une dizaine de minutes.
               </p>
               <p>
-                SOFIA sur votre site, l&apos;agenda et l&apos;activation de SOFIA sont prêts. WhatsApp et Instagram, marqués « Bientôt », ouvriront après la
-                validation de Meta. Rien n&apos;est simulé : chaque coche correspond à votre configuration réelle.
+                {whatsappOpen
+                  ? "SOFIA sur votre site, WhatsApp, l'agenda et l'activation de SOFIA sont prêts. Instagram, marqué « Bientôt », ouvrira après la validation de Meta."
+                  : "SOFIA sur votre site, l'agenda et l'activation de SOFIA sont prêts. WhatsApp et Instagram, marqués « Bientôt », ouvriront après la validation de Meta."}{" "}
+                Rien n&apos;est simulé : chaque coche correspond à votre configuration réelle.
               </p>
             </CardContent>
           </Card>
@@ -328,12 +331,30 @@ export default async function OnboardingStepPage(props: PageProps<"/onboarding/[
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
-                Préparez ces éléments dès maintenant : la connexion prendra ensuite quelques minutes.
-              </p>
+              {soon ? (
+                <p className="mt-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                  Préparez ces éléments dès maintenant : la connexion prendra ensuite quelques minutes.
+                </p>
+              ) : null}
             </CardContent>
           </Card>
-          <SoonNotice>{channel.pending} Le statut « Connecté » ne s&apos;affichera qu&apos;après une connexion réellement vérifiée.</SoonNotice>
+          {!soon ? (
+            <Card>
+              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {status === "CONNECTED"
+                    ? "Votre numéro est connecté : SOFIA reçoit les messages WhatsApp et y répond."
+                    : "Collez l'identifiant de votre numéro, celui de votre compte WhatsApp Business et un jeton d'accès permanent : SOFIA les vérifie auprès de Meta."}
+                </p>
+                <Link href="/channels/whatsapp" className={buttonVariants({ variant: status === "CONNECTED" ? "outline" : "default", className: "shrink-0" })}>
+                  {status === "CONNECTED" ? "Voir le numéro" : "Connecter le numéro"}
+                  <ArrowRightIcon aria-hidden />
+                </Link>
+              </CardContent>
+            </Card>
+          ) : (
+            <SoonNotice>{channel.pending} Le statut « Connecté » ne s&apos;affichera qu&apos;après une connexion réellement vérifiée.</SoonNotice>
+          )}
         </div>
       );
       break;

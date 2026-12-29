@@ -14,6 +14,10 @@ Crée la clé dans la console Anthropic (console.anthropic.com), sur un compte a
 
 Le plus sûr est que tu ajoutes la clé toi-même, à deux endroits, plutôt que de me l'envoyer dans la conversation, où elle resterait dans l'historique. Dans Vercel, projet `sofia-saas`, Settings → Environment Variables : `ANTHROPIC_API_KEY`, environnement Production. Une variable ajoutée ne s'applique qu'aux nouveaux déploiements : relance le dernier déploiement (Deployments → Redeploy), ou attends la prochaine fusion. Dans GitHub, dépôt `botflow-ia`, Settings → Secrets and variables → Actions : un secret `ANTHROPIC_API_KEY`. Ce secret sert au workflow « SOFIA AI bench », qui lance le banc de test contre le vrai modèle uniquement quand on le déclenche à la main, et garde le rapport complet trente jours. Il compare un ou plusieurs modèles sur les mêmes questions et cesse de lancer des réponses quand le budget choisi (1 $ par défaut, tous modèles compris) est presque atteint. Dis-moi quand c'est fait : je lance le banc, je t'envoie les résultats et le coût mesuré, puis tu peux activer SOFIA sur ton établissement.
 
+### Brancher WhatsApp en production
+
+Le code est prêt (voir [`PHASE-5.md`](PHASE-5.md), section « Ce que tu dois faire ») : ton app Meta, deux variables dans Vercel (`META_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`), l'adresse du webhook dans Meta, puis ton propre numéro connecté dans Canaux → WhatsApp pour une première semaine de test avant celui d'une cliente.
+
 ### Ménage des accès
 
 Si ce n'est pas déjà fait, supprime la clé API Brevo, le jeton API Infomaniak et le jeton Vercel créés pendant la mise en ligne : ils ne servent plus. Garde absolument la clé SMTP de Brevo : c'est elle qui envoie les emails de mot de passe, de vérification et d'invitation de la production.
@@ -35,7 +39,7 @@ Si ce n'est pas déjà fait, supprime la clé API Brevo, le jeton API Infomaniak
 
 | Phase | Ce qu'il faut préparer | Délai à prévoir |
 |---|---|---|
-| 5 — WhatsApp | Meta Business Manager vérifié (justificatifs de l'entreprise), app Meta de type Business, numéro dédié jamais utilisé dans l'application WhatsApp, idéalement le statut de Tech Provider pour connecter les numéros de tes clientes | De quelques jours à plusieurs semaines pour la vérification de l'entreprise |
+| 5 — WhatsApp (livrée) | Le statut de Tech Provider, pour remplacer le formulaire de connexion par l'Embedded Signup de Meta (la cliente connecte son numéro en trois clics, sans manipuler de jeton) | Plusieurs semaines : vérification de l'entreprise, puis revue de l'app par Meta |
 | 6 — Instagram | Compte Instagram professionnel relié à une page Facebook (le tien pour les tests), et la revue d'app Meta pour les permissions de messagerie | La revue Meta se compte en jours, parfois en semaines, et demande une vidéo de démonstration que je préparerai |
 | 7 — Google Agenda en direct (facultatif) | Les agendas se relient déjà par leur lien iCal, voir [`AGENDA-ANALYTICS.md`](AGENDA-ANALYTICS.md). Une liaison directe avec Google inscrirait les rendez-vous sans invitation à accepter. Elle demande un projet Google Cloud ; avec un écran « Se connecter avec Google », il faut en plus la vérification de Google | Quelques minutes pour le projet, plusieurs jours à plusieurs semaines pour la vérification |
 | 8 — Relances et campagnes | Le sous-domaine d'envoi des campagnes dans Brevo (enregistrements DNS chez Infomaniak), le nom d'expéditeur des SMS et des crédits SMS, et la vérification des règles portugaises de prospection par SMS et email | Quelques jours pour le DNS et l'expéditeur ; la vérification juridique portugaise avant d'ouvrir ce pays |
@@ -57,6 +61,10 @@ Rien de ce tableau ne bloque le lancement. Chaque ligne dit quand l'amélioratio
 | Documents de la Knowledge Base | Collés en texte | Import de PDF et de pages web | Quand une cliente le demande |
 | Conservation des conversations anonymes | Une visiteuse qui ne laisse pas ses coordonnées garde une fiche anonyme, conservée comme les autres contacts (3 ans par défaut) | Une durée plus courte pour les conversations sans coordonnées, appliquée par la purge automatique, au nom de la minimisation des données du RGPD | Phase 10, avec la purge |
 | Accessibilité | Soignée à la conception (libellés des champs et des boutons, contraste calculé), sans contrôle automatique | Un contrôle automatique (axe) dans les tests de bout en bout, pour l'application et le widget | Au fil de l'eau |
+| Messages vocaux et photos sur WhatsApp | Rangés dans l'inbox avec la mention « Message vocal reçu » ; l'équipe est prévenue mais ne peut pas encore les écouter ni les voir dans SOFIA | Afficher les médias dans l'inbox (téléchargés chez Meta à la demande), puis transcrire les messages vocaux pour que SOFIA y réponde | Dès la première cliente WhatsApp : au Portugal surtout, le vocal est très courant |
+| Réponse WhatsApp interrompue | Si le serveur s'arrête pendant que SOFIA rédige, le message reste dans l'inbox sans alerte particulière | Une vérification régulière qui signale à l'équipe les messages restés sans réponse | Avant d'ouvrir WhatsApp à plusieurs clientes |
+| Connexion WhatsApp | Formulaire à trois valeurs copiées du WhatsApp Manager | Embedded Signup de Meta | Dès le statut de Tech Provider obtenu |
+| Modèles de messages WhatsApp | Envoi prêt dans le code, sans écran | Liste des modèles approuvés et envoi depuis l'inbox quand la fenêtre de 24 h est fermée | Phase 8, avec les relances |
 | Site vitrine (racine du dépôt) | 26 erreurs de lint relevées à l'audit, et la route `/api/lead` écrit le formulaire complet dans les journaux de Vercel | Corriger le lint, et ne plus écrire de données personnelles en clair dans les journaux (point RGPD) | À planifier, c'est hors de SOFIA |
 
 ## 3. À ajouter

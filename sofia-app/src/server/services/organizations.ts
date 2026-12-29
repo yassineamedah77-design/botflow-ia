@@ -20,6 +20,7 @@ import {
   type automationType,
   type integrationProvider,
 } from "@/server/db/schema";
+import { isWhatsappOpen } from "@/server/env";
 import { recordAudit } from "@/server/observability/audit";
 import { generateToken } from "@/server/security/crypto";
 import type { RequestMeta } from "@/server/security/request";
@@ -166,6 +167,7 @@ export interface SetupChecklist {
   instagram: boolean;
   widget: boolean;
   sofiaActive: boolean;
+  whatsappOpen: boolean;
 }
 
 /** Onboarding checklist computed from real data only: nothing is ticked by default. */
@@ -204,6 +206,7 @@ export async function getSetupChecklist(tx: Transaction, organizationId: string)
     instagram: connected("INSTAGRAM_MESSAGING"),
     widget: connected("WEBSITE_WIDGET"),
     sofiaActive: organization?.sofiaStatus === "ACTIVE",
+    whatsappOpen: isWhatsappOpen(),
   };
 }
 

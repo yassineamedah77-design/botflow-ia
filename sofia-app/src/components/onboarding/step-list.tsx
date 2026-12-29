@@ -2,11 +2,12 @@ import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 
-import { ONBOARDING_STEPS, SETUP_ITEMS, type OnboardingSlug, type SetupChecklistState } from "@/lib/onboarding";
+import { isSoon, ONBOARDING_STEPS, SETUP_ITEMS, type OnboardingSlug, type SetupChecklistState } from "@/lib/onboarding";
 
 /** Whether the connection of a step is not open yet. */
-export function stepSoon(slug: OnboardingSlug): boolean {
-  return SETUP_ITEMS.find((item) => item.step === slug)?.soon ?? false;
+export function stepSoon(slug: OnboardingSlug, state: SetupChecklistState): boolean {
+  const item = SETUP_ITEMS.find((candidate) => candidate.step === slug);
+  return item ? isSoon(item, state) : false;
 }
 
 export function stepDone(slug: OnboardingSlug, state: SetupChecklistState): boolean {
@@ -21,7 +22,7 @@ export function StepList({ current, state }: { current: OnboardingSlug; state: S
       <ol className="space-y-1">
         {ONBOARDING_STEPS.map((step, index) => {
           const done = stepDone(step.slug, state);
-          const soon = stepSoon(step.slug);
+          const soon = stepSoon(step.slug, state);
           const active = step.slug === current;
           return (
             <li key={step.slug}>

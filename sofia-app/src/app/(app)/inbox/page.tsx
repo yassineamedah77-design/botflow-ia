@@ -69,7 +69,7 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
       return "La dernière réponse de la cliente date de plus de 24 h : WhatsApp n'autorise alors que les modèles de messages approuvés par Meta.";
     }
     // The website widget delivers replies itself; WhatsApp and Instagram need their own connection.
-    if (!ctx.organization.isDemo && thread.conversation.channel !== "WEBSITE") {
+    if (!ctx.organization.isDemo && !thread.channelConnected) {
       return `Pour répondre depuis SOFIA, ${CHANNEL_LABELS[thread.conversation.channel]} doit être connecté.`;
     }
     return null;

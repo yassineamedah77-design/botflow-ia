@@ -153,7 +153,7 @@ async function isPointedOut(tx: Transaction, conversationId: string) {
  * file, so nobody asks again. A number that already belongs to another file is
  * only pointed out to the team: writing it is no proof of being that client.
  */
-async function keepWrittenContact(tx: Transaction, widget: PublicWidget, conversation: { id: string; leadId: string }, body: string, now: Date) {
+export async function keepWrittenContact(tx: Transaction, widget: Pick<PublicWidget, "organizationId" | "country">, conversation: { id: string; leadId: string }, body: string, now: Date) {
   const [profile] = await tx
     .select({ phone: businessProfiles.phone, whatsappNumber: businessProfiles.whatsappNumber, email: businessProfiles.email })
     .from(businessProfiles)

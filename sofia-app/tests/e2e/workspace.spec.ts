@@ -93,8 +93,10 @@ test.describe("onboarding", () => {
     else await expect(page.getByRole("switch").nth(6)).toBeChecked();
 
     // Connections that are not open yet say so, without fake buttons.
-    await page.goto("/onboarding/whatsapp");
+    await page.goto("/onboarding/instagram");
     await expect(page.getByText("Bientôt", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Connecter/ })).toHaveCount(0);
+    await page.goto("/onboarding/whatsapp");
+    await expect(page.getByRole("link", { name: "Connecter le numéro" })).toHaveAttribute("href", "/channels/whatsapp");
   });
 });

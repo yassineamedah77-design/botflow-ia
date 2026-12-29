@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import { formatPhone } from "@/lib/phone";
@@ -312,13 +312,22 @@ async function loadConversation(tx: Transaction, organizationId: string, convers
       direction: messages.direction,
       authorType: messages.authorType,
       body: messages.body,
+      createdAt: messages.createdAt,
+      answeredThrough: sql<string | null>`${messages.aiMetadata} ->> 'answeredThrough'`,
       medical: sql<boolean>`coalesce(${messages.aiMetadata} -> 'action' ->> 'reason' = 'medical', false)`,
     })
     .from(messages)
-    .where(eq(messages.conversationId, conversationId))
+    // An answer that never left was never read: SOFIA must not talk as if it had been.
+    .where(and(eq(messages.conversationId, conversationId), or(eq(messages.direction, "INBOUND"), ne(messages.status, "FAILED"))))
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(HISTORY_LIMIT + 10);
-  return { organization, conversation, lead: lead ?? null, history: recent.reverse() };
+  return { organization, conversation, lead: lead ?? null, history: inReadingOrder(recent.reverse()) };
+}
+
+/** An answer takes its place right after what it answers: a message that came while SOFIA was writing still waits after it. */
+function inReadingOrder<T extends { createdAt: Date; answeredThrough: string | null }>(history: T[]): T[] {
+  const position = (message: T) => (message.answeredThrough ? new Date(message.answeredThrough).getTime() + 0.5 : message.createdAt.getTime());
+  return [...history].sort((a, b) => position(a) - position(b));
 }
 
 /**
@@ -421,6 +430,8 @@ export async function handleInboundMessage(
             intentLevel: turn.intentLevel,
             action: turn.action,
             appointmentId: settled.appointmentId,
+            /** The last message she had read: a later one still waits for its answer. */
+            answeredThrough: lastInbound.createdAt.toISOString(),
             guard: {
               violations: result.violations,
               replaced: result.replaced,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatedCircularProgressBar } from "@/components/magicui/animated-circular-progress-bar";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { SETUP_ITEMS, setupProgress, type SetupChecklistState } from "@/lib/onboarding";
+import { isSoon, SETUP_ITEMS, setupProgress, type SetupChecklistState } from "@/lib/onboarding";
 
 /** Onboarding checklist (specification §15), computed from real data only. */
 export function SetupChecklist({ state, className }: { state: SetupChecklistState; className?: string }) {
@@ -42,7 +42,7 @@ export function SetupChecklist({ state, className }: { state: SetupChecklistStat
                 {item.label}
                 <span className="sr-only">{checked ? " — terminé" : " — à faire"}</span>
               </Link>
-              {item.soon && !checked ? <span className="text-[0.6875rem] text-muted-foreground">Bientôt</span> : null}
+              {isSoon(item, state) && !checked ? <span className="text-[0.6875rem] text-muted-foreground">Bientôt</span> : null}
             </li>
           );
         })}
@@ -77,7 +77,7 @@ export function SetupProgress({ state }: { state: SetupChecklistState }) {
               <>
                 {" "}
                 Prochaine étape : <span className="font-medium text-foreground">{next.label}</span>
-                {next.soon ? " (bientôt)" : ""}.
+                {isSoon(next, state) ? " (bientôt)" : ""}.
               </>
             ) : null}
           </p>

@@ -25,6 +25,9 @@ const serverEnv = {
   SHOW_DESIGN_SYSTEM: "true",
   // Fixed answers chosen by keywords: the tests never call a real model.
   AI_PROVIDER: "scripted",
+  // Test-only values: they open the WhatsApp connection form. Nothing reaches Meta.
+  META_APP_SECRET: "e2e-meta-app-secret-0123456789",
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN: "e2e-verify-token-0123456789abcdef",
 };
 
 // The widget tests serve an establishment's website on a fake domain that loads

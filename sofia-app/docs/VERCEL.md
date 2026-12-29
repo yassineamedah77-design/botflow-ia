@@ -48,6 +48,8 @@ Renseigne ensuite les variables d'environnement, séparément pour **Production*
 | `HEALTHCHECK_TOKEN` | Une valeur aléatoire, pour lire le détail de `/api/health` |
 | `CRON_SECRET` | Une valeur aléatoire (`openssl rand -hex 32`), pour Production : elle autorise le passage quotidien des emails automatiques. Vercel l'envoie de lui-même |
 | `ANTHROPIC_API_KEY` | La clé API Anthropic qui permet à SOFIA de répondre (console Anthropic, compte facturable). Sans elle, l'application fonctionne et l'équipe garde la main. Pour Preview, une clé séparée permet de suivre les coûts des tests à part |
+| `META_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Production seulement : la clé secrète de ton app Meta et le jeton de vérification du webhook WhatsApp (voir [`PHASE-5.md`](PHASE-5.md)). Sans elles, aucun message WhatsApp n'entre |
+| `WHATSAPP_GRAPH_VERSION` | Facultatif : `v23.0` par défaut, à monter quand Meta annonce la fin de cette version |
 | `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL`, `SOFIA_AI_EFFORT` | Facultatifs : `claude-sonnet-5-6`, `claude-sonnet-5-5` et `medium` par défaut |
 
 La liste complète, avec les valeurs par défaut, est dans `.env.example`. Une variable invalide est signalée dans les journaux de Vercel dès le démarrage, et l'application refuse alors de servir les pages plutôt que de fonctionner à moitié.
@@ -85,4 +87,4 @@ Après le premier déploiement, ouvre `https://sofia.botflow-ia.fr/api/health` :
 
 ## Ce qui viendra avec les phases suivantes
 
-Les emails automatiques partent avec l'activité de l'application, complétés par une tâche planifiée une fois par jour, la limite du plan gratuit ; voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md) pour passer à toutes les cinq minutes avec le plan Pro. Les webhooks de WhatsApp et d'Instagram (phases 5 et 6) demanderont l'adresse publique en https de l'application, que ce déploiement fournit déjà.
+Les emails automatiques partent avec l'activité de l'application, complétés par une tâche planifiée une fois par jour, la limite du plan gratuit ; voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md) pour passer à toutes les cinq minutes avec le plan Pro. Le webhook de WhatsApp (Phase 5) reçoit les messages à l'adresse `https://sofia.botflow-ia.fr/api/webhooks/whatsapp` ; celui d'Instagram (Phase 6) utilisera la même adresse publique en https.
