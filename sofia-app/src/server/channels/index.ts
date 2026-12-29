@@ -38,8 +38,6 @@ export interface ChannelAdapter {
   send(message: OutboundMessage): Promise<DeliveryReceipt>;
 }
 
-const AVAILABLE_IN_PHASE: Record<ChannelName, number> = { WEBSITE: 4, WHATSAPP: 5, INSTAGRAM: 6 };
-
 const CHANNEL_NAMES: Record<ChannelName, string> = { WHATSAPP: "WhatsApp", INSTAGRAM: "Instagram", WEBSITE: "le widget du site" };
 
 /**
@@ -66,9 +64,9 @@ export class ChannelNotConnectedError extends AppError {
   constructor(channel: ChannelName) {
     super(
       "UNAVAILABLE",
-      channel === "INSTAGRAM"
-        ? `Pour répondre depuis SOFIA, ${CHANNEL_NAMES[channel]} doit être connecté. Cette connexion arrive en phase ${AVAILABLE_IN_PHASE[channel]}.`
-        : `Pour répondre depuis SOFIA, ${CHANNEL_NAMES[channel]} doit être connecté : Canaux → ${channel === "WHATSAPP" ? "WhatsApp" : "Site web"}.`,
+      channel === "WHATSAPP"
+        ? "Pour répondre depuis SOFIA, WhatsApp doit être connecté : Canaux → WhatsApp."
+        : `Pour répondre depuis SOFIA, ${CHANNEL_NAMES[channel]} doit être connecté. Cette connexion n'est pas encore ouverte.`,
     );
   }
 }
@@ -136,8 +134,4 @@ export async function getChannelAdapter(
     }
   }
   throw new ChannelNotConnectedError(channel);
-}
-
-export function channelAvailabilityPhase(channel: ChannelName) {
-  return AVAILABLE_IN_PHASE[channel];
 }

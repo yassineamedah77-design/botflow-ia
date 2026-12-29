@@ -17,8 +17,8 @@ import {
   automationType,
   campaignRecipientStatus,
   campaignStatus,
-  channel,
   followupStatus,
+  outreachChannel,
 } from "./enums";
 import { organizationId, users } from "./identity";
 import { leads } from "./crm";
@@ -52,11 +52,13 @@ export const campaigns = pgTable(
     organizationId: organizationId(),
     name: text().notNull(),
     status: campaignStatus().notNull().default("DRAFT"),
-    channel: channel().notNull(),
+    channel: outreachChannel().notNull(),
     /** Clients without an appointment for at least this many days (60 / 90 / 120…). */
     inactivityDays: integer(),
     /** Segment filters: services, tags, last visit range. */
     segment: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** Subject line, for email campaigns. */
+    subject: text(),
     messageTemplate: text().notNull(),
     scheduledAt: timestamptz(),
     startedAt: timestamptz(),
@@ -98,8 +100,8 @@ export const campaignRecipients = pgTable(
 
 /**
  * Scheduled outbound messages: lead recovery steps, appointment reminders,
- * no-show recovery and reactivation sends. Processed by the job runner
- * (Phase 8) with `FOR UPDATE SKIP LOCKED`.
+ * no-show recovery and reactivation sends. Processed by
+ * src/server/automations/engine.ts with `FOR UPDATE SKIP LOCKED`.
  */
 export const followups = pgTable(
   "followups",
@@ -114,7 +116,7 @@ export const followups = pgTable(
     appointmentId: uuid().references(() => appointments.id, { onDelete: "cascade" }),
     campaignId: uuid().references(() => campaigns.id, { onDelete: "set null" }),
     step: smallint().notNull().default(1),
-    channel: channel(),
+    channel: outreachChannel(),
     scheduledAt: timestamptz().notNull(),
     status: followupStatus().notNull().default("SCHEDULED"),
     attempts: smallint().notNull().default(0),
@@ -122,6 +124,10 @@ export const followups = pgTable(
     messageId: uuid().references(() => messages.id, { onDelete: "set null" }),
     processedAt: timestamptz(),
     cancelledReason: text(),
+    /** What this message is about (appointment and step, silence and step…): the same message is never planned twice. */
+    dedupeKey: text(),
+    /** SHA-256 of the unsubscribe token printed in the message. */
+    unsubscribeHash: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -129,6 +135,9 @@ export const followups = pgTable(
     index("followups_due_idx").on(t.scheduledAt).where(sql`${t.status} = 'SCHEDULED'`),
     index("followups_organization_lead_idx").on(t.organizationId, t.leadId),
     index("followups_appointment_idx").on(t.appointmentId),
+    index("followups_campaign_idx").on(t.campaignId).where(sql`${t.campaignId} IS NOT NULL`),
+    uniqueIndex("followups_dedupe_unique").on(t.organizationId, t.dedupeKey),
+    uniqueIndex("followups_unsubscribe_unique").on(t.unsubscribeHash),
     check("followups_step_positive", sql`${t.step} > 0`),
   ],
 );

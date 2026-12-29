@@ -10,11 +10,13 @@ import { WhatsAppIcon } from "@/components/brand/channel-icons";
 import { WhatsappConnectForm, WhatsappDisconnectButton } from "@/components/channels/whatsapp-connection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CHANNEL_SETUP } from "@/lib/channels";
 import { formatDateTime } from "@/lib/format";
 import { requireTenant } from "@/server/auth/dal";
 import { withTenant } from "@/server/db/context";
+import { isWhatsappOpen } from "@/server/env";
 import { getWhatsappChannel } from "@/server/whatsapp/connection";
 
 export const metadata: Metadata = { title: "WhatsApp" };
@@ -45,6 +47,7 @@ export default async function WhatsappChannelPage() {
   const channel = await withTenant(ctx.organization.id, (tx) => getWhatsappChannel(tx, ctx.organization.id));
   const status = channel.status as ChannelStatus;
   const connected = status === "CONNECTED";
+  const open = isWhatsappOpen();
   const canManage = ctx.can("integrations:manage");
 
   return (
@@ -53,7 +56,7 @@ export default async function WhatsappChannelPage() {
         eyebrow="Canaux"
         title={
           <span className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
               <WhatsAppIcon className="size-5" />
             </span>
             WhatsApp
@@ -122,7 +125,17 @@ export default async function WhatsappChannelPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {canManage ? (
+                {!open ? (
+                  <div className="flex flex-col gap-3 rounded-xl border border-dashed border-input bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-3">
+                      <ClockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <p className="text-sm leading-relaxed text-muted-foreground">{CHANNEL_SETUP.whatsapp.pending}</p>
+                    </div>
+                    <Button disabled variant="outline" className="shrink-0">
+                      Connecter WhatsApp
+                    </Button>
+                  </div>
+                ) : canManage ? (
                   <WhatsappConnectForm action={connectWhatsappAction} reconnect={status === "ERROR"} />
                 ) : (
                   <p className="text-sm leading-relaxed text-muted-foreground">Seuls les propriétaires et administrateurs peuvent connecter WhatsApp.</p>

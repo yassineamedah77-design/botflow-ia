@@ -71,6 +71,16 @@ test.describe("knowledge base", () => {
 
     await page.getByRole("button", { name: "Recommencer" }).click();
     await expect(page.getByTestId("sofia-reply")).toHaveCount(0);
+
+    // Booking: she reads the real agenda, shows the slot she would take, and writes nothing.
+    await input.fill("Bonjour, je voudrais un rendez-vous.");
+    await page.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(page.getByText(/A regardé les créneaux libres/).last()).toBeVisible();
+    await input.fill("Je prends, je m'appelle Julie Essai, 06 12 34 56 95");
+    await page.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(page.getByText(/C'est réservé, Julie/).last()).toBeVisible();
+    await expect(page.getByText(/^Réserverait :/).last()).toBeVisible();
+    await expect(page.getByText("C'est un test : rien n'est inscrit dans votre agenda.").last()).toBeVisible();
   });
 
   test("staff members cannot run tests", async ({ page }) => {

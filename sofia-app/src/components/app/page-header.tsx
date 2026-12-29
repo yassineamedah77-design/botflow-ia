@@ -10,16 +10,17 @@ export function PageHeader({
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** Where this page sits, when the title alone does not say it ("Canaux"). */
   eyebrow?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <header className={cn("mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <header className={cn("mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8", className)}>
       <div className="min-w-0">
-        {eyebrow ? <div className="mb-2 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">{eyebrow}</div> : null}
-        <h1 className="text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-[0.9375rem] leading-relaxed text-muted-foreground">{description}</p> : null}
+        {eyebrow ? <div className="mb-1 text-sm text-muted-foreground">{eyebrow}</div> : null}
+        <h1 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[1.875rem]">{title}</h1>
+        {description ? <p className="mt-1.5 max-w-[62ch] text-[0.9375rem] leading-relaxed text-pretty text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>

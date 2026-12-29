@@ -44,6 +44,8 @@ const envSchema = z
     EMAIL_TRANSPORT: z.enum(["smtp", "console", "file"]).default("console"),
     SMTP_URL: z.string().optional(),
     EMAIL_FROM: z.string().min(3).default("SOFIA <no-reply@sofia.local>"),
+    /** Mailbox that receives the "Oui" of calendar invitations: the agency's public contact address, as EMAIL_FROM accepts no mail. */
+    CALENDAR_REPLY_TO: z.preprocess((value) => (value === "" ? undefined : value), z.email().default("contact.botflow@gmail.com")),
     EMAIL_OUTBOX_DIR: z.string().default(".mail-outbox"),
 
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
@@ -63,6 +65,9 @@ const envSchema = z
     /** When set, /api/health returns detailed checks only with this bearer token. */
     HEALTHCHECK_TOKEN: z.string().min(16).optional(),
 
+    /** Unlocks /api/cron/automations. Vercel Cron sends it by itself once the variable is set. */
+    CRON_SECRET: z.string().min(16).optional(),
+
     /**
      * Language model behind SOFIA. `anthropic` calls Claude with
      * ANTHROPIC_API_KEY; `scripted` answers from fixed rules without any
@@ -71,7 +76,7 @@ const envSchema = z
     AI_PROVIDER: z.enum(["anthropic", "scripted"]).default("anthropic"),
     ANTHROPIC_API_KEY: z.string().min(20).optional(),
     /** Main model, and the one used when it is unavailable ("none" = no fallback model). */
-    SOFIA_AI_MODEL: z.string().min(3).default("claude-opus-5-5"),
+    SOFIA_AI_MODEL: z.string().min(3).default("claude-sonnet-5-6"),
     SOFIA_AI_FALLBACK_MODEL: z.string().default("claude-sonnet-5-5"),
     /** How much the model thinks before answering: more is slower, costlier and steadier. */
     SOFIA_AI_EFFORT: z.enum(["low", "medium", "high"]).default("medium"),
@@ -165,6 +170,11 @@ export function env(): Env {
 }
 
 /** Test helper: forget the cached configuration after mutating process.env. */
+/** A WhatsApp number can be connected once BotFlow's Meta app is set up here: without both keys, no message comes in. */
+export function isWhatsappOpen(): boolean {
+  return Boolean(env().META_APP_SECRET && env().WHATSAPP_WEBHOOK_VERIFY_TOKEN);
+}
+
 export function resetEnvCache() {
   cached = undefined;
 }

@@ -1,14 +1,19 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
+import { formatPhone } from "@/lib/phone";
+import { ALREADY_ON_FILE } from "@/lib/widget";
 import { withTenant, type Transaction } from "@/server/db/context";
 import { consentRecords, conversations, leadStatusChanges, leads, messages, organizations, services } from "@/server/db/schema";
 import { recordEvent, recordEventDetached } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
+import { consumeRateLimit } from "@/server/security/rate-limit";
 import { notify } from "@/server/services/notifications";
+import { agendasAnswer, bookForCustomer, databaseAgenda, listUpcomingAppointments, type AgendaReader, type SlotQuery, type UpcomingAppointment } from "@/server/services/sofia-bookings";
 
+import { bookedReply, bookingSlot, findBookingClaim, freeSlotsTool, joinNotes, slotUnavailableReply, toTeamRequest } from "./booking";
 import { applyGuards, type GuardViolation } from "./guards";
 import { databaseKnowledgeSearch, loadKnowledgeSnapshot, type KnowledgeSearch, type KnowledgeSnapshot, type SearchHit } from "./knowledge";
 import { buildEstablishmentPrompt, buildTurnContext, PLATFORM_PROMPT, PROMPT_VERSION, type TurnCustomer } from "./prompt";
@@ -22,20 +27,24 @@ import {
   type LlmToolCall,
   type LlmUsage,
 } from "./provider";
-import { sofiaTurnSchema, type HandoffAction, type SofiaTurn } from "./reply";
+import { sofiaTurnSchema, type BookingAction, type BookingRequestAction, type HandoffAction, type SofiaTurn } from "./reply";
 
 /*
  * The AI Orchestrator: one customer message in, one checked answer out.
  *
- *   knowledge snapshot → layered prompt → model (+ read-only search tool)
- *   → structured answer → deterministic guards → actions applied by code.
+ *   knowledge snapshot → layered prompt → model (+ read-only tools: documents,
+ *   free slots) → structured answer → deterministic guards → actions applied
+ *   by code.
  *
  * The model proposes; the code decides. Nothing the model writes is ever
  * executed: actions are validated fields, applied here with the tenant's
  * rights, and a medical question or an unverifiable answer always reaches a
- * human.
+ * human. A booking is written in the same transaction as the sentence that
+ * announces it.
  */
 
+/** Rounds of tool calls when SOFIA reads the agenda: a search in the documents, two looks at the slots, and a margin. */
+const BOOKING_TOOL_ROUNDS = 5;
 /** Messages sent to the model: enough context, bounded cost. */
 const HISTORY_LIMIT = 40;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -50,6 +59,12 @@ export interface RunTurnInput {
   customer: TurnCustomer | null;
   channel: TurnChannel;
   search: KnowledgeSearch;
+  /** Free slots of the real agenda. Without it, the team confirms every booking. */
+  agenda: AgendaReader | null;
+  /** Her appointments ahead. */
+  upcoming?: UpcomingAppointment[];
+  /** A health question of this conversation waits for the team's answer. */
+  medicalPending?: boolean;
   humanAlreadyRequested?: boolean;
   now?: Date;
   requestId?: string;
@@ -74,6 +89,8 @@ export type RunTurnResult =
       originalReply: string | null;
       adjustments: string[];
       searches: Array<{ query: string; hits: number }>;
+      /** What she looked up in the agenda. */
+      slotLookups: SlotQuery[];
       trace: TurnTrace;
     }
   | {
@@ -135,23 +152,34 @@ export async function runSofiaTurn(input: RunTurnInput): Promise<RunTurnResult> 
 
   const hits: SearchHit[] = [];
   const searches: Array<{ query: string; hits: number }> = [];
+  const slotLookups: SlotQuery[] = [];
   const now = input.now ?? new Date();
+  const agenda = input.snapshot.directBooking ? input.agenda : null;
+  const snapshot = { ...input.snapshot, directBooking: agenda !== null };
+  const upcoming = input.upcoming ?? [];
+  const medicalPending = input.medicalPending ?? false;
 
   let result;
   try {
     result = await input.provider.generate({
       platformPrompt: PLATFORM_PROMPT,
-      establishmentPrompt: buildEstablishmentPrompt(input.snapshot),
+      establishmentPrompt: buildEstablishmentPrompt(snapshot),
       turnContext: buildTurnContext({
         now,
-        timezone: input.snapshot.organization.timezone,
+        timezone: snapshot.organization.timezone,
         channel: input.channel,
         customer: input.customer,
         openingMessages: split.opening,
         humanAlreadyRequested: input.humanAlreadyRequested ?? false,
+        upcoming,
+        medicalPending,
       }),
       conversation: split.conversation,
-      tools: input.snapshot.documentCount > 0 ? [searchTool(input.search, hits, searches)] : [],
+      tools: [
+        ...(snapshot.documentCount > 0 ? [searchTool(input.search, hits, searches)] : []),
+        ...(agenda ? [freeSlotsTool(snapshot, agenda, slotLookups)] : []),
+      ],
+      ...(agenda ? { maxToolRounds: BOOKING_TOOL_ROUNDS } : {}),
       output: sofiaTurnSchema,
       requestId: input.requestId,
     });
@@ -166,11 +194,16 @@ export async function runSofiaTurn(input: RunTurnInput): Promise<RunTurnResult> 
     .filter((turn) => turn.author === "customer")
     .map((turn) => turn.text)
     .join("\n");
+  // In the test console nothing is written: what SOFIA announced earlier in the test counts as booked.
+  const announcedInTest = input.channel === "TEST" && split.conversation.some((turn) => turn.author === "assistant" && findBookingClaim(turn.text));
   const guarded = applyGuards(result.output, {
-    snapshot: input.snapshot,
+    snapshot,
     searchHits: hits,
     customerEmail: input.customer?.email ?? null,
     customerText,
+    contactKnown: input.customer?.contactKnown ?? false,
+    bookingKnown: upcoming.length > 0 || announcedInTest,
+    medicalPending,
   });
 
   return {
@@ -181,6 +214,7 @@ export async function runSofiaTurn(input: RunTurnInput): Promise<RunTurnResult> 
     originalReply: guarded.originalReply,
     adjustments: guarded.adjustments,
     searches,
+    slotLookups,
     trace: {
       provider: result.provider,
       model: result.model,
@@ -196,7 +230,7 @@ export async function runSofiaTurn(input: RunTurnInput): Promise<RunTurnResult> 
 // ─── Live conversations ─────────────────────────────────────────────────────
 
 export type InboundOutcome =
-  | { status: "answered"; messageId: string; turn: SofiaTurn }
+  | { status: "answered"; messageId: string; turn: SofiaTurn; /** The appointment SOFIA just wrote, if any. */ appointmentId: string | null }
   | { status: "skipped"; reason: "sofia_inactive" | "human_active" | "nothing_to_answer" | "not_found" }
   | { status: "failed"; reason: Extract<RunTurnResult, { status: "failed" }>["reason"] };
 
@@ -220,9 +254,7 @@ const WEEKDAY_FR: Record<string, string> = {
   sunday: "dimanche",
 };
 
-function bookingSummary(turn: SofiaTurn) {
-  if (turn.action.type !== "booking_request") return "";
-  const { action } = turn;
+function bookingSummary(action: BookingRequestAction) {
   const days = action.preferredDays.length ? action.preferredDays.map((day) => WEEKDAY_FR[day]).join(", ") : "jours flexibles";
   const period = { morning: "le matin", afternoon: "l'après-midi", any: "à tout moment" }[action.period];
   return `${action.firstName} ${action.lastName}`.trim() + ` · ${days}, ${period}` + (action.notes ? ` · ${action.notes}` : "");
@@ -238,6 +270,7 @@ async function loadConversation(tx: Transaction, organizationId: string, convers
       defaultLanguage: organizations.defaultLanguage,
       allowedLanguages: organizations.allowedLanguages,
       currency: organizations.currency,
+      country: organizations.country,
       isDemo: organizations.isDemo,
     })
     .from(organizations)
@@ -261,6 +294,9 @@ async function loadConversation(tx: Transaction, organizationId: string, convers
       firstName: leads.firstName,
       lastName: leads.lastName,
       email: leads.email,
+      phone: leads.phone,
+      whatsappId: leads.whatsappId,
+      instagramUserId: leads.instagramUserId,
       status: leads.status,
       isExistingClient: leads.isExistingClient,
       optedOutAt: leads.optedOutAt,
@@ -271,7 +307,13 @@ async function loadConversation(tx: Transaction, organizationId: string, convers
     .where(eq(leads.id, conversation.leadId))
     .limit(1);
   const recent = await tx
-    .select({ id: messages.id, direction: messages.direction, authorType: messages.authorType, body: messages.body })
+    .select({
+      id: messages.id,
+      direction: messages.direction,
+      authorType: messages.authorType,
+      body: messages.body,
+      medical: sql<boolean>`coalesce(${messages.aiMetadata} -> 'action' ->> 'reason' = 'medical', false)`,
+    })
     .from(messages)
     .where(eq(messages.conversationId, conversationId))
     .orderBy(desc(messages.createdAt), desc(messages.id))
@@ -297,10 +339,14 @@ export async function handleInboundMessage(
   const loaded = await withTenant(organizationId, async (tx) => {
     const data = await loadConversation(tx, organizationId, conversationId);
     if (!data) return null;
-    return { ...data, snapshot: await loadKnowledgeSnapshot(tx, data.organization, now) };
+    return {
+      ...data,
+      snapshot: await loadKnowledgeSnapshot(tx, data.organization, now),
+      upcoming: data.lead ? await listUpcomingAppointments(tx, organizationId, data.lead.id, now) : [],
+    };
   });
   if (!loaded) return { status: "skipped", reason: "not_found" };
-  const { organization, conversation, lead, history, snapshot } = loaded;
+  const { organization, conversation, lead, history, snapshot, upcoming } = loaded;
   if (organization.sofiaStatus !== "ACTIVE") return { status: "skipped", reason: "sofia_inactive" };
   if (conversation.handlingMode === "HUMAN_ACTIVE") return { status: "skipped", reason: "human_active" };
 
@@ -313,121 +359,251 @@ export async function handleInboundMessage(
   const lastInbound = [...history].reverse().find((message) => message.direction === "INBOUND");
   if (turns.at(-1)?.author !== "customer" || !lastInbound) return { status: "skipped", reason: "nothing_to_answer" };
 
+  // Contact details she wrote, already on another file: the team can reach her.
+  const onAnotherFile = history.find((message) => message.authorType === "SYSTEM" && message.body?.startsWith(ALREADY_ON_FILE))?.body ?? null;
+  const lastMedical = history.findLastIndex((message) => message.medical);
+  const medicalPending = lastMedical !== -1 && !history.slice(lastMedical + 1).some((message) => message.authorType === "USER");
+
   const result = await runSofiaTurn({
     provider: options.provider,
     snapshot,
     conversation: turns,
     customer: lead
-      ? { firstName: lead.firstName, lastName: lead.lastName, email: lead.email, isExistingClient: lead.isExistingClient, optedOut: Boolean(lead.optedOutAt) }
+      ? {
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          email: lead.email,
+          isExistingClient: lead.isExistingClient,
+          optedOut: Boolean(lead.optedOutAt),
+          contactKnown: Boolean(lead.phone || lead.email || lead.whatsappId || lead.instagramUserId || onAnotherFile),
+        }
       : null,
     channel: conversation.channel,
     search: options.search ?? databaseKnowledgeSearch(organizationId),
+    agenda: databaseAgenda(organization, now),
+    upcoming,
+    medicalPending,
     humanAlreadyRequested: Boolean(conversation.humanRequestedAt),
     now,
     requestId: conversationId,
+  }).catch((error: unknown): Extract<RunTurnResult, { status: "failed" }> => {
+    // Whatever went wrong, the customer must not be left without anyone: the team is told below.
+    logger.error("SOFIA turn crashed", { err: error, organizationId, conversationId });
+    return { status: "failed", reason: "unavailable", detail: error instanceof Error ? error.message : "Unexpected error" };
   });
 
-  if (result.status === "failed") {
-    // No answer is better than a wrong one: the team takes over, and sees why.
-    await withTenant(organizationId, async (tx) => {
-      await tx.update(conversations).set({ humanRequestedAt: now, updatedAt: now }).where(eq(conversations.id, conversationId));
-      await notify(tx, {
-        organizationId,
-        type: "HUMAN_REQUESTED",
-        title: "SOFIA n'a pas pu répondre",
-        body: result.reason === "not_configured" ? "Le moteur d'IA n'est pas configuré : répondez à cette cliente." : "Répondez à cette cliente : SOFIA n'a pas pu formuler de réponse fiable.",
-        linkUrl: `/inbox?conversation=${conversationId}`,
-        entityType: "conversation",
-        entityId: conversationId,
-        recipients: "team",
-      });
-    });
-    await recordEventDetached({
-      organizationId,
-      type: "AI_ERROR",
-      level: result.reason === "unavailable" || result.reason === "not_configured" ? "ERROR" : "WARN",
-      message: `SOFIA could not answer: ${result.reason}`,
-      entityType: "conversation",
-      entityId: conversationId,
-      details: { reason: result.reason, detail: result.detail },
-    });
-    return { status: "failed", reason: result.reason };
-  }
+  if (result.status === "failed") return leaveToTeam(organizationId, conversationId, result, now);
 
-  const { turn } = result;
-  const messageId = await withTenant(organizationId, async (tx) => {
-    const [stored] = await tx
-      .insert(messages)
-      .values({
-        organizationId,
-        conversationId,
-        direction: "OUTBOUND",
-        authorType: "AI",
-        body: turn.reply,
-        status: "PENDING",
-        aiMetadata: {
-          ...result.trace,
-          language: turn.language,
+  // Known before the transaction: without the linked agendas, or past the day's cap, the team confirms.
+  const heldBack = result.turn.action.type === "booking" ? await holdBackBooking(organizationId, now) : null;
+  let stored: { messageId: string; turn: SofiaTurn; appointmentId: string | null };
+  try {
+    stored = await withTenant(organizationId, async (tx) => {
+      if (result.turn.action.type === "booking" && !lead) throw new Error("A booking needs a contact.");
+      const settled =
+        result.turn.action.type === "booking" && lead
+          ? await settleBooking(tx, { organization, conversationId, lead, snapshot, turn: result.turn, action: result.turn.action, heldBack, onAnotherFile, now })
+          : { turn: result.turn, appointmentId: null, adjustment: null };
+      const { turn } = settled;
+      const [message] = await tx
+        .insert(messages)
+        .values({
+          organizationId,
+          conversationId,
+          direction: "OUTBOUND",
+          authorType: "AI",
+          body: turn.reply,
+          status: "PENDING",
+          aiMetadata: {
+            ...result.trace,
+            language: turn.language,
+            intent: turn.intent,
+            intentLevel: turn.intentLevel,
+            action: turn.action,
+            appointmentId: settled.appointmentId,
+            guard: {
+              violations: result.violations,
+              replaced: result.replaced,
+              originalReply: result.originalReply,
+              adjustments: settled.adjustment ? [...result.adjustments, settled.adjustment] : result.adjustments,
+            },
+            searches: result.searches,
+            slotLookups: result.slotLookups,
+          },
+        })
+        .returning({ id: messages.id });
+      await tx.update(messages).set({ intent: turn.intent }).where(eq(messages.id, lastInbound.id));
+
+      const handoff = turn.action.type === "handoff" || turn.action.type === "booking_request";
+      await tx
+        .update(conversations)
+        .set({
           intent: turn.intent,
           intentLevel: turn.intentLevel,
-          action: turn.action,
-          guard: { violations: result.violations, replaced: result.replaced, originalReply: result.originalReply, adjustments: result.adjustments },
-          searches: result.searches,
-        },
-      })
-      .returning({ id: messages.id });
-    await tx.update(messages).set({ intent: turn.intent }).where(eq(messages.id, lastInbound.id));
+          language: turn.language,
+          lastMessageAt: now,
+          lastOutboundAt: now,
+          lastMessagePreview: turn.reply.slice(0, 160),
+          ...(handoff ? { humanRequestedAt: now } : {}),
+          updatedAt: now,
+        })
+        .where(eq(conversations.id, conversationId));
 
-    const handoff = turn.action.type === "handoff" || turn.action.type === "booking_request";
-    await tx
-      .update(conversations)
-      .set({
-        intent: turn.intent,
-        intentLevel: turn.intentLevel,
-        language: turn.language,
-        lastMessageAt: now,
-        lastOutboundAt: now,
-        lastMessagePreview: turn.reply.slice(0, 160),
-        ...(handoff ? { humanRequestedAt: now } : {}),
-        updatedAt: now,
-      })
-      .where(eq(conversations.id, conversationId));
-
-    if (lead) await applyLeadEffects(tx, organizationId, lead, conversation.channel, turn, stored!.id, now);
-    await notifyTeam(tx, organizationId, conversationId, lead?.id ?? null, turn);
-    await recordEvent(tx, {
-      organizationId,
-      type: "AI_RESPONSE",
-      message: `SOFIA answered (${turn.intent}, action ${turn.action.type})`,
-      entityType: "conversation",
-      entityId: conversationId,
-      durationMs: result.trace.latencyMs,
-      details: { model: result.trace.model, usage: result.trace.usage, usedFallback: result.trace.usedFallback, replaced: result.replaced, violations: result.violations.length },
+      if (lead) await applyLeadEffects(tx, organizationId, lead, conversation.channel, turn, message!.id, now);
+      await notifyTeam(tx, organizationId, conversationId, lead?.id ?? null, turn);
+      await recordEvent(tx, {
+        organizationId,
+        type: "AI_RESPONSE",
+        message: `SOFIA answered (${turn.intent}, action ${turn.action.type})`,
+        entityType: "conversation",
+        entityId: conversationId,
+        durationMs: result.trace.latencyMs,
+        details: { model: result.trace.model, usage: result.trace.usage, usedFallback: result.trace.usedFallback, replaced: result.replaced, violations: result.violations.length },
+      });
+      return { messageId: message!.id, turn, appointmentId: settled.appointmentId };
     });
-    return stored!.id;
-  });
+  } catch (error) {
+    // Nothing was written, neither the answer nor an appointment: the customer still must not be left alone.
+    logger.error("SOFIA answer could not be stored", { err: error, organizationId, conversationId });
+    return leaveToTeam(organizationId, conversationId, { reason: "unavailable", detail: error instanceof Error ? error.message : "Unexpected error" }, now);
+  }
 
   if (result.replaced) logger.warn("SOFIA reply replaced by a guard", { organizationId, conversationId, violations: result.violations });
-  return { status: "answered", messageId, turn };
+  return { status: "answered", ...stored };
+}
+
+type HeldBack = "agenda_unreadable" | "daily_limit";
+
+/** Why SOFIA must not book anything right now, if there is a reason. */
+async function holdBackBooking(organizationId: string, now: Date): Promise<HeldBack | null> {
+  if (!(await agendasAnswer(organizationId))) return "agenda_unreadable";
+  return (await consumeRateLimit("sofiaBookingsByOrganization", organizationId, { now })).allowed ? null : "daily_limit";
+}
+
+type FailedTurn = Pick<Extract<RunTurnResult, { status: "failed" }>, "reason" | "detail">;
+
+/** No answer is better than a wrong one: the team takes over, and sees why. */
+async function leaveToTeam(organizationId: string, conversationId: string, failure: FailedTurn, now: Date): Promise<InboundOutcome> {
+  await withTenant(organizationId, async (tx) => {
+    await tx.update(conversations).set({ humanRequestedAt: now, updatedAt: now }).where(eq(conversations.id, conversationId));
+    await notify(tx, {
+      organizationId,
+      type: "HUMAN_REQUESTED",
+      title: "SOFIA n'a pas pu répondre",
+      body: failure.reason === "not_configured" ? "Le moteur d'IA est indisponible (clé API ou crédit Anthropic à vérifier) : répondez à cette cliente." : "Répondez à cette cliente : SOFIA n'a pas pu formuler de réponse fiable.",
+      linkUrl: `/inbox?conversation=${conversationId}`,
+      entityType: "conversation",
+      entityId: conversationId,
+      recipients: "team",
+    });
+  });
+  await recordEventDetached({
+    organizationId,
+    type: "AI_ERROR",
+    level: failure.reason === "unavailable" || failure.reason === "not_configured" ? "ERROR" : "WARN",
+    message: `SOFIA could not answer: ${failure.reason}`,
+    entityType: "conversation",
+    entityId: conversationId,
+    details: { reason: failure.reason, detail: failure.detail },
+  });
+  return { status: "failed", reason: failure.reason };
 }
 
 type LeadRow = NonNullable<NonNullable<Awaited<ReturnType<typeof loadConversation>>>["lead"]>;
+
+type LoadedOrganization = NonNullable<Awaited<ReturnType<typeof loadConversation>>>["organization"];
+
+/**
+ * What the customer said about herself fills the blanks of her file; it never
+ * overwrites what the team entered. A phone or an email that belongs to
+ * another file stays there, and is returned for the team to see.
+ */
+async function completeLead(tx: Transaction, organizationId: string, lead: LeadRow, action: BookingAction | BookingRequestAction): Promise<string[]> {
+  const isTaken = async (condition: SQL) =>
+    (await tx.select({ id: leads.id }).from(leads).where(and(eq(leads.organizationId, organizationId), ne(leads.id, lead.id), condition)).limit(1)).length > 0;
+  const changes: Partial<typeof leads.$inferInsert> = {};
+  const elsewhere: string[] = [];
+  if (!lead.firstName && action.firstName) changes.firstName = action.firstName.slice(0, 80);
+  if (!lead.lastName && action.lastName) changes.lastName = action.lastName.slice(0, 80);
+  const email = action.email?.slice(0, 200) ?? null;
+  if (email && !lead.email) {
+    if (await isTaken(eq(leads.email, email))) elsewhere.push(email);
+    else changes.email = email;
+  }
+  const phone = action.type === "booking" ? action.phone : null;
+  if (phone && !lead.phone) {
+    if (await isTaken(eq(leads.phone, phone))) elsewhere.push(formatPhone(phone));
+    else changes.phone = phone;
+  }
+  const [service] = await tx
+    .select({ id: services.id })
+    .from(services)
+    .where(and(eq(services.organizationId, organizationId), eq(services.slug, action.serviceSlug)))
+    .limit(1);
+  if (service) changes.interestedServiceId = service.id;
+  if (Object.keys(changes).length > 0) await tx.update(leads).set(changes).where(eq(leads.id, lead.id));
+  return elsewhere;
+}
+
+/**
+ * Turns the booking SOFIA proposes into an appointment, and into the sentence
+ * that says what really happened: booked, no longer free (with other times),
+ * or left to the team.
+ */
+async function settleBooking(
+  tx: Transaction,
+  input: {
+    organization: LoadedOrganization;
+    conversationId: string;
+    lead: LeadRow;
+    snapshot: KnowledgeSnapshot;
+    turn: SofiaTurn;
+    action: BookingAction;
+    heldBack: HeldBack | null;
+    onAnotherFile: string | null;
+    now: Date;
+  },
+): Promise<{ turn: SofiaTurn; appointmentId: string | null; adjustment: string | null }> {
+  const { organization, lead, turn, action, now } = input;
+  const slot = bookingSlot(action)!;
+  const service = input.snapshot.services.find((candidate) => candidate.slug === action.serviceSlug);
+  const elsewhere = await completeLead(tx, organization.id, lead, action);
+  const contact = elsewhere.length > 0 ? `Coordonnées données, déjà sur une autre fiche : ${elsewhere.join(" · ")}` : input.onAnotherFile;
+  const notes = joinNotes(action.notes, action.isNewClient && "Première visite", contact);
+
+  const outcome = input.heldBack
+    ? ({ status: "refused", reason: input.heldBack } as const)
+    : await bookForCustomer(tx, organization, { leadId: lead.id, conversationId: input.conversationId, serviceSlug: action.serviceSlug, ...slot, notes }, now);
+
+  if (outcome.status === "booked") {
+    const reply = bookedReply(
+      turn.language,
+      { firstName: action.firstName, serviceName: service?.name ?? action.serviceSlug, ...slot },
+      { emailConfirmation: outcome.emailConfirmation, complement: turn.reply },
+    );
+    return { turn: { ...turn, reply }, appointmentId: outcome.appointmentId, adjustment: null };
+  }
+  if (outcome.status === "slot_unavailable") {
+    return {
+      turn: { ...turn, reply: slotUnavailableReply(turn.language, outcome.days, slot.time), action: { type: "none" } },
+      appointmentId: null,
+      adjustment: `créneau demandé indisponible (${slot.day} ${slot.time}) : autres horaires proposés`,
+    };
+  }
+  const reason = {
+    too_many: "déjà plusieurs rendez-vous à venir",
+    service_unavailable: "prestation retirée entre-temps",
+    daily_limit: "limite quotidienne de réservations atteinte",
+    agenda_unreadable: "un agenda relié est illisible, vérifiez l'heure avant de confirmer",
+  }[outcome.reason];
+  return { turn: { ...turn, ...toTeamRequest(action, turn.language, reason) }, appointmentId: null, adjustment: `rendez-vous laissé à l'équipe : ${reason}` };
+}
 
 async function applyLeadEffects(tx: Transaction, organizationId: string, lead: LeadRow, channel: TurnChannel, turn: SofiaTurn, messageId: string, now: Date) {
   const changes: Partial<typeof leads.$inferInsert> = { intentLevel: turn.intentLevel, language: turn.language, lastInteractionAt: now, updatedAt: now };
 
   if (turn.action.type === "booking_request") {
-    const action = turn.action;
-    // What the customer said about herself fills blanks; it never overwrites what the team entered.
-    if (!lead.firstName && action.firstName) changes.firstName = action.firstName.slice(0, 80);
-    if (!lead.lastName && action.lastName) changes.lastName = action.lastName.slice(0, 80);
-    if (!lead.email && action.email) changes.email = action.email.slice(0, 200);
-    const [service] = await tx
-      .select({ id: services.id })
-      .from(services)
-      .where(and(eq(services.organizationId, organizationId), eq(services.slug, action.serviceSlug)))
-      .limit(1);
-    if (service) changes.interestedServiceId = service.id;
+    await completeLead(tx, organizationId, lead, turn.action);
     // Only a lead still being worked moves to "booking pending".
     if (["NEW", "CONTACTED", "QUALIFIED", "HOT", "LOST", "REACTIVATION"].includes(lead.status)) {
       changes.status = "BOOKING_PENDING";
@@ -478,7 +654,7 @@ async function notifyTeam(tx: Transaction, organizationId: string, conversationI
       organizationId,
       type: "HOT_LEAD",
       title: "Demande de rendez-vous à confirmer",
-      body: bookingSummary(turn),
+      body: bookingSummary(turn.action),
       linkUrl: leadId ? `/leads/${leadId}` : linkUrl,
       entityType: "conversation",
       entityId: conversationId,

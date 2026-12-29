@@ -58,7 +58,7 @@ export function LeadOrigin({ source, channel, withLabel = false }: { source: Lea
   );
 }
 
-const AVATAR_TINTS = ["bg-sand", "bg-sofia-soft", "bg-info-soft", "bg-success-soft", "bg-warning-soft", "bg-muted"];
+const AVATAR_TINTS = ["bg-sand", "bg-canvas", "bg-sofia-soft"];
 
 function tintFor(seed: string) {
   let hash = 0;

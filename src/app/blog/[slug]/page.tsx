@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell, Hero, Section, JsonLd, ORG_LD, breadcrumb } from "@/components/site/Shell";
 import { getAllSlugs, getPost } from "@/lib/blog-posts";
+import { FOUNDER, ORG } from "@/lib/organization";
 
 type Params = { slug: string };
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title: p.title,
     description: p.description,
     alternates: { canonical: url },
-    openGraph: { title: p.title, description: p.description, type: "article", url, publishedTime: p.date },
+    openGraph: { images: ["/opengraph-image"], title: p.title, description: p.description, type: "article", url, publishedTime: p.date },
   };
 }
 
@@ -48,12 +49,9 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           mainEntityOfPage: url,
           datePublished: p.date,
           dateModified: p.date,
-          author: { "@type": "Organization", name: "Botflow", url: "https://www.botflow-ia.fr" },
-          publisher: {
-            "@type": "Organization",
-            name: "Botflow",
-            logo: { "@type": "ImageObject", url: "https://www.botflow-ia.fr/logo.png" },
-          },
+          image: "https://www.botflow-ia.fr/opengraph-image",
+          author: FOUNDER,
+          publisher: ORG,
         }}
       />
       {p.faq && p.faq.length > 0 && (
@@ -111,12 +109,12 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           </div>
         )}
         <div style={{ marginTop: 48, padding: 24, border: "1px solid rgba(122,252,165,.25)", borderRadius: 16, background: "rgba(122,252,165,.04)" }}>
-          <strong style={{ color: "#d8f5c5" }}>Vous aimez ce contenu ?</strong>
+          <strong style={{ color: "#d8f5c5" }}>Et dans votre entreprise ?</strong>
           <p style={{ marginTop: 8, color: "#cfd6cd" }}>
-            Botflow conçoit et déploie des workflows IA pour PME et startups françaises. Premier échange gratuit et sans engagement.
+            Sofia, l&apos;employée IA de BotFlow IA, répond à vos clients sur WhatsApp, Instagram et votre site, puis réserve leurs rendez-vous.
           </p>
           <Link
-            href="/#contact"
+            href="/"
             style={{
               display: "inline-flex",
               marginTop: 12,
@@ -129,7 +127,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
               fontWeight: 500,
             }}
           >
-            Discuter de mon projet →
+            Découvrir Sofia, employée IA pour PME
           </Link>
         </div>
       </Section>

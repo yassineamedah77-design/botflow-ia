@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, ORG_LD, breadcrumb, service } from "
 const URL = "https://www.botflow-ia.fr/services/prospection-ia";
 
 export const metadata: Metadata = {
-  title: "Prospection IA — Lead generation automatisée | Botflow",
+  title: "Prospection IA — Lead generation automatisée",
   description:
     "Automatisez votre prospection B2B avec l'IA : sourcing Clay, enrichissement, scoring Claude, personnalisation cold email à l'échelle. PME et startups françaises.",
   alternates: { canonical: URL },
-  openGraph: { title: "Prospection IA — Lead gen automatisée", description: "Pipeline complet sourcing + scoring + outreach IA.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Prospection IA — Lead gen automatisée", description: "Pipeline complet sourcing + scoring + outreach IA.", url: URL },
 };
 
 export default function Page() {

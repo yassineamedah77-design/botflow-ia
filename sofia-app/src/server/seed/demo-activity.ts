@@ -35,6 +35,14 @@ type MessageInsert = typeof messages.$inferInsert;
 type AppointmentInsert = typeof appointments.$inferInsert;
 type AttributionInsert = typeof revenueAttributions.$inferInsert;
 type StatusChangeInsert = typeof leadStatusChanges.$inferInsert;
+/** French contraction: "de le massage" reads "du massage", "à les injections" reads "aux injections". */
+function contracted(preposition: "à" | "de", phrase: string): string {
+  const [masculine, plural] = preposition === "à" ? ["au", "aux"] : ["du", "des"];
+  if (phrase.startsWith("le ")) return `${masculine} ${phrase.slice(3)}`;
+  if (phrase.startsWith("les ")) return `${plural} ${phrase.slice(4)}`;
+  return `${preposition} ${phrase}`;
+}
+
 type FollowupInsert = typeof followups.$inferInsert;
 type LeadStatus = NonNullable<LeadInsert["status"]>;
 type Channel = NonNullable<ConversationInsert["channel"]>;
@@ -303,7 +311,7 @@ const COPY = {
       `Bonjour ! Je voudrais des informations sur ${s.phrase} svp`,
       `Bonsoir, vous avez des disponibilités pour ${s.phrase} ?`,
       `Hello, c'est combien ${s.phrase} chez vous ?`,
-      `Bonjour, je m'intéresse à ${s.phrase}, comment ça se passe ?`,
+      `Bonjour, je m'intéresse ${contracted("à", s.phrase)}, comment ça se passe ?`,
     ],
     answer: (first: string, s: ServiceCopy) =>
       s.priceCents === null
@@ -329,7 +337,7 @@ const COPY = {
     reminderThanks: "Merci, c'est confirmé. À demain !",
     afterVisit: "Merci pour votre visite aujourd'hui ! Si vous avez la moindre question après votre soin, je reste disponible ici.",
     followUp: (first: string, s: ServiceCopy) =>
-      `Bonjour ${first}, je reviens vers vous au sujet de ${s.phrase} : il me reste quelques créneaux cette semaine. Souhaitez-vous que je vous en réserve un ?`,
+      `Bonjour ${first}, je reviens vers vous au sujet ${contracted("de", s.phrase)} : il me reste quelques créneaux cette semaine. Souhaitez-vous que je vous en réserve un ?`,
     lastFollowUp: (first: string) =>
       `Bonjour ${first}, je ne veux pas vous déranger : je reste disponible si vous souhaitez réserver plus tard. Belle journée !`,
     recoveredReply: ["Ah oui pardon j'avais complètement oublié ! Vous avez quelque chose vendredi ?", "Merci de la relance ! Oui je suis toujours intéressée", "Oui désolée, semaine chargée. Toujours partante !"],
@@ -491,6 +499,12 @@ class DemoBuilder {
   servicePhrase(service: ServiceCopy, language: Language) {
     const slug = this.ctx.services.find((candidate) => candidate.name === service.name)?.slug ?? "";
     return SERVICE_PHRASES[slug]?.[language] ?? service.name;
+  }
+
+  /** The service's own (French) name, or its translation without the article: "Depilação a laser das axilas". */
+  serviceName(service: ServiceCopy, language: Language) {
+    if (language === "fr") return service.name;
+    return capitalize(this.servicePhrase(service, language).replace(language === "pt" ? /^(o|a|os|as|uma?) / : /^(the|an?) /, ""));
   }
 
   practitionerFor(service: DemoService) {
@@ -721,7 +735,7 @@ class DemoBuilder {
     this.say(thread, chose, "CONTACT", this.rng.pick(copy.pick(this.clock.slotLabel(chosenSlot, thread.language))));
     if (options.stopAt === "choice") return chose;
     const confirmedAt = this.aiDelay(chose);
-    this.say(thread, confirmedAt, "AI", copy.confirm(thread.service, this.clock.slotLabel(chosenSlot, thread.language)));
+    this.say(thread, confirmedAt, "AI", copy.confirm({ ...thread.service, name: this.serviceName(thread.service, thread.language) }, this.clock.slotLabel(chosenSlot, thread.language)));
     return confirmedAt;
   }
 
@@ -809,7 +823,23 @@ function recentDaysAgo(rng: Random, maxDays: number, minDays = 0) {
   return Math.round(minDays + Math.pow(rng.next(), 1.15) * (maxDays - minDays));
 }
 
-function runInboundLead(builder: DemoBuilder, status: LeadStatus, variant: { recovery?: "LEAD" | "NO_SHOW"; staffBooked?: boolean }) {
+/*
+ * Missed appointments are few: left to chance, they pile up in one month and
+ * the demo announces "+1 100 %" no-shows. Their dates are set by hand, a
+ * little fewer in the last 30 days than in the 30 before.
+ */
+const NO_SHOW_DAYS_AGO = [5, 14, 24, 37, 45, 54, 71];
+/** Visits honoured after a first missed one, itself 6 to 14 days earlier. */
+const REBOOKED_VISIT_DAYS_AGO = [7, 27, 33, 40, 58, 66];
+
+interface InboundVariant {
+  recovery?: "LEAD" | "NO_SHOW";
+  staffBooked?: boolean;
+  /** Fixed date of a past appointment, instead of a random one. */
+  visitDaysAgo?: number;
+}
+
+function runInboundLead(builder: DemoBuilder, status: LeadStatus, variant: InboundVariant) {
   const { rng, clock } = builder;
   const channel = rng.weighted(CHANNEL_WEIGHTS);
   const language: Language =
@@ -826,7 +856,7 @@ function runInboundLead(builder: DemoBuilder, status: LeadStatus, variant: { rec
           ? clock.slot(rng, -rng.int(1, 2), -1)
           : status === "CANCELLED" && rng.chance(0.5)
             ? clock.slot(rng, rng.int(2, 10), 1)
-            : clock.slot(rng, -recentDaysAgo(rng, 85, 2), -1);
+            : clock.slot(rng, -(variant.visitDaysAgo ?? recentDaysAgo(rng, 85, 2)), -1);
     // Days between the first message and the appointment; recoveries need room
     // for the silence and the follow-up (or the missed first appointment).
     const leadDays =
@@ -1316,7 +1346,9 @@ export async function seedDemoActivity(tx: Transaction, ctx: DemoSeedContext): P
       const recovery = index < plan.lead ? "LEAD" : index < plan.lead + plan.noShow ? "NO_SHOW" : undefined;
       // A few clients still book by phone with the team: not attributed to SOFIA.
       const staffBooked = status === "COMPLETED" && index >= count - 6;
-      runInboundLead(builder, status, { recovery, staffBooked });
+      const visitDaysAgo =
+        status === "NO_SHOW" ? NO_SHOW_DAYS_AGO[index] : status === "COMPLETED" && recovery === "NO_SHOW" ? REBOOKED_VISIT_DAYS_AGO[index - plan.lead] : undefined;
+      runInboundLead(builder, status, { recovery, staffBooked, visitDaysAgo });
     }
   }
   runHumanRequests(builder);

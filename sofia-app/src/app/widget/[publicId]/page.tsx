@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { WidgetChat } from "@/components/widget/widget-chat";
 import { fillText, pickWidgetLanguage, WIDGET_TEXTS, whatsappDigits } from "@/lib/widget";
+import { readDemoTrial } from "@/server/demo/trial";
 import { isWidgetOpen, loadPublicWidget } from "@/server/widget/public";
 
 export const metadata: Metadata = {
@@ -24,7 +25,7 @@ export default async function WidgetPage(props: PageProps<"/widget/[publicId]">)
   if (!widget || !isWidgetOpen(widget)) {
     const language = pickWidgetLanguage(requested ? [requested] : [], ["fr", "pt", "en"], "fr");
     return (
-      <main lang={language} className="flex h-dvh items-center justify-center bg-[#faf8f5] p-8 text-center">
+      <main lang={language} className="flex h-dvh items-center justify-center bg-[#f6f5f3] p-8 text-center">
         <p className="max-w-60 text-sm leading-relaxed text-muted-foreground">{WIDGET_TEXTS[language].unavailable}</p>
       </main>
     );
@@ -47,6 +48,7 @@ export default async function WidgetPage(props: PageProps<"/widget/[publicId]">)
       whatsapp={widget.settings.whatsappButton ? whatsappDigits(widget.whatsappNumber) : null}
       privacyUrl={widget.settings.privacyUrl}
       pageUrl={typeof search.page === "string" ? search.page.slice(0, 500) : null}
+      trial={await readDemoTrial(widget.organizationId)}
     />
   );
 }

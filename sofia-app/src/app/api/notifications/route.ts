@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getActionTenant } from "@/server/auth/dal";
+import { runAutomationsWhileActive } from "@/server/automations/triggers";
 import { withTenant } from "@/server/db/context";
 import { isAppError } from "@/server/errors";
 import { logger } from "@/server/observability/logger";
@@ -20,6 +21,7 @@ export async function GET() {
   try {
     const ctx = await getActionTenant();
     const feed = await withTenant(ctx.organization.id, (tx) => getShellFeed(tx, ctx.organization.id, ctx.user.id));
+    runAutomationsWhileActive(ctx.organization.id);
     return NextResponse.json(feed, { headers: { "Cache-Control": "no-store" } });
   } catch (caught) {
     if (isAppError(caught)) return error(caught.message, caught.code === "UNAUTHENTICATED" ? 401 : 403);

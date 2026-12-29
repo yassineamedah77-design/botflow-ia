@@ -15,7 +15,7 @@ const PLANS = [
     key: "STARTER",
     name: "Starter",
     tagline: "SOFIA sur votre site",
-    features: ["Widget site web", "Knowledge Base", "Inbox et CRM"],
+    features: ["SOFIA sur votre site", "Knowledge Base", "Inbox et CRM"],
   },
   {
     key: "GROWTH",
@@ -51,9 +51,9 @@ export default async function BillingPage() {
       <PageHeader title="Facturation" description="Votre formule SOFIA et la gestion de l'abonnement." />
       <Alert variant="info" className="mb-8">
         <LockIcon aria-hidden />
-        <AlertDescription className="text-info/85">
-          Le paiement en ligne (Stripe) et le changement de formule depuis l&apos;application arrivent en phase 10. D&apos;ici
-          là, la formule est gérée avec l&apos;équipe BotFlow IA.
+        <AlertDescription>
+          Votre formule est gérée directement avec l&apos;équipe BotFlow IA : pour en changer, écrivez-nous. Le paiement en ligne n&apos;est pas
+          encore ouvert.
         </AlertDescription>
       </Alert>
       <div className="grid gap-5 md:grid-cols-3">

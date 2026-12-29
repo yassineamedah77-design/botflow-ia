@@ -145,6 +145,7 @@ export async function getReactivationOverview(tx: Transaction, organizationId: s
       startedAt: campaigns.startedAt,
       completedAt: campaigns.completedAt,
       recipients: count(campaignRecipients.id),
+      sent: sql<number>`count(${campaignRecipients.sentAt})`.mapWith(Number),
       replied: sql<number>`count(*) filter (where ${campaignRecipients.repliedAt} is not null and ${campaignRecipients.status} <> 'OPTED_OUT')`.mapWith(Number),
       booked: sql<number>`count(*) filter (where ${campaignRecipients.status} = 'BOOKED')`.mapWith(Number),
       optedOut: sql<number>`count(*) filter (where ${campaignRecipients.status} = 'OPTED_OUT')`.mapWith(Number),

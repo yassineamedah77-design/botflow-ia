@@ -26,7 +26,7 @@ export const LEAD_STATUS_META: Record<LeadStatus, { label: string; description: 
   CONTACTED: { label: "Contacté", description: "SOFIA ou l'équipe a répondu.", tone: "outline" },
   QUALIFIED: { label: "Qualifié", description: "Besoin et prestation identifiés.", tone: "outline" },
   HOT: { label: "Chaud", description: "Forte intention de réserver.", tone: "sofia" },
-  BOOKING_PENDING: { label: "Réservation en cours", description: "Créneau choisi, à finaliser.", tone: "warning" },
+  BOOKING_PENDING: { label: "Réservation en cours", description: "Demande reçue, horaire à confirmer.", tone: "warning" },
   BOOKED: { label: "RDV pris", description: "Rendez-vous réservé.", tone: "success" },
   SHOWED: { label: "Venu·e", description: "Présent·e au rendez-vous.", tone: "success" },
   NO_SHOW: { label: "No-show", description: "Absent·e au rendez-vous.", tone: "destructive" },
@@ -125,6 +125,6 @@ export const CONSENT_SOURCE_LABELS: Record<string, string> = {
   client_file_import: "Fichier clients importé",
   staff_manual: "Saisi par l'équipe",
   stop_keyword: "Réponse STOP",
-  widget_checkbox: "Case cochée sur le widget",
+  widget_checkbox: "Case cochée sur votre site",
   whatsapp_optin: "Accord donné sur WhatsApp",
 };

@@ -13,7 +13,9 @@ import { NotificationBell, useShellFeed } from "./notification-bell";
 import { SidebarContent, type ShellActions, type ShellData } from "./sidebar";
 
 /**
- * Application frame: fixed sidebar on desktop, drawer on tablet and mobile.
+ * Application frame. On desktop the sidebar lies on the canvas and the page is
+ * a sheet of paper beside it; on tablet and mobile the page takes the screen
+ * and the sidebar becomes a drawer.
  */
 export function AppShell({
   data,
@@ -32,14 +34,15 @@ export function AppShell({
   const bell = (align: "start" | "end") => <NotificationBell feed={feed} onOpen={() => void refresh()} onRead={read} align={align} />;
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-sidebar-border bg-sidebar lg:block">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:bg-canvas">
+      <aside className="sticky top-0 hidden h-dvh bg-sidebar lg:block">
         <SidebarContent data={data} actions={actions} inboxUnread={feed.inboxUnread} bell={bell("start")} />
       </aside>
 
-      <div className="flex min-w-0 flex-col">
+      {/* A page rendering [data-fullbleed] (the inbox) fills the sheet: it scrolls inside, not the document. */}
+      <div className="flex min-h-dvh min-w-0 flex-col bg-background has-[[data-fullbleed]]:h-dvh lg:my-2 lg:mr-2 lg:min-h-[calc(100dvh-1rem)] lg:overflow-clip lg:rounded-2xl lg:shadow-sm lg:ring-1 lg:ring-foreground/6 lg:has-[[data-fullbleed]]:h-[calc(100dvh-1rem)]">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md lg:hidden">
-          <Link href="/dashboard" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
+          <Link href="/dashboard" className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Logo size="sm" />
           </Link>
           <div className="flex items-center gap-1">
@@ -61,9 +64,8 @@ export function AppShell({
 
         {banner}
 
-        {/* A page rendering [data-fullbleed] (the inbox) takes the whole area, without padding or max width. */}
-        <main id="main" className="flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-10 has-[[data-fullbleed]]:p-0">
-          <div className="mx-auto w-full max-w-6xl animate-in duration-300 fade-in has-[[data-fullbleed]]:max-w-none">{children}</div>
+        <main id="main" className="min-h-0 flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-9 has-[[data-fullbleed]]:p-0">
+          <div className="mx-auto w-full max-w-[72rem] animate-in duration-200 fade-in has-[[data-fullbleed]]:h-full has-[[data-fullbleed]]:max-w-none">{children}</div>
         </main>
       </div>
     </div>

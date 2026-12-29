@@ -15,6 +15,10 @@ export interface EmailMessage {
   text: string;
   /** Template name, for logs and provider analytics. */
   template: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
+  /** An event for the reader's own agenda (iCal), shown as an invitation by Gmail, Outlook and Apple Mail. */
+  calendar?: { method: "REQUEST" | "CANCEL"; content: string };
 }
 
 export interface EmailTransport {
@@ -37,7 +41,9 @@ class SmtpTransport implements EmailTransport {
       subject: message.subject,
       html: message.html,
       text: message.text,
-      headers: { "X-Sofia-Template": message.template },
+      replyTo: message.replyTo,
+      headers: { ...message.headers, "X-Sofia-Template": message.template },
+      icalEvent: message.calendar && { ...message.calendar, filename: "rendez-vous.ics" },
     });
     return { messageId: info.messageId };
   }

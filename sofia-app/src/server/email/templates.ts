@@ -23,12 +23,12 @@ export function escapeHtml(value: string) {
 }
 
 const COLORS = {
-  background: "#FAF8F5",
+  background: "#F4F3F1",
   card: "#FFFFFF",
-  ink: "#141413",
-  muted: "#6F6A62",
-  border: "#E8E1D6",
-  accent: "#D97757",
+  ink: "#171415",
+  muted: "#6B6566",
+  border: "#E4E1DE",
+  accent: "#E0552B",
 };
 
 interface LayoutOptions {
@@ -61,7 +61,7 @@ function layout({ preheader, heading, paragraphs, action, footnote }: LayoutOpti
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${COLORS.background};padding:40px 16px;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
-      <tr><td style="padding:0 4px 20px;font-size:15px;font-weight:700;letter-spacing:0.08em;color:${COLORS.ink};">
+      <tr><td style="padding:0 4px 20px;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.ink};">
         SOFIA<span style="color:${COLORS.accent};">.</span>
       </td></tr>
       <tr><td style="background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:16px;padding:32px 28px;">
@@ -70,6 +70,57 @@ function layout({ preheader, heading, paragraphs, action, footnote }: LayoutOpti
       </td></tr>
       <tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.5;color:${COLORS.muted};">
         SOFIA by BotFlow IA · Email automatique, merci de ne pas y répondre.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+}
+
+interface CustomerLayoutOptions {
+  language: string;
+  senderName: string;
+  preheader: string;
+  heading: string;
+  /** Already escaped. */
+  paragraphs: string[];
+  details: Array<{ label: string; value: string }>;
+  action?: { label: string; url: string };
+  sentBy: string;
+  unsubscribe?: { label: string; url: string };
+}
+
+/** Emails to an establishment's own clients: its name, not SOFIA's, at the top. */
+export function customerLayout(options: CustomerLayoutOptions) {
+  const paragraph = (value: string) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${COLORS.ink};">${value}</p>`;
+  const details = options.details.length
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:4px 0 20px;background:${COLORS.background};border-radius:12px;">${options.details
+        .map(
+          (detail) =>
+            `<tr><td style="padding:11px 16px;font-size:13px;color:${COLORS.muted};vertical-align:top;width:92px;">${escapeHtml(detail.label)}</td><td style="padding:11px 16px 11px 0;font-size:15px;line-height:1.45;font-weight:600;color:${COLORS.ink};">${escapeHtml(detail.value)}</td></tr>`,
+        )
+        .join("")}</table>`
+    : "";
+  const action = options.action
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:4px 0 8px;"><tr><td style="border-radius:10px;background:${COLORS.ink};"><a href="${escapeHtml(options.action.url)}" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:${COLORS.background};text-decoration:none;">${escapeHtml(options.action.label)}</a></td></tr></table>`
+    : "";
+  const [first = "", second = "", ...others] = options.paragraphs;
+  return `<!doctype html>
+<html lang="${escapeHtml(options.language)}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(options.heading)}</title></head>
+<body style="margin:0;padding:0;background:${COLORS.background};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(options.preheader)}</span>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${COLORS.background};padding:40px 16px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
+      <tr><td style="padding:0 4px 20px;font-size:16px;font-weight:600;color:${COLORS.ink};">${escapeHtml(options.senderName)}</td></tr>
+      <tr><td style="background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:16px;padding:32px 28px;">
+        <h1 style="margin:0 0 20px;font-size:21px;line-height:1.3;font-weight:600;color:${COLORS.ink};">${escapeHtml(options.heading)}</h1>
+        ${paragraph(first)}${second ? paragraph(second) : ""}${details}${others.map(paragraph).join("")}${action}
+      </td></tr>
+      <tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.6;color:${COLORS.muted};">
+        ${escapeHtml(options.sentBy)}${options.unsubscribe ? `<br><a href="${escapeHtml(options.unsubscribe.url)}" style="color:${COLORS.muted};">${escapeHtml(options.unsubscribe.label)}</a>` : ""}
       </td></tr>
     </table>
   </td></tr>
@@ -189,5 +240,38 @@ export function passwordChangedEmail(input: { name: string; supportEmail?: strin
       "Le mot de passe de votre compte SOFIA vient d'être modifié et vos autres sessions ont été déconnectées.",
       "Si vous n'êtes pas à l'origine de ce changement, réinitialisez immédiatement votre mot de passe depuis la page de connexion.",
     ]),
+  };
+}
+
+const INVITATION_NEWS = {
+  booked: { subject: "Nouveau rendez-vous", heading: "Un rendez-vous de plus dans votre agenda", line: "a été pris. Acceptez l'invitation pour bloquer l'heure dans votre agenda." },
+  changed: { subject: "Rendez-vous modifié", heading: "Un rendez-vous a changé", line: "a été modifié. Votre agenda se met à jour avec cette invitation." },
+  cancelled: { subject: "Rendez-vous annulé", heading: "Un rendez-vous est annulé", line: "est annulé. L'heure redevient libre dans votre agenda." },
+} as const;
+
+/** To the person of the team whose agenda follows the platform. The calendar file travels with it. */
+export function calendarInvitationEmail(input: {
+  news: keyof typeof INVITATION_NEWS;
+  bySofia: boolean;
+  title: string;
+  when: string;
+  practitioner: string | null;
+  phone: string | null;
+  url: string;
+}): RenderedEmail {
+  const news = INVITATION_NEWS[input.news];
+  const intro = input.news === "booked" && input.bySofia ? "Ce rendez-vous a été pris par SOFIA. Acceptez l'invitation pour bloquer l'heure dans votre agenda." : `Ce rendez-vous ${news.line}`;
+  const details = [input.title, input.when, input.practitioner && `Avec ${input.practitioner}`, input.phone && `Téléphone : ${input.phone}`].filter((value): value is string => Boolean(value));
+  return {
+    template: "calendar_invitation",
+    subject: `${news.subject} : ${input.title}, ${input.when}`,
+    html: layout({
+      preheader: `${input.title}, ${input.when}`,
+      heading: news.heading,
+      paragraphs: [intro, `<strong>${details.map(escapeHtml).join("<br>")}</strong>`],
+      action: { label: "Ouvrir dans SOFIA", url: input.url },
+      footnote: "Pour déplacer ou annuler ce rendez-vous, faites-le dans SOFIA : votre agenda suivra. Vous choisissez qui reçoit ces emails dans Paramètres, puis Agendas.",
+    }),
+    text: text([intro, "", ...details, "", "Ouvrir dans SOFIA :", input.url, "", "Pour déplacer ou annuler ce rendez-vous, faites-le dans SOFIA : votre agenda suivra."]),
   };
 }

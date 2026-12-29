@@ -4,11 +4,11 @@ import { Shell, Hero, Section, CTA, JsonLd, breadcrumb } from "@/components/site
 const URL = "https://www.botflow-ia.fr/agence-automatisation-ia-paris";
 
 export const metadata: Metadata = {
-  title: "Agence automatisation IA Paris — Botflow",
+  title: "Agence automatisation IA Paris",
   description:
     "Agence d'automatisation IA basée à Paris. Workflows n8n + Claude, agents IA sur-mesure, formation. Accompagnement PME et startups en Île-de-France et toute la France.",
   alternates: { canonical: URL },
-  openGraph: { title: "Agence automatisation IA Paris", description: "Botflow accompagne les PME parisiennes.", url: URL },
+  openGraph: { images: ["/opengraph-image"], title: "Agence automatisation IA Paris", description: "Botflow accompagne les PME parisiennes.", url: URL },
 };
 
 const localBusinessLd = {
@@ -16,7 +16,7 @@ const localBusinessLd = {
   "@type": "ProfessionalService",
   name: "Botflow — Agence Automatisation IA Paris",
   url: URL,
-  image: "https://www.botflow-ia.fr/og-cover.jpg",
+  image: "https://www.botflow-ia.fr/opengraph-image",
   email: "contact.botflow@gmail.com",
   priceRange: "€€",
   address: {

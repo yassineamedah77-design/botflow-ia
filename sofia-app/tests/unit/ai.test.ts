@@ -30,6 +30,9 @@ const guardContext = (overrides: Partial<Parameters<typeof applyGuards>[1]> = {}
   searchHits: [],
   customerEmail: null,
   customerText: "",
+  contactKnown: false,
+  bookingKnown: false,
+  medicalPending: false,
   ...overrides,
 });
 
@@ -289,6 +292,8 @@ describe("prompt", () => {
       customer: null,
       openingMessages: ["Bonjour Sarah, cela fait trois mois depuis votre dernier soin."],
       humanAlreadyRequested: false,
+      upcoming: [],
+      medicalPending: false,
     });
     expect(context).toContain("Nous sommes le mercredi 14 octobre 2026 à 17:05");
     expect(context).toContain("Un membre de l'équipe teste tes réponses");
@@ -318,7 +323,7 @@ describe("structured output schema", () => {
     expect(schema.required).toEqual(["reply", "language", "intent", "intentLevel", "action"]);
     expect(schema.properties.intent!.enum).toContain("MEDICAL_QUESTION");
     const variants = schema.properties.action!.anyOf!;
-    expect(variants).toHaveLength(4);
+    expect(variants).toHaveLength(5);
     const booking = variants.find((variant) => variant.properties.type!.const === "booking_request")!;
     expect(booking.required).toContain("email");
     expect(booking.properties.email!.type).toEqual(["string", "null"]);
@@ -347,7 +352,7 @@ describe("structured output schema", () => {
     walk(toStrictJsonSchema(sofiaTurnSchema), "answer");
 
     const provider = new QueueProvider([turn()]);
-    await runSofiaTurn({ provider, snapshot: luminaSnapshot(), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [] });
+    await runSofiaTurn({ provider, snapshot: luminaSnapshot(), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [], agenda: null });
     walk(provider.requests[0]!.tools[0]!.inputSchema as Record<string, unknown>, "search_knowledge_base");
     expect(problems).toEqual([]);
   });
@@ -379,6 +384,7 @@ describe("orchestrator", () => {
       customer: null,
       channel: "TEST",
       search: memoryKnowledgeSearch([LUMINA_GIFT_CARD_DOCUMENT]),
+      agenda: null,
     });
     expect(result.status).toBe("answered");
     if (result.status !== "answered") return;
@@ -390,12 +396,12 @@ describe("orchestrator", () => {
 
   it("offers no tool without documents", async () => {
     const provider = new QueueProvider([turn()]);
-    await runSofiaTurn({ provider, snapshot: luminaSnapshot({ documentCount: 0 }), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [] });
+    await runSofiaTurn({ provider, snapshot: luminaSnapshot({ documentCount: 0 }), conversation: [{ author: "customer", text: "Bonjour" }], customer: null, channel: "TEST", search: async () => [], agenda: null });
     expect(provider.requests[0]!.tools).toEqual([]);
   });
 
   it("reports an unavailable or missing model instead of answering", async () => {
-    const input = { snapshot: luminaSnapshot(), conversation: [{ author: "customer" as const, text: "Bonjour" }], customer: null, channel: "TEST" as const, search: async () => [] };
+    const input = { snapshot: luminaSnapshot(), conversation: [{ author: "customer" as const, text: "Bonjour" }], customer: null, channel: "TEST" as const, search: async () => [], agenda: null };
     expect(await runSofiaTurn({ ...input, provider: null })).toMatchObject({ status: "failed", reason: "not_configured" });
     expect(await runSofiaTurn({ ...input, provider: new QueueProvider([new LlmUnavailableError("down")]) })).toMatchObject({ status: "failed", reason: "unavailable" });
   });
@@ -424,7 +430,7 @@ describe("providers", () => {
       id: "msg",
       type: "message",
       role: "assistant",
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-6",
       stop_reason: "end_turn",
       content: [],
       usage: { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 80, cache_creation_input_tokens: 0 },
@@ -449,7 +455,7 @@ describe("providers", () => {
       return responses.shift()!;
     });
     const client = { beta: { messages: { create } } } as unknown as Anthropic;
-    const provider = new AnthropicProvider({ apiKey: "test-key-not-used-000000", model: "claude-opus-5-5", effort: "medium", client });
+    const provider = new AnthropicProvider({ apiKey: "test-key-not-used-000000", model: "claude-sonnet-5-6", effort: "medium", client });
 
     const result = await provider.generate(request);
     expect(result.output.reply).toBe("Bonjour, que puis-je pour vous ?");
@@ -462,7 +468,7 @@ describe("providers", () => {
     expect(first.system![2]).toEqual({ type: "text", text: "Contexte" });
     expect(first.tools![0]).toMatchObject({ name: "search_knowledge_base", strict: true });
     expect(first.output_config).toMatchObject({ effort: "medium", format: { type: "json_schema" } });
-    expect(first).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"] });
+    expect(first).toMatchObject({ model: "claude-sonnet-5-6", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"] });
     expect(first.messages[1]).toEqual({ role: "assistant", content: "[Message écrit par l'équipe de l'établissement]\nBonjour, l'équipe ici." });
     // What the default model rejects with a 400: forced tool choice, sampling parameters,
     // a thinking budget, an assistant prefill.
@@ -479,6 +485,29 @@ describe("providers", () => {
     await expect(new AnthropicProvider({ apiKey: "x".repeat(24), model: "m", effort: "low", client: refusing }).generate(request)).rejects.toMatchObject({ reason: "refusal" });
     const invalid = { beta: { messages: { create: vi.fn().mockResolvedValue(message({ content: [{ type: "text", text: '{"reply":"x"}' }] as never })) } } } as unknown as Anthropic;
     await expect(new AnthropicProvider({ apiKey: "x".repeat(24), model: "m", effort: "low", client: invalid }).generate(request)).rejects.toMatchObject({ reason: "invalid_output" });
+  });
+
+  it("asks for no server-side fallback on the Haiku family, which has none", async () => {
+    const answer = message({ model: "test-haiku", content: [{ type: "text", text: JSON.stringify(turn({ reply: "Bonjour" })) }] as never });
+    const create = vi.fn().mockResolvedValue(answer);
+    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const onUsage = vi.fn();
+    const result = await new AnthropicProvider({ apiKey: "x".repeat(24), model: "test-haiku", effort: "low", client, onUsage }).generate(request);
+    expect(result.usedFallback).toBe(false);
+    expect(create.mock.calls[0]![0]).not.toHaveProperty("fallbacks");
+    expect(create.mock.calls[0]![0]).not.toHaveProperty("betas");
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith({ inputTokens: 100, outputTokens: 20, cacheReadTokens: 80, cacheWriteTokens: 0 }, "test-haiku");
+  });
+
+  it("asks once more when the API could not enforce the schema, then gives up", async () => {
+    const failed = message({ stop_reason: "schema_enforcement_failed" as never, content: [{ type: "text", text: "{" }] as never });
+    const good = message({ content: [{ type: "text", text: JSON.stringify(turn({ reply: "Bonjour" })) }] as never });
+    const provider = (create: unknown) =>
+      new AnthropicProvider({ apiKey: "x".repeat(24), model: "m", effort: "low", client: { beta: { messages: { create } } } as unknown as Anthropic });
+    await expect(provider(vi.fn().mockResolvedValueOnce(failed).mockResolvedValueOnce(good)).generate(request)).resolves.toMatchObject({ output: { reply: "Bonjour" } });
+    const always = vi.fn().mockResolvedValue(failed);
+    await expect(provider(always).generate(request)).rejects.toMatchObject({ reason: "invalid_output" });
+    expect(always).toHaveBeenCalledTimes(2);
   });
 
   it("falls back to the next model only when one is unavailable", async () => {
@@ -500,6 +529,6 @@ describe("providers", () => {
     const base = { APP_URL: "https://app.example", DATABASE_URL: "postgres://x@localhost/db", ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64") };
     expect(() => parseEnv({ ...base, APP_ENV: "staging", AI_PROVIDER: "scripted" })).toThrow(/AI_PROVIDER/);
     expect(parseEnv({ ...base, APP_ENV: "test", AI_PROVIDER: "scripted" }).AI_PROVIDER).toBe("scripted");
-    expect(parseEnv(base)).toMatchObject({ AI_PROVIDER: "anthropic", SOFIA_AI_MODEL: "claude-opus-5-5", SOFIA_AI_EFFORT: "medium" });
+    expect(parseEnv(base)).toMatchObject({ AI_PROVIDER: "anthropic", SOFIA_AI_MODEL: "claude-sonnet-5-6", SOFIA_AI_EFFORT: "medium" });
   });
 });

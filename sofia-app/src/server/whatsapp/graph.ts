@@ -10,6 +10,11 @@ import { env } from "@/server/env";
  * fails at once with Meta's own error code, which the callers translate.
  */
 
+/** A customer is known by her number, or by a business-scoped user id when WhatsApp hides it. */
+export function isWhatsappNumber(id: string) {
+  return /^\d+$/.test(id);
+}
+
 export interface GraphOptions {
   accessToken: string;
   fetch?: typeof fetch;
@@ -129,11 +134,16 @@ function sentMessageId(result: SendResult): string {
   return id;
 }
 
+/** A phone number goes in `to`; a business-scoped user id ("FR.1349…") only works in `recipient`. */
+function recipientOf(id: string) {
+  return isWhatsappNumber(id) ? { to: id } : { recipient: id };
+}
+
 export async function sendTextMessage(phoneNumberId: string, to: string, body: string, options: GraphOptions): Promise<string> {
   const result = await graphRequest<SendResult>("POST", `${encodeURIComponent(phoneNumberId)}/messages`, options, {
     messaging_product: "whatsapp",
     recipient_type: "individual",
-    to,
+    ...recipientOf(to),
     type: "text",
     // Links stay links, without a preview card SOFIA did not choose.
     text: { body, preview_url: false },
@@ -154,7 +164,7 @@ export async function sendTemplateMessage(phoneNumberId: string, to: string, tem
   const result = await graphRequest<SendResult>("POST", `${encodeURIComponent(phoneNumberId)}/messages`, options, {
     messaging_product: "whatsapp",
     recipient_type: "individual",
-    to,
+    ...recipientOf(to),
     type: "template",
     template: {
       name: template.name,

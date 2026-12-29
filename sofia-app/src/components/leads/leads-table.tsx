@@ -86,7 +86,7 @@ export function LeadsTable({
   const valueOf = (lead: LeadListRow) => (spentView ? lead.lifetimeValueCents : lead.potentialValueCents);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       {/* Desktop: table */}
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">

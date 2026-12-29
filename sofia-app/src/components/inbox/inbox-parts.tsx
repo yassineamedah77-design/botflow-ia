@@ -1,16 +1,16 @@
-import { BotIcon, CalendarPlusIcon, ExternalLinkIcon, RepeatIcon, SearchIcon, UserRoundIcon } from "lucide-react";
+import { BotIcon, CalendarPlusIcon, ExternalLinkIcon, SearchIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
 import type * as React from "react";
 
+import { FollowUpButton } from "@/components/automations/follow-up-button";
 import { LeadAssigneeSelect, LeadNotes } from "@/components/leads/lead-actions";
 import { ChannelIcon, LeadAvatar, LeadStatusBadge } from "@/components/leads/lead-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CHANNELS, CHANNEL_LABELS, LEAD_SOURCE_LABELS } from "@/lib/crm";
-import { formatCurrency, formatRelativeTime } from "@/lib/format";
+import { formatCurrency, formatRelativeTime, keepTogether } from "@/lib/format";
 import { INBOX_VIEWS, INBOX_VIEW_LABELS, inboxQuery, type InboxFilters } from "@/lib/inbox-filters";
 import type { ConversationThread, InboxItem } from "@/server/services/inbox";
 
@@ -44,7 +44,7 @@ export function ConversationList({
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input type="search" name="q" defaultValue={filters.q} placeholder="Rechercher" aria-label="Rechercher une conversation" className="h-9 pl-9" />
         </form>
-        <nav aria-label="Filtres" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5">
+        <nav aria-label="Filtres" className="flex flex-wrap gap-1.5">
           {INBOX_VIEWS.map((view) => (
             <Link
               key={view}
@@ -61,14 +61,14 @@ export function ConversationList({
             </Link>
           ))}
         </nav>
-        <nav aria-label="Canaux" className="-mx-4 flex gap-1 overflow-x-auto px-4">
+        <nav aria-label="Canaux" className="-mx-1.5 flex flex-wrap gap-0.5">
           {[null, ...CHANNELS].map((channel) => (
             <Link
               key={channel ?? "all"}
               href={inboxQuery({ ...filters, conversation: null, before: null }, { channel })}
               aria-current={filters.channel === channel ? "page" : undefined}
               className={cn(
-                "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground",
+                "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground",
                 filters.channel === channel && "bg-muted font-medium text-foreground",
               )}
             >
@@ -95,10 +95,10 @@ export function ConversationList({
                   selected && "bg-sofia-soft/60 hover:bg-sofia-soft/60",
                 )}
               >
-                <span className="relative">
+                <span className="relative self-start">
                   <LeadAvatar name={item.name} seed={item.leadId} />
-                  <span className="absolute -right-1 -bottom-1 rounded-full bg-card p-0.5">
-                    <ChannelIcon channel={item.channel} className="[&_svg]:size-3.5" />
+                  <span className="absolute -right-1.5 -bottom-1.5 flex rounded-full bg-card p-0.5">
+                    <ChannelIcon channel={item.channel} className="[&_svg]:size-3" />
                   </span>
                 </span>
                 <span className="min-w-0 flex-1">
@@ -108,11 +108,19 @@ export function ConversationList({
                       {item.lastMessageAt ? formatRelativeTime(item.lastMessageAt, now) : ""}
                     </span>
                   </span>
-                  <span className={cn("mt-0.5 line-clamp-2 text-xs leading-relaxed", item.unreadCount > 0 ? "text-foreground" : "text-muted-foreground")}>
-                    {item.lastAuthor === "AI" ? "SOFIA : " : item.lastAuthor === "USER" ? "Équipe : " : null}
-                    {item.preview}
+                  <span className="mt-0.5 flex items-start gap-2">
+                    <span className={cn("line-clamp-2 min-w-0 flex-1 text-xs leading-relaxed", item.unreadCount > 0 ? "text-foreground" : "text-muted-foreground")}>
+                      {item.lastAuthor === "AI" ? "SOFIA : " : item.lastAuthor === "USER" ? "Équipe : " : null}
+                      {item.preview}
+                    </span>
+                    {item.unreadCount > 0 ? (
+                      <span className="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-sofia-strong px-1 text-[0.6875rem] font-medium text-white tabular">
+                        {item.unreadCount}
+                        <span className="sr-only"> non lu{item.unreadCount > 1 ? "s" : ""}</span>
+                      </span>
+                    ) : null}
                   </span>
-                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
                     {item.humanRequested ? <Badge variant="destructive">Humain requis</Badge> : null}
                     {item.handlingMode === "HUMAN_ACTIVE" ? (
                       <Badge variant="outline">
@@ -122,12 +130,6 @@ export function ConversationList({
                     ) : null}
                     {item.leadStatus === "HOT" || item.leadStatus === "BOOKING_PENDING" || item.leadStatus === "NO_SHOW" ? (
                       <LeadStatusBadge status={item.leadStatus} />
-                    ) : null}
-                    {item.unreadCount > 0 ? (
-                      <span className="ml-auto inline-flex size-5 items-center justify-center rounded-full bg-sofia text-[0.625rem] font-semibold text-white tabular">
-                        {item.unreadCount}
-                        <span className="sr-only"> non lu{item.unreadCount > 1 ? "s" : ""}</span>
-                      </span>
                     ) : null}
                   </span>
                 </span>
@@ -176,7 +178,7 @@ export function MessageList({ thread, now, timeZone }: { thread: ConversationThr
         return (
           <li key={message.id} className="grid gap-2">
             {separator ? (
-              <div className="my-3 text-center text-[0.6875rem] font-medium tracking-wide text-muted-foreground uppercase first-letter:uppercase">{separator}</div>
+              <div className="my-3 text-center text-xs text-muted-foreground first-letter:uppercase">{separator}</div>
             ) : null}
             {message.authorType === "SYSTEM" ? (
               <p className="mx-auto max-w-md rounded-full bg-muted px-3 py-1 text-center text-xs text-muted-foreground">{message.body}</p>
@@ -204,7 +206,7 @@ export function MessageList({ thread, now, timeZone }: { thread: ConversationThr
                     message.status === "FAILED" && "ring-1 ring-destructive",
                   )}
                 >
-                  {message.body}
+                  {keepTogether(message.body ?? "")}
                 </div>
                 <span className={cn("px-1 text-[0.6875rem] text-muted-foreground", message.status === "FAILED" && "font-medium text-destructive")}>
                   {time(message.createdAt)}
@@ -228,6 +230,8 @@ export function ContactPanel({
   timeZone,
   currency,
   canWrite,
+  canReply,
+  followUpObstacle,
   members,
   currentUserId,
   canDeleteNotes,
@@ -237,6 +241,9 @@ export function ContactPanel({
   timeZone: string;
   currency: string;
   canWrite: boolean;
+  canReply: boolean;
+  /** Why this contact cannot receive a follow-up email, if so. */
+  followUpObstacle: string | null;
   members: Array<{ id: string; name: string }>;
   currentUserId: string;
   canDeleteNotes: boolean;
@@ -276,32 +283,23 @@ export function ContactPanel({
       </dl>
 
       <div className="grid gap-2">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Actions</p>
+        <p className="text-sm font-medium">Actions</p>
         <div className="grid grid-cols-2 gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} className="rounded-lg">
-                <Button variant="outline" size="sm" className="w-full" disabled>
-                  <CalendarPlusIcon aria-hidden />
-                  Créer RDV
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>L&apos;agenda et la prise de rendez-vous arrivent en phase 7.</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} className="rounded-lg">
-                <Button variant="outline" size="sm" className="w-full" disabled>
-                  <RepeatIcon aria-hidden />
-                  Relancer
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>Les relances automatiques arrivent en phase 8. Vous pouvez déjà prendre la conversation et répondre.</TooltipContent>
-          </Tooltip>
+          {canWrite ? (
+            <Button variant="outline" size="sm" className="w-full" asChild>
+              <Link href={`/appointments?lead=${lead.id}`}>
+                <CalendarPlusIcon aria-hidden />
+                Créer RDV
+              </Link>
+            </Button>
+          ) : null}
+          {canReply ? <FollowUpButton leadId={lead.id} obstacle={followUpObstacle} /> : null}
         </div>
-        {canWrite ? <LeadAssigneeSelect leadId={lead.id} assigneeId={lead.assignedToUserId} members={members} /> : null}
+        {canWrite ? (
+          <div className="*:data-[slot=select-trigger]:w-full">
+            <LeadAssigneeSelect leadId={lead.id} assigneeId={lead.assignedToUserId} members={members} />
+          </div>
+        ) : null}
         <Button variant="ghost" size="sm" asChild className="justify-start">
           <Link href={`/leads/${lead.id}`}>
             <ExternalLinkIcon aria-hidden />
@@ -311,7 +309,7 @@ export function ContactPanel({
       </div>
 
       <div className="grid gap-2">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Notes</p>
+        <p className="text-sm font-medium">Notes</p>
         <LeadNotes
           leadId={lead.id}
           now={now}

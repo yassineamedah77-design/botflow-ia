@@ -7,6 +7,7 @@ import type { WhatsappConnectionInput } from "@/lib/validation/whatsapp";
 import type { TenantContext } from "@/server/auth/context";
 import { withSystem, withTenant, type Transaction } from "@/server/db/context";
 import { integrations, organizations } from "@/server/db/schema";
+import { isWhatsappOpen } from "@/server/env";
 import { AppError, isUniqueViolation } from "@/server/errors";
 import { recordAudit, recordEvent } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
@@ -87,6 +88,8 @@ export async function connectWhatsapp(
     return organization?.isDemo ?? true;
   });
   if (isDemo) throw new AppError("VALIDATION", "Un établissement de démonstration ne peut pas être relié à un vrai numéro WhatsApp.");
+  // Without the Meta keys the webhook refuses every message: "Connecté" would be a lie.
+  if (!isWhatsappOpen()) throw new AppError("UNAVAILABLE", "La connexion WhatsApp n'est pas encore ouverte.");
   const limit = await consumeRateLimit("whatsappConnectionsByOrganization", organizationId);
   if (!limit.allowed) throw new AppError("RATE_LIMITED", "Trop de tentatives de connexion. Réessayez dans une heure.");
 

@@ -43,12 +43,14 @@ Renseigne ensuite les variables d'environnement, séparément pour **Production*
 | `EMAIL_TRANSPORT` | `smtp` pour Production. `console` pour Preview : une version de test n'envoie aucun email, elle l'écrit dans les journaux de Vercel |
 | `SMTP_URL` | L'URL SMTP de Brevo (voir l'étape 5), pour Production seulement |
 | `EMAIL_FROM` | Une adresse du sous-domaine d'envoi, par exemple `SOFIA <sofia@mail.botflow-ia.fr>` |
+| `CALENDAR_REPLY_TO` | Facultatif. La boîte qui reçoit les réponses « Oui » aux invitations d'agenda. Sans cette variable, c'est `contact.botflow@gmail.com`. Elle doit accepter du courrier, ce que le sous-domaine d'envoi ne fait pas |
 | `SIGNUP_ENABLED` | `true` au lancement : l'inscription est aujourd'hui le seul moyen de créer un établissement, le tien comme ceux de tes clientes. Avec `false`, seules les invitations dans un établissement existant restent possibles |
 | `HEALTHCHECK_TOKEN` | Une valeur aléatoire, pour lire le détail de `/api/health` |
+| `CRON_SECRET` | Une valeur aléatoire (`openssl rand -hex 32`), pour Production : elle autorise le passage quotidien des emails automatiques. Vercel l'envoie de lui-même |
 | `ANTHROPIC_API_KEY` | La clé API Anthropic qui permet à SOFIA de répondre (console Anthropic, compte facturable). Sans elle, l'application fonctionne et l'équipe garde la main. Pour Preview, une clé séparée permet de suivre les coûts des tests à part |
 | `META_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Production seulement : la clé secrète de ton app Meta et le jeton de vérification du webhook WhatsApp (voir [`PHASE-5.md`](PHASE-5.md)). Sans elles, aucun message WhatsApp n'entre |
 | `WHATSAPP_GRAPH_VERSION` | Facultatif : `v23.0` par défaut, à monter quand Meta annonce la fin de cette version |
-| `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL`, `SOFIA_AI_EFFORT` | Facultatifs : `claude-opus-5-5`, `claude-sonnet-5-5` et `medium` par défaut |
+| `SOFIA_AI_MODEL`, `SOFIA_AI_FALLBACK_MODEL`, `SOFIA_AI_EFFORT` | Facultatifs : `claude-sonnet-5-6`, `claude-sonnet-5-5` et `medium` par défaut |
 
 La liste complète, avec les valeurs par défaut, est dans `.env.example`. Une variable invalide est signalée dans les journaux de Vercel dès le démarrage, et l'application refuse alors de servir les pages plutôt que de fonctionner à moitié.
 
@@ -77,7 +79,7 @@ Dans Brevo, ajoute le sous-domaine d'envoi réservé à l'application, `mail.bot
 
 Pour `SMTP_URL`, Brevo donne un identifiant SMTP et une clé SMTP (menu « SMTP & API », onglet SMTP) ; la clé SMTP n'est pas ton mot de passe Brevo. L'identifiant est une adresse email : son `@` s'écrit `%40` dans l'URL, qui prend la forme `smtp://identifiant%40smtp-brevo.com:CLE-SMTP@smtp-relay.brevo.com:587`.
 
-Garde ce sous-domaine pour les emails de l'application uniquement. Les campagnes de réactivation de la Phase 8 partiront d'un autre sous-domaine du même compte Brevo, et la prospection commerciale à froid ne doit jamais partir de `botflow-ia.fr` : une campagne signalée comme indésirable abîmerait la réputation des emails dont tes clientes ont besoin.
+Garde ce sous-domaine pour les emails de l'application uniquement. Les campagnes de réactivation partent aujourd'hui de cette même adresse, en volume limité ; quand il grandira, elles iront sur un autre sous-domaine du même compte Brevo, et la prospection commerciale à froid ne doit jamais partir de `botflow-ia.fr` : une campagne signalée comme indésirable abîmerait la réputation des emails dont tes clientes ont besoin.
 
 ## 6. Vérifier
 
@@ -85,4 +87,4 @@ Après le premier déploiement, ouvre `https://sofia.botflow-ia.fr/api/health` :
 
 ## Ce qui viendra avec les phases suivantes
 
-Les relances automatiques, rappels et campagnes (Phase 8) s'appuieront sur une tâche planifiée qui appelle l'application chaque minute ; elle se configurera avec les Cron Jobs de Vercel (ou n8n). Le webhook de WhatsApp (Phase 5) reçoit les messages à l'adresse `https://sofia.botflow-ia.fr/api/webhooks/whatsapp`, et celui d'Instagram (Phase 6) utilisera la même adresse publique en https.
+Les emails automatiques partent avec l'activité de l'application, complétés par une tâche planifiée une fois par jour, la limite du plan gratuit ; voir [`AUTOMATISATIONS.md`](AUTOMATISATIONS.md) pour passer à toutes les cinq minutes avec le plan Pro. Le webhook de WhatsApp (Phase 5) reçoit les messages à l'adresse `https://sofia.botflow-ia.fr/api/webhooks/whatsapp` ; celui d'Instagram (Phase 6) utilisera la même adresse publique en https.

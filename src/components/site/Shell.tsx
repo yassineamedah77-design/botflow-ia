@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ORG, ORG_REF } from "@/lib/organization";
 
 const ACCENT = "#7afca5";
 const MINT = "#d8f5c5";
@@ -67,16 +68,16 @@ function Brand() {
       }}
     >
       <span style={{ width: 9, height: 9, borderRadius: "50%", background: ACCENT, boxShadow: `0 0 14px ${ACCENT}` }} />
-      Botflow
+      BotFlow IA
     </Link>
   );
 }
 
 function Nav() {
   const items = [
-    { href: "/services/automatisation-workflow-ia", label: "Workflows IA" },
-    { href: "/services/agent-ia-chatbot", label: "Agents IA" },
-    { href: "/services/formation-ia-entreprise", label: "Formation" },
+    { href: "/", label: "Employé IA" },
+    { href: "/services/agent-ia-chatbot", label: "Agent IA" },
+    { href: "/assistant-ia", label: "Assistant IA" },
     { href: "/blog", label: "Blog" },
     { href: "/#contact", label: "Contact ↗", cta: true },
   ];
@@ -130,7 +131,7 @@ function Nav() {
 function Foot() {
   return (
     <footer style={{ position: "relative", zIndex: 2, borderTop: "1px solid rgba(255,255,255,.08)", padding: "60px 32px 40px", marginTop: 80 }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 40, color: "#8a948a", fontSize: 14 }}>
+      <div className="grid md:grid-cols-[2fr_1fr_1fr]" style={{ maxWidth: 1200, margin: "0 auto", gap: 40, color: "#8a948a", fontSize: 14 }}>
         <div>
           <div style={{ fontSize: 28, color: "#e9efe5", fontWeight: 600 }}>
             Botflow<span style={{ color: ACCENT }}>.</span>
@@ -142,8 +143,10 @@ function Foot() {
         <div>
           <strong style={{ color: "#e9efe5" }}>Services</strong>
           <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "flex", flexDirection: "column", gap: 6 }}>
+            <li><Link style={l} href="/">Sofia, employée IA pour PME</Link></li>
+            <li><Link style={l} href="/services/agent-ia-chatbot">Agent IA pour PME</Link></li>
+            <li><Link style={l} href="/assistant-ia">Assistant IA pour entreprise</Link></li>
             <li><Link style={l} href="/services/automatisation-workflow-ia">Workflows IA</Link></li>
-            <li><Link style={l} href="/services/agent-ia-chatbot">Agents IA & chatbots</Link></li>
             <li><Link style={l} href="/services/formation-ia-entreprise">Formation IA</Link></li>
             <li><Link style={l} href="/services/automatisation-pme">Automatisation PME</Link></li>
             <li><Link style={l} href="/services/prospection-ia">Prospection IA</Link></li>
@@ -268,17 +271,7 @@ export function JsonLd({ data }: { data: object }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />;
 }
 
-export const ORG_LD = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "Botflow",
-  url: "https://www.botflow-ia.fr",
-  logo: "https://www.botflow-ia.fr/logo.png",
-  email: "contact.botflow@gmail.com",
-  description: "Agence d'automatisation IA pour PME et startups en France.",
-  address: { "@type": "PostalAddress", addressLocality: "Paris", addressCountry: "FR" },
-  areaServed: ["FR", "BE", "CH", "LU"],
-};
+export const ORG_LD = { "@context": "https://schema.org", ...ORG };
 
 export function breadcrumb(items: { name: string; url: string }[]) {
   return {
@@ -299,7 +292,7 @@ export function service(name: string, description: string) {
     "@type": "Service",
     name,
     description,
-    provider: { "@type": "Organization", name: "Botflow", url: "https://www.botflow-ia.fr" },
+    provider: ORG_REF,
     areaServed: { "@type": "Country", name: "France" },
   };
 }

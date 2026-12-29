@@ -53,7 +53,7 @@ export default async function ChannelPage(props: PageProps<"/channels/[channel]"
         eyebrow="Canaux"
         title={
           <span className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card shadow-xs">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-card">
               <Icon className="size-5" />
             </span>
             {definition.title}
@@ -94,7 +94,7 @@ export default async function ChannelPage(props: PageProps<"/channels/[channel]"
               <div className="flex items-start gap-3">
                 <ClockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  La connexion {definition.title} sera disponible en phase {definition.phase}.
+                  {definition.pending}
                 </p>
               </div>
               <Button disabled variant="outline" className="shrink-0">

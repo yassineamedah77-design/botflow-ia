@@ -1,0 +1,83 @@
+/* Section « Outils en orbite ». Rotations en CSS pur ; .paused les fige. Les points brillants sont dans cosmos.tsx. */
+.section {
+  position: relative; overflow: hidden; background: #000; color: #fff;
+  padding-block: clamp(64px, 6vw, 92px);
+  font-family: var(--em-sans), system-ui, sans-serif; font-size: 17px; line-height: 1.6;
+}
+.cosmos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wrap { position: relative; width: min(1376px, 100% - 40px); margin-inline: auto; display: grid; gap: 56px; grid-template-columns: 0.9fr 1.1fr; align-items: center; }
+.wrap > * { min-width: 0; }
+.lead { margin: 20px 0 0; color: var(--mute); max-width: 640px; font-size: clamp(17px, 1.45vw, 20px); line-height: 1.5; }
+.info { margin-top: 28px; padding-block: 18px; min-height: 124px; border-block: 1px solid #24242C; }
+.infoTitle { margin: 0; font-weight: 400; font-size: 22px; line-height: 1.3; letter-spacing: -0.02em; }
+.infoBody { margin: 4px 0 0; color: #A2A2AE; line-height: 1.5; }
+.lists { display: grid; gap: 7px; margin: 20px 0 0; font-size: 15px; line-height: 1.45; }
+.lists > div { display: grid; grid-template-columns: 158px 1fr; gap: 12px; }
+.lists dt { color: #A2A2AE; }
+.lists dd { margin: 0; }
+.missing { margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: #A2A2AE; max-width: 60ch; }
+
+.stage {
+  --S: min(660px, 47vw);
+  --inner: calc(var(--S) * 0.235); --middle: calc(var(--S) * 0.375); --outer: calc(var(--S) * 0.496);
+  --tile: max(44px, calc(var(--S) * 0.106)); --tile-2: max(44px, calc(var(--S) * 0.094));
+  position: relative; width: var(--S); height: var(--S); margin-inline: auto;
+}
+.halo { position: absolute; inset: -20%; opacity: 0; transition: opacity 500ms, background 500ms; -webkit-mask-image: radial-gradient(circle, #000 0, transparent 62%); mask-image: radial-gradient(circle, #000 0, transparent 62%); pointer-events: none; }
+.haloOn { opacity: 0.6; }
+.ring { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 1px solid #2C2C35; transition: scale 1.1s cubic-bezier(.16, 1, .3, 1); }
+.ringInner { width: calc(var(--inner) * 2); height: calc(var(--inner) * 2); }
+.ringMiddle { width: calc(var(--middle) * 2); height: calc(var(--middle) * 2); }
+.ringOuter { width: calc(var(--outer) * 2); height: calc(var(--outer) * 2); border: 1px dashed #3A3A45; }
+
+/* Entrée : les outils jaillissent de Sofia quand la section arrive à l'écran. */
+.burst { position: absolute; inset: 0; pointer-events: none; transition: scale 1.2s cubic-bezier(.16, 1, .3, 1), rotate 1.4s cubic-bezier(.16, 1, .3, 1), opacity .5s; }
+.waiting .burst { scale: 0.2; rotate: -70deg; opacity: 0; }
+.waiting .ring { scale: 0.3; }
+
+.orbit { --turn: 80s; --r: var(--inner); position: absolute; inset: 0; animation: spin var(--turn) linear infinite; }
+.orbitMiddle { --turn: 125s; --r: var(--middle); --tile: var(--tile-2); animation-direction: reverse; }
+.orbitOuter { --turn: 160s; --r: var(--outer); }
+.arm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(var(--a) * -1)); }
+/* `translate` et non `transform` : la rotation écraserait le centrage. */
+.upright { position: absolute; width: max-content; translate: -50% -50%; animation: spin var(--turn) linear infinite reverse; }
+.orbitMiddle .upright { animation-direction: normal; }
+.paused .orbit, .paused .upright { animation-play-state: paused; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.tile, .tag { pointer-events: auto; margin: 0; color: #fff; background: #121217; font: inherit; cursor: pointer; border-radius: 10px; transition: border-color 250ms, scale 250ms; }
+.tile { width: var(--tile); height: var(--tile); padding: 0; border: 1px solid #2C2C35; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 11px; line-height: 1; letter-spacing: -.01em; }
+.tile svg { width: 37%; height: auto; display: block; }
+.tile .wide { width: 66%; }
+.tag { height: 38px; padding: 0 12px; border: 1px dashed #4A4A57; font-size: 13px; white-space: nowrap; }
+.tile:hover, .tile:focus-visible, .tag:hover, .tag:focus-visible, .on { border-color: #FF4D8D; scale: 1.12; }
+.section .tile:focus-visible, .section .tag:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.wordmark { font-weight: 400; font-size: 13px; color: #3E9BEA; min-height: 26px; display: grid; place-items: center; }
+
+.core { position: absolute; left: 50%; top: 50%; width: 27%; height: 27%; translate: -50% -50%; border-radius: 50%; overflow: hidden; background: linear-gradient(180deg, #FFC98F, #E8566B); border: 1px solid #FF4D8D; box-shadow: 0 0 70px -10px rgba(255,77,141,.75); }
+.core img { display: block; width: 100%; height: auto; max-width: none; transform: translate(-14%, -7.8%) scale(1.57); transform-origin: 50% 0; }
+
+/* Tuiles trop étroites pour une légende : le logo seul, le nom s'affiche au survol. */
+@media (max-width: 1320px) { .orbitMiddle .caption { display: none; } .orbitMiddle .tile svg { width: 44%; } .orbitMiddle .tile .wide { width: 72%; } }
+@media (max-width: 1240px) { .caption { display: none; } .tile svg { width: 44%; } .wordmark { min-height: 0; font-size: 11px; } }
+@media (max-width: 999px) {
+  /* Une colonne : l'animation passe avant le détail, pour lire l'application que l'on touche. */
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .text { display: contents; }
+  .stage { --S: min(620px, 92vw); order: 1; margin-block: 28px 20px; }
+  .info, .lists, .missing { order: 2; }
+  .info { margin-top: 0; }
+}
+@media (max-width: 620px) {
+  .stage { --middle: calc(var(--S) * 0.41); }
+  .tile { border-radius: 50%; }
+  .orbitOuter, .ringOuter { display: none; }
+  .lists > div { grid-template-columns: 1fr; gap: 0; }
+  .lists { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit, .upright { animation: none !important; }
+  .burst, .ring { transition: none; }
+  .waiting .burst, .waiting .ring { scale: none; rotate: none; opacity: 1; }
+  .tile, .tag { scale: none !important; }
+}

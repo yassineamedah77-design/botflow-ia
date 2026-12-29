@@ -75,11 +75,12 @@ export default function Page() {
       </Section>
 
       <Section eyebrow="Sous-traitants" title="Transfert de données">
-        <p>Nous utilisons les sous-traitants suivants, tous conformes RGPD :</p>
+        <p>Nous utilisons les sous-traitants suivants :</p>
         <ul style={{ paddingLeft: 20 }}>
           <li><strong>Vercel</strong> (hébergement) — États-Unis, clauses contractuelles types.</li>
           <li><strong>Google Analytics 4</strong> (analytique) — IP anonymisée, consentement requis.</li>
-          <li><strong>Resend / Postmark</strong> (envoi emails transactionnels) — Europe.</li>
+          <li><strong>FormSubmit</strong> (transmission par email des messages du formulaire de contact).</li>
+          <li><strong>Google Gmail</strong> (réception de ces messages).</li>
         </ul>
         <p>
           Pour les projets clients impliquant des données sensibles, hébergement <strong>Scaleway (Paris)</strong> ou <strong>OVH (Roubaix)</strong> par défaut.
@@ -94,7 +95,7 @@ export default function Page() {
 
       <Section eyebrow="Mise à jour" title="Modifications">
         <p>
-          La présente politique peut être mise à jour. Date de dernière mise à jour : 10 mai 2026.
+          La présente politique peut être mise à jour. Date de dernière mise à jour : 27 décembre 2026.
         </p>
       </Section>
     </Shell>

@@ -28,7 +28,7 @@ export interface ResolvedPeriod {
   previous: DateRange;
   /** "Du 1er au 6 octobre", "Septembre 2026", "30 derniers jours". */
   label: string;
-  /** "vs du 1er au 6 septembre". */
+  /** "face à la période du 1er au 6 septembre". */
   comparison: string;
 }
 
@@ -70,7 +70,7 @@ export function resolveDashboardPeriod(period: DashboardPeriod, now: Date, timeZ
         current,
         previous,
         label: capitalize(monthToDate(current.from, now, timeZone)),
-        comparison: `vs ${monthToDate(previous.from, previousLast, timeZone)}`,
+        comparison: `face à la période ${monthToDate(previous.from, previousLast, timeZone)}`,
       };
     }
     case "last-month": {
@@ -81,7 +81,7 @@ export function resolveDashboardPeriod(period: DashboardPeriod, now: Date, timeZ
         current,
         previous,
         label: capitalize(monthName(current.from, timeZone, true)),
-        comparison: `vs ${monthName(previous.from, timeZone, true)}`,
+        comparison: `face à ${monthName(previous.from, timeZone, true)}`,
       };
     }
     case "30d":
@@ -89,7 +89,7 @@ export function resolveDashboardPeriod(period: DashboardPeriod, now: Date, timeZ
       const days = period === "30d" ? 30 : 90;
       const current = { from: new Date(now.getTime() - days * DAY_MS), to: now };
       const previous = { from: new Date(now.getTime() - 2 * days * DAY_MS), to: current.from };
-      return { period, current, previous, label: `${days} derniers jours`, comparison: `vs les ${days} jours précédents` };
+      return { period, current, previous, label: `${days} derniers jours`, comparison: `face aux ${days} jours précédents` };
     }
   }
 }

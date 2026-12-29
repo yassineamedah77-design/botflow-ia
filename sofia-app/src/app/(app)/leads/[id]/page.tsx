@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, BotIcon, MailIcon, PhoneIcon, ShieldOffIcon, UserRoundIcon } from "lucide-react";
+import { ArrowLeftIcon, BotIcon, CalendarPlusIcon, MailIcon, PhoneIcon, ShieldOffIcon, UserRoundIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +8,7 @@ import { InstagramIcon } from "@/components/brand/channel-icons";
 import { DeleteLeadButton, EditLeadDialog, LeadAssigneeSelect, LeadNotes, LeadStatusSelect } from "@/components/leads/lead-actions";
 import { ChannelIcon, LeadAvatar, LeadOrigin, LeadStatusBadge, ScoreMeter } from "@/components/leads/lead-bits";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   APPOINTMENT_STATUS_META,
@@ -83,21 +84,21 @@ export default async function LeadPage(props: PageProps<"/leads/[id]">) {
                 </Badge>
               ))}
             </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <LeadOrigin source={lead.source} channel={lead.channel} withLabel />
-              <span aria-hidden>·</span>
               <span>Contact depuis le {formatDate(lead.createdAt, { timeZone })}</span>
-              {lead.isExistingClient ? (
-                <>
-                  <span aria-hidden>·</span>
-                  <span>Client·e de l&apos;établissement</span>
-                </>
-              ) : null}
+              {lead.isExistingClient ? <span>Client·e de l&apos;établissement</span> : null}
             </p>
           </div>
         </div>
         {canWrite ? (
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
+            {ctx.can("appointments:write") ? (
+              <Link href={`/appointments?lead=${lead.id}`} className={buttonVariants()}>
+                <CalendarPlusIcon aria-hidden />
+                Rendez-vous
+              </Link>
+            ) : null}
             <LeadStatusSelect leadId={lead.id} status={lead.status} />
             <LeadAssigneeSelect leadId={lead.id} assigneeId={lead.assignedToUserId} members={members} />
             <EditLeadDialog

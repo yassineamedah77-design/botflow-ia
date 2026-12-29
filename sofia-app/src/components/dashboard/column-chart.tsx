@@ -142,7 +142,7 @@ export function ColumnChart({
 
         {/* Plot */}
         <div
-          className="relative rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           style={{ height }}
           tabIndex={0}
           role="group"
@@ -180,7 +180,7 @@ export function ColumnChart({
                     </span>
                   ) : null}
                   {total > 0 ? (
-                    <div className="flex w-[min(24px,64%)] flex-col-reverse gap-[2px]" style={{ height: `${(total / top) * 100}%` }}>
+                    <div className="motion-grow-y flex w-[min(24px,64%)] flex-col-reverse gap-[2px]" style={{ animationDelay: `${Math.round((index / data.length) * 350)}ms`, height: `${(total / top) * 100}%` }}>
                       {visible.map((item, position) => (
                         <div
                           key={item.key}
@@ -232,7 +232,7 @@ export function ColumnChart({
       </div>
 
       <details className="group mt-4 text-xs">
-        <summary className="inline-flex cursor-pointer items-center gap-1 rounded text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40">
+        <summary className="inline-flex cursor-pointer items-center gap-1 rounded text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <span className="group-open:hidden">Voir les données</span>
           <span className="hidden group-open:inline">Masquer les données</span>
         </summary>

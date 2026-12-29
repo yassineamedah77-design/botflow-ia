@@ -2,7 +2,7 @@
 
 import { Loader2Icon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import type * as React from "react";
-import { useActionState, useCallback, useEffect, useState, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useEffectEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { FormMessage } from "@/components/forms/form-message";
@@ -43,12 +43,14 @@ export function EntryForm({
 }) {
   const [state, formAction] = useActionState(action, idleState);
 
+  // Once per answer: the parent re-rendering must not announce it again.
+  const succeeded = useEffectEvent((message: string | undefined) => {
+    toast.success(message ?? "Enregistré.");
+    onSuccess();
+  });
   useEffect(() => {
-    if (state.status === "success") {
-      toast.success(state.message ?? "Enregistré.");
-      onSuccess();
-    }
-  }, [state, onSuccess]);
+    if (state.status === "success") succeeded(state.message);
+  }, [state]);
 
   return (
     <form action={formAction} className="grid gap-5">

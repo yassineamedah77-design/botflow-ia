@@ -12,7 +12,7 @@ export function VerifyEmailBanner({ email, action }: { email: string; action: ()
 
   return (
     <div className="border-b border-warning/20 bg-warning-soft px-4 py-2.5 sm:px-8 lg:px-10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-[72rem] flex-col gap-2 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2">
           <MailWarningIcon className="size-4 shrink-0" aria-hidden />
           <span>

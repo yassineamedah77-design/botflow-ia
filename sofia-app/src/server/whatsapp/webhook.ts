@@ -26,8 +26,14 @@ export type InboundContentType = "TEXT" | "IMAGE" | "AUDIO" | "VIDEO" | "DOCUMEN
 export interface InboundEvent {
   kind: "message";
   phoneNumberId: string;
-  /** The customer's WhatsApp id: her number in international format, without "+". */
+  /**
+   * Who to answer: her number in international format without "+", or her
+   * business-scoped user id ("FR.1349…") when she hides her number behind a
+   * WhatsApp username.
+   */
   waId: string;
+  /** Her business-scoped user id, when Meta gives it. */
+  userId: string | null;
   profileName: string | null;
   messageId: string;
   timestamp: Date;
@@ -53,7 +59,8 @@ const mediaSchema = z.object({ id: z.string().optional(), mime_type: z.string().
 
 const messageSchema = z
   .object({
-    from: z.string(),
+    from: z.string().optional(),
+    from_user_id: z.string().optional(),
     id: z.string(),
     timestamp: z.string(),
     type: z.string(),
@@ -86,7 +93,7 @@ const statusSchema = z
 const valueSchema = z
   .object({
     metadata: z.object({ phone_number_id: z.string() }).loose(),
-    contacts: z.array(z.object({ wa_id: z.string(), profile: z.object({ name: z.string().optional() }).loose().optional() }).loose()).optional(),
+    contacts: z.array(z.object({ wa_id: z.string().optional(), user_id: z.string().optional(), profile: z.object({ name: z.string().optional() }).loose().optional() }).loose()).optional(),
     messages: z.array(z.unknown()).optional(),
     statuses: z.array(z.unknown()).optional(),
   })
@@ -120,11 +127,15 @@ function toInbound(raw: unknown, phoneNumberId: string, names: Map<string, strin
   // A reaction (emoji on a message) or a system notice is not something to answer.
   if (message.type === "reaction" || message.type === "system" || message.type === "ephemeral") return null;
 
+  const waId = message.from ?? message.from_user_id;
+  if (!waId) return null;
+
   const base = {
     kind: "message" as const,
     phoneNumberId,
-    waId: message.from,
-    profileName: names.get(message.from) ?? null,
+    waId,
+    userId: message.from_user_id ?? null,
+    profileName: names.get(waId) ?? null,
     messageId: message.id,
     timestamp: toDate(message.timestamp),
   };
@@ -178,7 +189,7 @@ export function parseWebhookPayload(payload: unknown): WebhookEvent[] {
       const names = new Map<string, string>();
       for (const contact of value.data.contacts ?? []) {
         const name = cleanText(contact.profile?.name);
-        if (name) names.set(contact.wa_id, name.slice(0, 120));
+        for (const id of [contact.wa_id, contact.user_id]) if (name && id) names.set(id, name.slice(0, 120));
       }
       for (const message of value.data.messages ?? []) {
         const event = toInbound(message, phoneNumberId, names);

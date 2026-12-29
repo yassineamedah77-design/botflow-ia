@@ -22,7 +22,7 @@ export default function ErrorBoundary({
 
   return (
     <main className="flex min-h-[60dvh] flex-col items-center justify-center px-6 text-center">
-      <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">Erreur inattendue</p>
+      <p className="text-sm text-muted-foreground">Erreur inattendue</p>
       <h1 className="mt-3 text-2xl font-semibold">Quelque chose s&apos;est mal passé</h1>
       <p className="mt-3 max-w-md text-[0.9375rem] leading-relaxed text-muted-foreground">
         L&apos;incident a été enregistré. Réessayez ; s&apos;il persiste, contactez le support

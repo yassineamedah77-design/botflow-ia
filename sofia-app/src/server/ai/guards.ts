@@ -1,5 +1,8 @@
+import { normalizePhone } from "@/lib/phone";
+
+import { askContactReply, askNameReply, bookingComplement, bookingSlot, findBookingClaim, joinNotes, teamConfirmsReply, toTeamRequest } from "./booking";
 import type { KnowledgeSnapshot, SearchHit } from "./knowledge";
-import type { HandoffAction, ReplyLanguage, SofiaTurn } from "./reply";
+import type { BookingAction, HandoffAction, ReplyLanguage, SofiaTurn } from "./reply";
 
 /*
  * Deterministic checks on every answer, after the model and before anything
@@ -7,10 +10,11 @@ import type { HandoffAction, ReplyLanguage, SofiaTurn } from "./reply";
  * number, an email or a link that the establishment never gave is not sent:
  * it is replaced by a neutral message and the conversation goes to the team,
  * with the original kept for review. Medical questions always reach a human,
- * and a booking request must name a real service.
+ * a booking names a real service, a person and a way to reach her, and nobody
+ * reads "c'est réservé" unless an appointment exists.
  */
 
-export type GuardViolationKind = "unknown_amount" | "unknown_percentage" | "unknown_phone" | "unknown_email" | "unknown_link" | "empty_reply";
+export type GuardViolationKind = "unknown_amount" | "unknown_percentage" | "unknown_phone" | "unknown_email" | "unknown_link" | "unconfirmed_booking" | "empty_reply";
 
 export interface GuardViolation {
   kind: GuardViolationKind;
@@ -26,6 +30,12 @@ export interface GuardContext {
   customerEmail: string | null;
   /** The customer's own messages: an email or number she typed may be repeated back. */
   customerText: string;
+  /** Her phone number, email or messaging account is already known. */
+  contactKnown: boolean;
+  /** She has an appointment ahead: SOFIA may say it is booked. */
+  bookingKnown: boolean;
+  /** A health question of this conversation still waits for the team: no treatment is booked meanwhile. */
+  medicalPending: boolean;
 }
 
 export interface GuardResult {
@@ -150,7 +160,7 @@ function allowedValues(context: GuardContext, turn: SofiaTurn): Allowed {
     const digits = phone?.replace(/\D/g, "");
     if (digits && digits.length >= 9) phones.add(phoneKey(digits));
   }
-  for (const email of [profile?.email, context.customerEmail, turn.action.type === "booking_request" ? turn.action.email : null]) {
+  for (const email of [profile?.email, context.customerEmail, turn.action.type === "booking_request" || turn.action.type === "booking" ? turn.action.email : null]) {
     if (email) emails.add(email.toLowerCase());
   }
   if (profile?.websiteUrl) {
@@ -200,6 +210,7 @@ const VIOLATION_LABELS: Record<GuardViolationKind, string> = {
   unknown_phone: "un numéro absent de la fiche",
   unknown_email: "un email absent de la fiche",
   unknown_link: "un lien absent de la fiche",
+  unconfirmed_booking: "un rendez-vous annoncé alors qu'il n'est pas inscrit",
   empty_reply: "une réponse vide",
 };
 
@@ -209,6 +220,48 @@ export function describeViolation(violation: GuardViolation) {
 
 function handoff(reason: HandoffAction["reason"], summary: string, urgency: HandoffAction["urgency"] = "normal"): HandoffAction {
   return { type: "handoff", reason, urgency, summary };
+}
+
+/** The language of the sentences written by the code: hers when the establishment speaks it. */
+export function replyLanguage(snapshot: KnowledgeSnapshot, language: ReplyLanguage): ReplyLanguage {
+  if (snapshot.organization.allowedLanguages.includes(language)) return language;
+  return (["fr", "pt", "en"] as const).find((code) => code === snapshot.organization.defaultLanguage) ?? "fr";
+}
+
+/**
+ * A booking the code can write: a service that is booked directly, a real day
+ * and time, a name and a way to reach her. Otherwise SOFIA asks for what is
+ * missing, or the team decides.
+ */
+function checkBooking(turn: SofiaTurn, action: BookingAction, context: GuardContext, adjustments: string[]): SofiaTurn {
+  const { snapshot } = context;
+  const language = replyLanguage(snapshot, turn.language);
+  const service = snapshot.services.find((candidate) => candidate.slug === action.serviceSlug);
+  if (!service) {
+    adjustments.push("réservation d'une prestation inconnue transmise à l'équipe");
+    return { ...turn, reply: teamConfirmsReply(language, null), language, action: handoff("other", `Rendez-vous à prendre : prestation inconnue (« ${action.serviceSlug} »).`) };
+  }
+  if (!action.firstName.trim()) {
+    adjustments.push("nom demandé avant de réserver");
+    return { ...turn, reply: askNameReply(language), language, action: { type: "none" } };
+  }
+  const email = action.email && extractEmails(action.email)[0] ? action.email.trim().toLowerCase() : null;
+  const phone = action.phone ? normalizePhone(action.phone, snapshot.organization.country) : null;
+  // A visitor's number from another country, without its prefix: kept as written for the team, never asked for twice.
+  const unreadPhone = !phone && action.phone && action.phone.replace(/\D/g, "").length >= 8 ? action.phone.trim().slice(0, 40) : null;
+  if (!email && !phone && !unreadPhone && !context.contactKnown) {
+    adjustments.push("coordonnées demandées avant de réserver");
+    return { ...turn, reply: askContactReply(language), language, action: { type: "none" } };
+  }
+
+  const checked: BookingAction = { ...action, firstName: action.firstName.trim(), lastName: action.lastName.trim(), email, phone };
+  if (unreadPhone) checked.notes = joinNotes(action.notes, `Téléphone écrit par la cliente, à vérifier : ${unreadPhone}`);
+  if (snapshot.directBooking && !service.requiresConsultation && !context.medicalPending && bookingSlot(checked)) {
+    return { ...turn, reply: bookingComplement(turn.reply), language, action: checked };
+  }
+  const reason = context.medicalPending ? "une question de santé attend sa réponse" : service.requiresConsultation ? "consultation préalable" : "à confirmer";
+  adjustments.push(`rendez-vous laissé à l'équipe : ${reason}`);
+  return { ...turn, language, ...toTeamRequest(checked, language, context.medicalPending ? "Question de santé en attente de réponse" : null) };
 }
 
 export function applyGuards(input: SofiaTurn, context: GuardContext): GuardResult {
@@ -225,10 +278,29 @@ export function applyGuards(input: SofiaTurn, context: GuardContext): GuardResul
   // Medical questions always reach a human, whatever the model chose.
   const medicalHandoff = turn.action.type === "handoff" && turn.action.reason === "medical";
   if (turn.intent === "MEDICAL_QUESTION" && !medicalHandoff) {
-    turn = { ...turn, action: handoff("medical", `Question de santé posée par la cliente, à traiter par ${snapshot.profile?.medicalReferent ?? "l'équipe"}.`) };
+    const language = replyLanguage(snapshot, turn.language);
+    turn = {
+      ...turn,
+      // The words that go with a booking make no sense without it.
+      ...(turn.action.type === "booking" ? { reply: NEUTRAL_REPLY[language], language } : {}),
+      action: handoff("medical", `Question de santé posée par la cliente, à traiter par ${snapshot.profile?.medicalReferent ?? "l'équipe"}.`),
+    };
     adjustments.push("question médicale transmise à l'équipe");
   } else if (medicalHandoff && turn.intent !== "MEDICAL_QUESTION") {
     turn = { ...turn, intent: "MEDICAL_QUESTION" };
+  }
+
+  if (turn.action.type === "booking") {
+    turn = checkBooking(turn, turn.action, context, adjustments);
+    if (turn.action.type === "booking") {
+      // The code writes the announcement: words of the model that fail a check are dropped, the booking stays.
+      const violations = turn.reply ? findViolations(turn.reply, allowedValues(context, turn)) : [];
+      if (violations.length > 0) {
+        turn = { ...turn, reply: "" };
+        adjustments.push(`phrase retirée de la confirmation : elle contenait ${violations.map(describeViolation).join(", ")}`);
+      }
+      return { turn, violations, replaced: false, originalReply: null, adjustments };
+    }
   }
 
   // A booking request names an active service of this establishment, and a person.
@@ -251,11 +323,15 @@ export function applyGuards(input: SofiaTurn, context: GuardContext): GuardResul
   }
 
   const violations = findViolations(turn.reply, allowedValues(context, turn));
+  const claim = context.bookingKnown ? null : findBookingClaim(turn.reply);
+  if (claim) violations.push({ kind: "unconfirmed_booking", value: claim });
   if (violations.length === 0) return { turn, violations, replaced: false, originalReply: null, adjustments };
 
-  const language: ReplyLanguage = snapshot.organization.allowedLanguages.includes(turn.language)
-    ? turn.language
-    : ((["fr", "pt", "en"] as const).find((code) => code === snapshot.organization.defaultLanguage) ?? "fr");
+  const language = replyLanguage(snapshot, turn.language);
+  // A good request announced as a booking: the request stays, the sentence is corrected.
+  if (turn.action.type === "booking_request" && violations.every((violation) => violation.kind === "unconfirmed_booking")) {
+    return { turn: { ...turn, reply: teamConfirmsReply(language, null), language }, violations, replaced: true, originalReply: input.reply, adjustments };
+  }
   const reason = violations.some((violation) => violation.kind === "unknown_amount" || violation.kind === "unknown_percentage") ? "price_unknown" : "other";
   return {
     turn: {

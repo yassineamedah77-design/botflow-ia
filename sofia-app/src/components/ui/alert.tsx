@@ -3,17 +3,17 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
-        info: "border-info/20 bg-info-soft text-info *:data-[slot=alert-description]:text-info/85",
-        success: "border-success/20 bg-success-soft text-success *:data-[slot=alert-description]:text-success/85",
-        warning: "border-warning/25 bg-warning-soft text-warning *:data-[slot=alert-description]:text-warning/90",
-        sofia: "border-sofia/25 bg-sofia-soft text-sofia-strong *:data-[slot=alert-description]:text-sofia-strong/85",
+        info: "border-transparent bg-muted text-foreground *:[svg]:text-info",
+        success: "border-transparent bg-success-soft text-success *:data-[slot=alert-description]:text-success/85",
+        warning: "border-transparent bg-warning-soft text-warning *:data-[slot=alert-description]:text-warning/90",
+        sofia: "border-transparent bg-muted text-foreground *:[svg]:text-sofia",
         destructive:
-          "border-destructive/20 bg-danger-soft text-destructive *:data-[slot=alert-description]:text-destructive/90",
+          "border-transparent bg-danger-soft text-destructive *:data-[slot=alert-description]:text-destructive/90",
       },
     },
     defaultVariants: {

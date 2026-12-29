@@ -70,7 +70,7 @@ describe("sign up", () => {
     expect(provisioned.profile).toBeDefined();
     expect(provisioned.integrations).toHaveLength(5);
     expect(provisioned.integrations.every((integration) => integration.status === "NOT_CONNECTED")).toBe(true);
-    expect(provisioned.automations).toHaveLength(4);
+    expect(provisioned.automations).toHaveLength(5);
     expect(provisioned.automations.every((automation) => !automation.isEnabled)).toBe(true);
     expect(provisioned.audit).toHaveLength(1);
 

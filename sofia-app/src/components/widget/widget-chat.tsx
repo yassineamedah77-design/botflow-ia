@@ -3,9 +3,11 @@
 import { cn } from "cn";
 import { ArrowUpIcon, CheckIcon, CircleAlertIcon, Loader2Icon, PhoneIcon, SparklesIcon, XIcon } from "lucide-react";
 import * as React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { WhatsAppIcon } from "@/components/brand/channel-icons";
+import { DEMO_CONTACT_URL, DEMO_TRIAL_LOW, type DemoTrial } from "@/lib/demo";
+import { keepTogether } from "@/lib/format";
 import { fillText, readableTextColor, VISITOR_MESSAGE_MAX_LENGTH, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
 
 /*
@@ -29,6 +31,7 @@ interface VisitorState {
   needsContact: boolean;
   contactKnown: boolean;
   reference: string;
+  trial: DemoTrial | null;
 }
 
 interface LocalMessage extends VisitorMessage {
@@ -36,7 +39,7 @@ interface LocalMessage extends VisitorMessage {
   error?: string;
 }
 
-type ErrorCode = "not_found" | "closed" | "session" | "invalid" | "rate_limited" | "still_answering" | "unavailable";
+type ErrorCode = "not_found" | "closed" | "session" | "invalid" | "rate_limited" | "still_answering" | "trial_over" | "unavailable";
 
 class ChatError extends Error {
   constructor(
@@ -59,6 +62,8 @@ export interface WidgetChatProps {
   whatsapp: string | null;
   privacyUrl: string | null;
   pageUrl: string | null;
+  /** Free answers left, on the public demo only. */
+  trial: DemoTrial | null;
 }
 
 const byDate = (a: VisitorMessage, b: VisitorMessage) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
@@ -102,6 +107,7 @@ export function WidgetChat(props: WidgetChatProps) {
   const [contactDone, setContactDone] = useState(false);
   const [contactDismissed, setContactDismissed] = useState(false);
   const [tick, setTick] = useState(0);
+  const [trialEnded, setTrialEnded] = useState(false);
 
   const tokenRef = useRef<string | null>(null);
   const lastSeenRef = useRef<string | null>(null);
@@ -109,6 +115,12 @@ export function WidgetChat(props: WidgetChatProps) {
   const unreadRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // On a slow connection she may write before the page's code has loaded: keep her words.
+  useLayoutEffect(() => {
+    const typed = inputRef.current?.value;
+    if (typed) setDraft(typed.slice(0, VISITOR_MESSAGE_MAX_LENGTH));
+  }, []);
 
   const api = useCallback(
     async (path: string, init: { method?: "GET" | "POST"; body?: unknown; token?: string | null } = {}) => {
@@ -231,6 +243,7 @@ export function WidgetChat(props: WidgetChatProps) {
         closed: texts.unavailable,
         not_found: texts.unavailable,
         session: texts.failed,
+        trial_over: `${texts.trialOverTitle}.`,
         unavailable: texts.failed,
       })[code],
     // texts and values are derived from props that do not change.
@@ -274,6 +287,12 @@ export function WidgetChat(props: WidgetChatProps) {
         else setTick((value) => value + 1);
       } catch (error) {
         const code = error instanceof ChatError ? error.code : "unavailable";
+        if (code === "trial_over") {
+          // Used up elsewhere (test console, another tab): the message was not kept, the end screen says why.
+          setTrialEnded(true);
+          setLocal((previous) => previous.filter((message) => message.id !== temp.id));
+          return;
+        }
         setLocal((previous) => previous.map((message) => (message.id === temp.id ? { ...message, delivery: "failed", error: errorText(code) } : message)));
       }
     },
@@ -301,10 +320,15 @@ export function WidgetChat(props: WidgetChatProps) {
     return `https://wa.me/${props.whatsapp}?text=${encodeURIComponent(text)}`;
   }, [props.whatsapp, reference, texts.whatsappPrefill]);
 
-  const showContact = Boolean(token) && !contactDone && (contactOpen || (Boolean(state?.needsContact) && !contactDismissed));
-  const showContactChip = Boolean(token) && !contactDone && !state?.contactKnown && !showContact;
   const humanActive = Boolean(state?.humanActive);
   const aiAnswering = props.sofiaActive && !humanActive;
+  // The last free answer is read before the end screen replaces the field. A person who took over can still be written to.
+  const trial = aiAnswering ? (state?.trial ?? props.trial) : null;
+  const trialOver = aiAnswering && !awaiting && (trialEnded || trial?.remaining === 0);
+  // Once a demo is over, the details belong on the booking page: here they would reach a made-up clinic, erased within a day.
+  const canLeaveContact = Boolean(token) && !contactDone && !trialOver;
+  const showContact = canLeaveContact && (contactOpen || (Boolean(state?.needsContact) && !contactDismissed));
+  const showContactChip = canLeaveContact && !state?.contactKnown && !showContact;
   const title = aiAnswering ? props.assistantName : props.organizationName;
   const initial = (title.trim()[0] ?? "S").toUpperCase();
   const time = useMemo(() => new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }), [language]);
@@ -317,7 +341,7 @@ export function WidgetChat(props: WidgetChatProps) {
   return (
     <div
       lang={language}
-      className="flex h-dvh flex-col bg-[#faf8f5] text-[#161514]"
+      className="flex h-dvh flex-col bg-[#f6f5f3] text-[#171415]"
       onKeyDown={(event) => {
         if (event.key === "Escape" && embedded) postToHost("close");
       }}
@@ -332,7 +356,7 @@ export function WidgetChat(props: WidgetChatProps) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.9375rem] font-semibold leading-tight">{title}</p>
-          <p className="flex items-center gap-1.5 truncate text-xs text-[#6b6660]">
+          <p className="flex items-center gap-1.5 truncate text-xs text-[#6b6566]">
             <span className={cn("size-1.5 shrink-0 rounded-full", aiAnswering ? "bg-emerald-500" : "bg-amber-500")} aria-hidden />
             {aiAnswering ? `${texts.statusAi.split(" · ")[0]} · ${props.organizationName}` : humanActive ? fillText(texts.team, values) : texts.statusTeam}
           </p>
@@ -341,7 +365,7 @@ export function WidgetChat(props: WidgetChatProps) {
           <button
             type="button"
             onClick={() => postToHost("close")}
-            className="flex size-9 items-center justify-center rounded-full text-[#6b6660] transition hover:bg-black/[0.05] hover:text-[#161514] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="flex size-9 items-center justify-center rounded-full text-[#6b6566] transition hover:bg-black/[0.05] hover:text-[#171415] focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ outlineColor: accentColor }}
             aria-label={texts.close}
           >
@@ -350,9 +374,22 @@ export function WidgetChat(props: WidgetChatProps) {
         ) : null}
       </header>
 
+      {trial && !trialOver ? (
+        <p
+          className={cn(
+            "border-b px-4 py-1.5 text-center text-xs font-medium",
+            trial.remaining <= DEMO_TRIAL_LOW ? "border-[#f6d5c8] bg-[#fdeee8] text-[#a83a17]" : "border-black/[0.05] bg-[#eceae7] text-[#4a4446]",
+          )}
+          role="status"
+          data-testid="demo-trial"
+        >
+          {fillText(trial.remaining === 1 ? texts.trialLeftOne : texts.trialLeft, { count: trial.remaining, limit: trial.limit })}
+        </p>
+      ) : null}
+
       <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain px-4 py-4" role="log" aria-live="polite" aria-relevant="additions">
         {props.sofiaActive ? (
-          <p className="mx-auto mb-4 flex max-w-[19rem] items-start gap-1.5 text-center text-[0.6875rem] leading-relaxed text-[#8a847d]">
+          <p className="mx-auto mb-4 flex max-w-[19rem] items-start gap-1.5 text-center text-[0.6875rem] leading-relaxed text-[#6f696a]">
             <SparklesIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
             <span>{fillText(texts.aiNotice, values)}</span>
           </p>
@@ -367,7 +404,7 @@ export function WidgetChat(props: WidgetChatProps) {
             const sending = "delivery" in message && message.delivery === "sending";
             return (
               <li key={message.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")} data-author={message.author}>
-                {showAuthor ? <span className="mb-1 px-1 text-[0.6875rem] font-medium text-[#8a847d]">{fillText(texts.team, values)}</span> : null}
+                {showAuthor ? <span className="mb-1 px-1 text-[0.6875rem] font-medium text-[#6f696a]">{fillText(texts.team, values)}</span> : null}
                 <div
                   className={cn(
                     "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[0.9375rem] leading-relaxed shadow-[0_1px_2px_rgba(22,21,20,0.06)]",
@@ -377,7 +414,7 @@ export function WidgetChat(props: WidgetChatProps) {
                   style={mine ? { background: accentColor, color: onAccent } : undefined}
                   data-testid={mine ? undefined : "widget-reply"}
                 >
-                  {message.body}
+                  {keepTogether(message.body)}
                 </div>
                 {failed ? (
                   <button
@@ -408,7 +445,7 @@ export function WidgetChat(props: WidgetChatProps) {
                 />
               ))}
             </span>
-            <span className="text-[0.6875rem] text-[#8a847d]">{fillText(texts.typing, values)}</span>
+            <span className="text-[0.6875rem] text-[#6f696a]">{fillText(texts.typing, values)}</span>
           </div>
         ) : null}
 
@@ -468,32 +505,49 @@ export function WidgetChat(props: WidgetChatProps) {
           </div>
         ) : null}
 
-        <form onSubmit={submit} className="flex items-end gap-2">
-          <textarea
-            ref={inputRef}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value.slice(0, VISITOR_MESSAGE_MAX_LENGTH))}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
-            }}
-            rows={1}
-            placeholder={texts.placeholder}
-            aria-label={texts.placeholder}
-            className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-black/[0.1] bg-[#faf8f5] px-3.5 py-2.5 text-[0.9375rem] leading-snug outline-none transition placeholder:text-[#a39d96] focus:border-transparent focus:bg-white focus:ring-2 [field-sizing:content]"
-            style={{ "--tw-ring-color": accentColor } as React.CSSProperties}
-          />
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label={texts.send}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full shadow-sm transition disabled:opacity-40"
-            style={{ background: accentColor, color: onAccent }}
-          >
-            {awaiting ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <ArrowUpIcon className="size-5" aria-hidden />}
-          </button>
-        </form>
+        {trialOver ? (
+          <div className="px-1 pt-1 pb-2 text-center" role="status" data-testid="demo-trial-over">
+            <p className="text-[0.9375rem] font-semibold">{texts.trialOverTitle}</p>
+            <p className="mx-auto mt-1 max-w-[19rem] text-[0.8125rem] leading-relaxed text-[#4a4446]">
+              {fillText(texts.trialOverText, { ...values, limit: (trial ?? props.trial)?.limit })}
+            </p>
+            <a
+              href={DEMO_CONTACT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex h-11 items-center justify-center rounded-full bg-[#171415] px-5 text-sm font-semibold text-white transition hover:bg-[#171415]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171415]"
+            >
+              {texts.trialOverAction}
+            </a>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="flex items-end gap-2">
+            <textarea
+              ref={inputRef}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value.slice(0, VISITOR_MESSAGE_MAX_LENGTH))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
+              }}
+              rows={1}
+              placeholder={texts.placeholder}
+              aria-label={texts.placeholder}
+              className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-black/[0.1] bg-[#f6f5f3] px-3.5 py-2.5 text-[0.9375rem] leading-snug outline-none transition placeholder:text-[#a39d96] focus:border-transparent focus:bg-white focus:ring-2 [field-sizing:content]"
+              style={{ "--tw-ring-color": accentColor } as React.CSSProperties}
+            />
+            <button
+              type="submit"
+              disabled={!canSend}
+              aria-label={texts.send}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full shadow-sm transition disabled:opacity-40"
+              style={{ background: accentColor, color: onAccent }}
+            >
+              {awaiting ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <ArrowUpIcon className="size-5" aria-hidden />}
+            </button>
+          </form>
+        )}
         {notice ? (
-          <p className="mt-1.5 px-1 text-[0.6875rem] text-[#8a847d]" role="status">
+          <p className="mt-1.5 px-1 text-[0.6875rem] text-[#6f696a]" role="status">
             {notice}
           </p>
         ) : null}
@@ -502,7 +556,7 @@ export function WidgetChat(props: WidgetChatProps) {
           {props.privacyUrl ? (
             <>
               {" "}
-              <a href={props.privacyUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#6b6660]">
+              <a href={props.privacyUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#6b6566]">
                 {texts.privacyLink}
               </a>
             </>
@@ -570,7 +624,7 @@ function ContactCard(props: {
   return (
     <form onSubmit={submit} className="mt-4 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_8px_rgba(22,21,20,0.06)]" aria-label={texts.contactTitle} noValidate>
       <p className="text-sm font-semibold">{texts.contactTitle}</p>
-      <p className="mt-1 text-xs leading-relaxed text-[#6b6660]">{texts.contactIntro}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[#6b6566]">{texts.contactIntro}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="sr-only" htmlFor="widget-first-name">
           {texts.firstName}
@@ -591,7 +645,7 @@ function ContactCard(props: {
         {/* Honeypot: invisible to people, filled by bots. */}
         <input tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px opacity-0" {...field("website")} />
       </div>
-      <label className="mt-3 flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#6b6660]">
+      <label className="mt-3 flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[#6b6566]">
         <input
           type="checkbox"
           checked={form.marketingConsent}
@@ -607,7 +661,7 @@ function ContactCard(props: {
         </p>
       ) : null}
       <div className="mt-3 flex items-center justify-end gap-2">
-        <button type="button" onClick={props.onCancel} className="h-9 rounded-full px-3 text-xs font-medium text-[#6b6660] hover:bg-black/[0.04]">
+        <button type="button" onClick={props.onCancel} className="h-9 rounded-full px-3 text-xs font-medium text-[#6b6566] hover:bg-black/[0.04]">
           {texts.cancel}
         </button>
         <button

@@ -6,6 +6,7 @@ import { formatPhone, normalizePhone } from "@/lib/phone";
 import { getLlmProvider } from "@/server/ai/config";
 import { handleInboundMessage, type InboundOutcome } from "@/server/ai/orchestrator";
 import type { LlmProvider } from "@/server/ai/provider";
+import { runAutomations } from "@/server/automations/engine";
 import { ChannelDeliveryError, getChannelAdapter } from "@/server/channels";
 import { withTenant, type Transaction } from "@/server/db/context";
 import { conversations, leads, messages } from "@/server/db/schema";
@@ -16,6 +17,7 @@ import { consumeRateLimit } from "@/server/security/rate-limit";
 import { notify } from "@/server/services/notifications";
 
 import type { WhatsappRoute } from "./connection";
+import { isWhatsappNumber } from "./graph";
 import { describeInbound, isAnswerable, type InboundEvent, type StatusEvent } from "./webhook";
 
 /*
@@ -48,14 +50,21 @@ async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, eve
   const [existing] = await tx
     .select()
     .from(conversations)
-    .where(and(eq(conversations.organizationId, route.organizationId), eq(conversations.channel, "WHATSAPP"), eq(conversations.externalThreadId, event.waId)))
+    .where(and(eq(conversations.organizationId, route.organizationId), eq(conversations.channel, "WHATSAPP"), inArray(conversations.externalThreadId, event.userId ? [event.waId, event.userId] : [event.waId])))
+    .orderBy(desc(conversations.lastMessageAt))
     .limit(1);
   if (existing) return { conversation: existing, created: false };
 
   // A customer the establishment already knows by her number keeps her file.
-  const phone = normalizePhone(`+${event.waId}`);
-  const [known] = phone
-    ? await tx.select().from(leads).where(and(eq(leads.organizationId, route.organizationId), eq(leads.phone, phone))).limit(1)
+  const phone = isWhatsappNumber(event.waId) ? normalizePhone(`+${event.waId}`) : null;
+  // Number hidden behind a username: her WhatsApp id is what names her, and the way to reach her.
+  const whatsappId = isWhatsappNumber(event.waId) ? null : event.waId;
+  const [known] = phone || whatsappId
+    ? await tx
+        .select()
+        .from(leads)
+        .where(and(eq(leads.organizationId, route.organizationId), phone ? eq(leads.phone, phone) : eq(leads.whatsappId, whatsappId!)))
+        .limit(1)
     : [];
   let leadId = known?.id;
   if (known) {
@@ -67,7 +76,7 @@ async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, eve
   } else {
     const [lead] = await tx
       .insert(leads)
-      .values({ organizationId: route.organizationId, source: "WHATSAPP", channel: "WHATSAPP", phone, ...splitName(event.profileName), lastInteractionAt: now })
+      .values({ organizationId: route.organizationId, source: "WHATSAPP", channel: "WHATSAPP", phone, whatsappId, ...splitName(event.profileName), lastInteractionAt: now })
       .returning({ id: leads.id });
     leadId = lead!.id;
     await recordEvent(tx, {
@@ -96,7 +105,7 @@ async function findOrOpenConversation(tx: Transaction, route: WhatsappRoute, eve
     conversationId: conversation!.id,
     direction: "INBOUND",
     authorType: "SYSTEM",
-    body: `Conversation ouverte sur WhatsApp depuis le ${formatPhone(phone) || `+${event.waId}`}${known ? ", une personne déjà connue de l'établissement" : ""}.`,
+    body: `Conversation ouverte sur WhatsApp ${whatsappId ? "par une personne dont le numéro est masqué" : `depuis le ${formatPhone(phone) || `+${event.waId}`}`}${known ? ", une personne déjà connue de l'établissement" : ""}.`,
     status: "RECEIVED",
     createdAt: new Date(event.timestamp.getTime() - 1),
   });
@@ -348,6 +357,10 @@ export async function answerWhatsappMessage(
 
   const provider = options.provider === undefined ? getLlmProvider() : options.provider;
   const outcome = await handleInboundMessage(organizationId, stored.conversationId, { provider, now });
-  if (outcome.status === "answered") await deliverWhatsappMessage(organizationId, outcome.messageId);
+  if (outcome.status === "answered") {
+    await deliverWhatsappMessage(organizationId, outcome.messageId);
+    // SOFIA just booked: the confirmation email and the calendar invitation leave with her answer.
+    if (outcome.appointmentId) await runAutomations(organizationId);
+  }
   return outcome;
 }

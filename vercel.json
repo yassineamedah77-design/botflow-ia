@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "next build && node scripts/indexnow.mjs || true",
+  "buildCommand": "next build && (node scripts/indexnow.mjs || true)",
   "redirects": [
     {
       "source": "/:path*",

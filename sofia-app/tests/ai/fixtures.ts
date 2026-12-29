@@ -1,4 +1,7 @@
+import { addIsoDays, findOpenDays, type BusyInterval } from "@/lib/appointments";
+import { isoDayInZone } from "@/lib/knowledge-dates";
 import type { KnowledgeService, KnowledgeSnapshot } from "@/server/ai/knowledge";
+import type { AgendaReader } from "@/server/services/sofia-bookings";
 
 /*
  * Clínica Lumina, the fictional clinic of the `sofia/` prototype
@@ -39,6 +42,7 @@ export function luminaSnapshot(overrides: Partial<KnowledgeSnapshot> = {}): Know
       defaultLanguage: "pt",
       allowedLanguages: ["pt", "fr", "en"],
       currency: "EUR",
+      country: "PT",
       isDemo: true,
     },
     profile: {
@@ -86,6 +90,29 @@ export function luminaSnapshot(overrides: Partial<KnowledgeSnapshot> = {}): Know
     faqs: [{ question: "Quels moyens de paiement acceptez-vous ?", answer: "Carte bancaire, MB Way et espèces.", language: "fr", serviceName: null }],
     promotions: [],
     documentCount: 1,
+    directBooking: true,
     ...overrides,
+  };
+}
+
+/** The clinic's agenda without a database: the same slot rules, with the appointments given. */
+export function luminaAgenda(now: Date, busy: BusyInterval[] = [], snapshot = luminaSnapshot()): AgendaReader {
+  const timeZone = snapshot.organization.timezone;
+  return async (query) => {
+    const today = isoDayInZone(now, timeZone);
+    const from = query.from < today ? today : query.from;
+    return findOpenDays({
+      from,
+      to: query.to < from ? from : query.to,
+      horizon: addIsoDays(today, 90),
+      period: query.period,
+      timeZone,
+      hours: snapshot.hours,
+      closures: snapshot.closures,
+      durationMinutes: snapshot.services.find((candidate) => candidate.slug === query.serviceSlug)?.durationMinutes ?? 60,
+      busy,
+      availability: { team: [], eligible: [] },
+      earliest: new Date(now.getTime() + 2 * 3600 * 1000),
+    });
   };
 }

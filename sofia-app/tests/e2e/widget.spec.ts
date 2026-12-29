@@ -29,9 +29,12 @@ test.describe("website widget", () => {
     await login(page, DEMO.owner);
     await page.waitForURL("**/dashboard");
     const publicId = await widgetPublicId(page);
-    await page.getByLabel("Domaines autorisés").fill("client-site.localhost");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Réglages du widget enregistrés.").first()).toBeVisible();
+    await page.getByLabel("Adresse de votre site").fill("http://client-site.localhost/tarifs");
+    await page.getByRole("button", { name: "Enregistrer l'adresse" }).click();
+    await expect(page.getByText("Adresse enregistrée.").first()).toBeVisible();
+    await expect(page.getByLabel("Adresse de votre site")).toHaveValue("client-site.localhost");
+    // The message for whoever looks after the website carries the code.
+    expect(decodeURIComponent((await page.getByRole("link", { name: "Envoyer par email" }).getAttribute("href"))!)).toContain(`data-sofia="${publicId}"`);
 
     // The browser itself refuses to show the conversation anywhere else.
     const chatPage = await page.request.get(`/widget/${publicId}`);
@@ -52,6 +55,9 @@ test.describe("website widget", () => {
     await expect(chat.getByText("l'assistante virtuelle de Maison Éclat")).toBeVisible();
     await expect(chat.getByText(/Assistante virtuelle : les réponses sont générées automatiquement/)).toBeVisible();
 
+    // Opening the window puts the cursor in the field: the visitor can type at once, without clicking.
+    await expect(visitor.locator('iframe[title="Conversation"]')).toBeFocused();
+    await expect(chat.getByRole("textbox", { name: "Écrivez votre message…" })).toBeFocused();
     await chat.getByRole("textbox", { name: "Écrivez votre message…" }).fill("Bonjour, je voudrais parler à quelqu'un de l'équipe.");
     await chat.getByRole("button", { name: "Envoyer", exact: true }).click();
     await expect(chat.getByTestId("widget-reply").last()).toContainText("Je préviens l'équipe");
@@ -89,6 +95,78 @@ test.describe("website widget", () => {
     await visitorContext.close();
   });
 
+  test("SOFIA books a free slot herself, and the owner decides who books", async ({ page, browser }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    await page.goto("/settings/sofia");
+    await page.getByRole("button", { name: /^(Activer|Reprendre) SOFIA$/ }).click();
+    await expect(page.getByRole("button", { name: "Mettre SOFIA en pause" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /SOFIA réserve elle-même/ })).toBeChecked();
+    const publicId = await widgetPublicId(page);
+
+    const visitorContext = await browser.newContext({ locale: "fr-FR" });
+    const visitor = await visitorContext.newPage();
+    await visitor.goto(`/widget/${publicId}`);
+    const field = visitor.getByRole("textbox", { name: "Écrivez votre message…" });
+    await field.fill("Bonjour, je voudrais un rendez-vous.");
+    await visitor.getByRole("button", { name: "Envoyer", exact: true }).click();
+    const reply = visitor.getByTestId("widget-reply").last();
+    await expect(reply).toContainText("Créneau libre");
+    const day = /jour (\d{4}-\d{2}-\d{2})/.exec(await reply.innerText())![1]!;
+
+    await field.fill("Je prends, je m'appelle Agathe Reservation, 06 12 34 56 97");
+    await visitor.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(visitor.getByTestId("widget-reply").last()).toContainText("C'est réservé, Agathe");
+    // Nothing left to ask her: no contact form.
+    await expect(visitor.getByPlaceholder("Téléphone")).toHaveCount(0);
+
+    // Already in the agenda, without anyone confirming.
+    await page.goto(`/appointments?date=${day}`);
+    await page.getByRole("button", { name: /Agathe Reservation/ }).first().click();
+    await expect(page.getByRole("dialog").getByText(/Confirmé/).first()).toBeVisible();
+
+    // The owner prefers to confirm herself: SOFIA stops offering slots.
+    await page.goto("/settings/sofia");
+    await page.getByRole("radio", { name: /Votre équipe confirme/ }).click();
+    await expect(page.getByText("votre équipe confirme chaque rendez-vous").first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("radio", { name: /Votre équipe confirme/ })).toBeChecked();
+    await field.fill("Je voudrais un rendez-vous de plus.");
+    await visitor.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(visitor.getByTestId("widget-reply").last()).toContainText("Réponse simulée");
+
+    // Back to the state the other tests expect.
+    await page.getByRole("radio", { name: /SOFIA réserve elle-même/ }).click();
+    await expect(page.getByText("SOFIA inscrit elle-même les rendez-vous").first()).toBeVisible();
+    await page.getByRole("button", { name: "Mettre SOFIA en pause" }).click();
+    await expect(page.getByRole("button", { name: "Reprendre SOFIA" })).toBeVisible();
+    await visitorContext.close();
+  });
+
+  test("keeps what a visitor writes before the page has finished loading", async ({ page, browser }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    const publicId = await widgetPublicId(page);
+
+    const visitorContext = await browser.newContext({ locale: "fr-FR" });
+    const visitor = await visitorContext.newPage();
+    let release = () => {};
+    const loaded = new Promise<void>((resolve) => (release = resolve));
+    await visitor.route("**/_next/static/**/*.js*", async (route) => {
+      await loaded;
+      await route.continue();
+    });
+    await visitor.goto(`/widget/${publicId}`, { waitUntil: "commit" });
+    const field = visitor.getByRole("textbox", { name: "Écrivez votre message…" });
+    await field.pressSequentially("Bonjour, un rendez-vous ?");
+    const send = visitor.getByRole("button", { name: "Envoyer", exact: true });
+    await expect(send).toBeDisabled();
+    release();
+    await expect(send).toBeEnabled();
+    await expect(field).toHaveValue("Bonjour, un rendez-vous ?");
+    await visitorContext.close();
+  });
+
   test("stays off on a site that is not allowed", async ({ page, browser, baseURL }) => {
     await login(page, DEMO.owner);
     await page.waitForURL("**/dashboard");
@@ -111,7 +189,7 @@ test.describe("website widget", () => {
     await page.getByRole("button", { name: "Discuter avec nous" }).click();
     await expect(page.frameLocator('iframe[title="Conversation"]').getByRole("textbox", { name: "Écrivez votre message…" })).toBeVisible();
     // Leaving the preview takes the widget away.
-    await page.getByRole("link", { name: "Réglages du widget" }).click();
+    await page.getByRole("link", { name: "Retour aux réglages" }).click();
     await page.waitForURL("**/channels/website");
     await expect(page.getByRole("button", { name: "Discuter avec nous" })).toHaveCount(0);
   });

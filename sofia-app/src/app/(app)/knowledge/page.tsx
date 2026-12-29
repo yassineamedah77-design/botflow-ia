@@ -58,7 +58,7 @@ export default async function KnowledgePage() {
       <Alert variant="info" className="mb-8">
         <BookOpenCheckIcon aria-hidden />
         <AlertTitle>Exactement ce que SOFIA sait</AlertTitle>
-        <AlertDescription className="text-info/85">
+        <AlertDescription>
           L&apos;établissement, les prestations et les horaires se modifient depuis la mise en route, le reste depuis les onglets ci-dessus. Avant
           qu&apos;une cliente ne lui écrive, vérifiez ses réponses dans{" "}
           <Link href="/knowledge/test" className="font-medium underline underline-offset-4">
@@ -128,7 +128,7 @@ export default async function KnowledgePage() {
             )}
             {knowledge.closures.length > 0 ? (
               <div className="mt-5 border-t border-border pt-4">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Fermetures</p>
+                <p className="text-sm font-medium">Fermetures</p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {knowledge.closures.map((closure) => (
                     <li key={`${closure.startsOn}-${closure.endsOn}`}>
@@ -255,7 +255,7 @@ export default async function KnowledgePage() {
             )}
             {knowledge.promotions.length > 0 ? (
               <div className="border-t border-border pt-4">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Promotions en cours</p>
+                <p className="text-sm font-medium">Promotions en cours</p>
                 <ul className="mt-2 space-y-2">
                   {knowledge.promotions.map((promotion) => (
                     <li key={promotion.id} className="text-sm">

@@ -7,9 +7,14 @@ import type { LlmProvider, LlmRequest, LlmResult } from "@/server/ai/provider";
 import type { SofiaTurn } from "@/server/ai/reply";
 import { ChannelNotConnectedError, getChannelAdapter } from "@/server/channels";
 import { withTenant } from "@/server/db/context";
-import { conversations, integrations, leads, messages, notifications, organizations } from "@/server/db/schema";
+import { conversations, integrations, leads, messages, notifications, organizations, services } from "@/server/db/schema";
+import { enableAllAutomations } from "@/server/automations/engine";
 import { resetEnvCache } from "@/server/env";
 import { sendManualReply, takeOverConversation } from "@/server/services/inbox";
+import { addIsoDays, isoWeekStart } from "@/lib/appointments";
+import { isoDayInZone } from "@/lib/knowledge-dates";
+import { isSoon, SETUP_ITEMS } from "@/lib/onboarding";
+import { getSetupChecklist } from "@/server/services/organizations";
 import { leadFormSchema } from "@/lib/validation/leads";
 import { createLead } from "@/server/services/leads";
 import { createService, saveEstablishmentProfile, saveOpeningHours } from "@/server/services/setup";
@@ -17,7 +22,7 @@ import { connectWhatsapp, disconnectWhatsapp, findWhatsappRoute, getWhatsappChan
 import { answerWhatsappMessage } from "@/server/whatsapp/inbound";
 import { receiveDelivery, verifySubscription } from "@/server/whatsapp/receive";
 
-import { addMember, createEstablishment, meta } from "./helpers";
+import { addMember, createEstablishment, mailbox, meta } from "./helpers";
 
 const APP_SECRET = "test-meta-app-secret-0123456789";
 const VERIFY_TOKEN = "verify-token-0123456789abcdef";
@@ -58,8 +63,8 @@ class FakeGraph {
         this.failNextSend = null;
         return json(failure.status, { error: { message: failure.message, code: failure.code } });
       }
-      const payload = JSON.parse(String(init?.body)) as { to: string; text: { body: string } };
-      this.sent.push({ phoneNumberId: id!, to: payload.to, body: payload.text.body });
+      const payload = JSON.parse(String(init?.body)) as { to?: string; recipient?: string; text: { body: string } };
+      this.sent.push({ phoneNumberId: id!, to: (payload.to ?? payload.recipient)!, body: payload.text.body });
       return json(200, { messaging_product: "whatsapp", messages: [{ id: `wamid.sofia${++this.counter}` }] });
     }
     return json(404, { error: { message: "Unknown edge", code: 803 } });
@@ -220,6 +225,22 @@ describe("connecting a WhatsApp number", () => {
     await expect(connectWhatsapp(other.ctx, input, meta)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
+  it("stays closed, and marked as coming soon, until the server has both Meta keys", async () => {
+    const owner = await readyEstablishment("Institut Patience");
+    const checklist = () => withTenant(owner.organizationId, (tx) => getSetupChecklist(tx, owner.organizationId));
+    expect((await checklist()).whatsappOpen).toBe(true);
+    delete process.env.META_APP_SECRET;
+    resetEnvCache();
+    try {
+      const closed = await checklist();
+      expect(isSoon(SETUP_ITEMS.find((item) => item.key === "whatsapp")!, closed)).toBe(true);
+      await expect(connectWhatsapp(owner.ctx, { phoneNumberId: "1100009", businessAccountId: "waba1100009", accessToken: TOKEN }, meta)).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    } finally {
+      process.env.META_APP_SECRET = APP_SECRET;
+      resetEnvCache();
+    }
+  });
+
   it("answers Meta's subscription check only with the right verify token", () => {
     const params = (token: string) => new URLSearchParams({ "hub.mode": "subscribe", "hub.verify_token": token, "hub.challenge": "1158201444" });
     expect(verifySubscription(params(VERIFY_TOKEN))).toBe("1158201444");
@@ -317,6 +338,44 @@ describe("a customer writing on WhatsApp", () => {
     expect((await answerWhatsappMessage(second.toAnswer[0]!.route, second.toAnswer[0]!.stored, { provider, burstWindowMs: 0 })).status).toBe("answered");
     expect(graph.sent).toHaveLength(1);
     expect(provider.requests).toHaveLength(1);
+  });
+
+  it("books on WhatsApp, and the confirmation email leaves with the answer", async () => {
+    await setSofia(owner.organizationId, "ACTIVE");
+    await withTenant(owner.organizationId, (tx) => enableAllAutomations(tx, owner.organizationId, new Date(Date.now() - 60_000)));
+    const [service] = await withTenant(owner.organizationId, (tx) => tx.select().from(services).where(eq(services.organizationId, owner.organizationId)));
+    const day = addIsoDays(isoWeekStart(isoDayInZone(new Date(Date.now() + 14 * 24 * 3600 * 1000), "Europe/Paris")), 1);
+    const result = await deliver(delivery(PHONE_ID, textMessage("33612312312", "Mardi 11 h, parfait. lea.whatsapp@example.org")));
+    const { route, stored } = result.toAnswer[0]!;
+    const provider = new QueueProvider([
+      answer({
+        reply: "À bientôt !",
+        intent: "BOOKING_REQUEST",
+        action: { type: "booking", serviceSlug: service!.slug, day, time: "11:00", isNewClient: true, firstName: "Léa", lastName: "Martin", email: "lea.whatsapp@example.org", phone: null, notes: null },
+      }),
+    ]);
+    const outcome = await answerWhatsappMessage(route, stored, { provider, burstWindowMs: 0 });
+    expect(outcome).toMatchObject({ status: "answered", appointmentId: expect.any(String) });
+    expect(graph.sent.at(-1)!.body).toContain("C'est réservé, ");
+    expect(mailbox.sent.filter((email) => email.to === "lea.whatsapp@example.org")).toHaveLength(1);
+  });
+
+  it("keeps the conversation of a customer whose number is hidden, and answers her", async () => {
+    await setSofia(owner.organizationId, "ACTIVE");
+    const userId = "FR.13491208655302741918";
+    const hidden = (body: string) => ({
+      contacts: [{ user_id: userId, profile: { name: "Zoé" } }],
+      messages: [{ from_user_id: userId, id: nextId(), timestamp: seconds(), type: "text", text: { body } }],
+    });
+    const { route, stored } = (await deliver(delivery(PHONE_ID, hidden("Bonjour, le prix du soin visage ?")))).toAnswer[0]!;
+    await answerWhatsappMessage(route, stored, { provider: new QueueProvider([answer()]), burstWindowMs: 0 });
+    expect(graph.sent.at(-1)).toMatchObject({ to: userId });
+
+    // Meta shows her number later on: same person, same conversation.
+    const visible = { contacts: [{ wa_id: "33612121299", user_id: userId, profile: { name: "Zoé" } }], messages: [{ from: "33612121299", from_user_id: userId, id: nextId(), timestamp: seconds(), type: "text", text: { body: "Merci" } }] };
+    expect((await deliver(delivery(PHONE_ID, visible))).toAnswer[0]!.stored.conversationId).toBe(stored.conversationId);
+    const [lead] = await withTenant(owner.organizationId, (tx) => tx.select().from(leads).where(eq(leads.whatsappId, userId)));
+    expect(lead).toMatchObject({ firstName: "Zoé", phone: null });
   });
 
   it("sends voice notes and photos to the team, never to SOFIA", async () => {

@@ -11,7 +11,7 @@ export type WidgetLanguage = (typeof WIDGET_LANGUAGES)[number];
 
 export const MAX_ALLOWED_DOMAINS = 10;
 export const VISITOR_MESSAGE_MAX_LENGTH = 1000;
-export const DEFAULT_ACCENT_COLOR = "#d97757";
+export const DEFAULT_ACCENT_COLOR = "#e0552b";
 
 export interface WidgetSettings {
   /** Off: the launcher no longer shows on the website and the chat refuses new messages. */
@@ -36,6 +36,9 @@ export const DEFAULT_WIDGET_SETTINGS: WidgetSettings = {
   whatsappButton: true,
   privacyUrl: null,
 };
+
+/** Start of the note left when the contact details a visitor writes already belong to another file. */
+export const ALREADY_ON_FILE = "Coordonnées écrites dans la conversation, déjà présentes sur une autre fiche";
 
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
 
@@ -161,9 +164,15 @@ export interface WidgetTexts {
   unavailable: string;
   notAllowed: string;
   retry: string;
+  /** Public demo only: the free answers left, then the end of the trial. */
+  trialLeft: string;
+  trialLeftOne: string;
+  trialOverTitle: string;
+  trialOverText: string;
+  trialOverAction: string;
 }
 
-/** Placeholders: {org} establishment, {assistant} assistant's first name, {ref} conversation reference. */
+/** Placeholders: {org} establishment, {assistant} assistant's first name, {ref} conversation reference, {count} and {limit} free answers. */
 export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
   fr: {
     launcher: "Discuter avec nous",
@@ -202,6 +211,11 @@ export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
     unavailable: "La conversation n'est pas disponible pour le moment.",
     notAllowed: "Ce widget n'est pas autorisé sur ce site.",
     retry: "Réessayer",
+    trialLeft: "Essai gratuit : encore {count} réponses sur {limit}",
+    trialLeftOne: "Essai gratuit : encore 1 réponse sur {limit}",
+    trialOverTitle: "Votre essai est terminé",
+    trialOverText: "Vous avez utilisé vos {limit} réponses gratuites. Envie de voir {assistant} sur votre propre site ?",
+    trialOverAction: "Réserver un appel",
   },
   pt: {
     launcher: "Fale connosco",
@@ -240,6 +254,11 @@ export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
     unavailable: "A conversa não está disponível de momento.",
     notAllowed: "Este widget não está autorizado neste site.",
     retry: "Tentar novamente",
+    trialLeft: "Demonstração gratuita: restam {count} respostas de {limit}",
+    trialLeftOne: "Demonstração gratuita: resta 1 resposta de {limit}",
+    trialOverTitle: "A sua demonstração terminou",
+    trialOverText: "Já utilizou as {limit} respostas gratuitas. Quer ver a {assistant} no seu próprio site?",
+    trialOverAction: "Marcar uma chamada",
   },
   en: {
     launcher: "Chat with us",
@@ -278,26 +297,33 @@ export const WIDGET_TEXTS: Record<WidgetLanguage, WidgetTexts> = {
     unavailable: "The chat is not available right now.",
     notAllowed: "This widget is not allowed on this site.",
     retry: "Try again",
+    trialLeft: "Free trial: {count} of {limit} replies left",
+    trialLeftOne: "Free trial: 1 of {limit} replies left",
+    trialOverTitle: "Your trial is over",
+    trialOverText: "You have used your {limit} free replies. Would you like to see {assistant} on your own website?",
+    trialOverAction: "Book a call",
   },
 };
 
-export function fillText(template: string, values: { org?: string; assistant?: string; ref?: string }) {
+export function fillText(template: string, values: { org?: string; assistant?: string; ref?: string; count?: number; limit?: number }) {
   return template
     .replaceAll("{org}", values.org ?? "")
     .replaceAll("{assistant}", values.assistant ?? "")
-    .replaceAll("{ref}", values.ref ?? "");
+    .replaceAll("{ref}", values.ref ?? "")
+    .replaceAll("{count}", String(values.count ?? ""))
+    .replaceAll("{limit}", String(values.limit ?? ""));
 }
 
 /** White or near-black text on the accent color, whichever reads better (WCAG relative luminance). */
-export function readableTextColor(hex: string): "#ffffff" | "#161514" {
+export function readableTextColor(hex: string): "#ffffff" | "#171415" {
   const channel = (offset: number) => {
     const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   };
   if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return "#ffffff";
   const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  // Contrast with white is (1.05) / (L + 0.05); with #161514 (L ≈ 0.008) it is (L + 0.05) / 0.058.
-  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.058 ? "#ffffff" : "#161514";
+  // Contrast with white is (1.05) / (L + 0.05); with #171415 (L ≈ 0.008) it is (L + 0.05) / 0.058.
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.058 ? "#ffffff" : "#171415";
 }
 
 /** wa.me link digits from a stored number ("+33 6 12 34 56 78" → "33612345678"), or null. */

@@ -46,6 +46,31 @@ describe("WhatsApp webhook payloads", () => {
     expect(events[2]).toMatchObject({ contentType: "IMAGE", text: "Ma peau", media: { type: "image", id: "m1", mimeType: "image/jpeg" } });
   });
 
+  it("reads a customer whose number is hidden behind a username, and never drops her message", () => {
+    const events = parseWebhookPayload(
+      change({
+        contacts: [{ user_id: "FR.13491208655302741918", profile: { name: "Léa", username: "lea.b" } }],
+        messages: [{ from_user_id: "FR.13491208655302741918", id: "wamid.h1", timestamp: "1790000000", type: "text", text: { body: "Bonjour" } }],
+      }),
+    );
+    expect(events).toEqual([expect.objectContaining({ kind: "message", waId: "FR.13491208655302741918", userId: "FR.13491208655302741918", profileName: "Léa", text: "Bonjour" })]);
+  });
+
+  it("answers a number in `to`, and a hidden number in `recipient`", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const fetch = async (_url: unknown, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ messages: [{ id: "wamid.x" }] }), { status: 200 });
+    };
+    const options = { accessToken: "token", fetch: fetch as typeof globalThis.fetch, baseUrl: "https://graph.test", version: "v23.0" };
+    await sendTextMessage("123", "33612345678", "Bonjour", options);
+    await sendTextMessage("123", "FR.13491208655302741918", "Bonjour", options);
+    expect(bodies[0]).toMatchObject({ to: "33612345678" });
+    expect(bodies[0]).not.toHaveProperty("recipient");
+    expect(bodies[1]).toMatchObject({ recipient: "FR.13491208655302741918" });
+    expect(bodies[1]).not.toHaveProperty("to");
+  });
+
   it("reads delivery reports and their errors", () => {
     const events = parseWebhookPayload(
       change({

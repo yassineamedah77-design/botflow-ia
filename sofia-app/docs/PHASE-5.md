@@ -4,11 +4,17 @@ La Phase 5 branche SOFIA sur WhatsApp, le canal que les clientes des instituts u
 
 ## Ce qui est livré
 
+**Fermée tant que Meta n'est pas prêt.** Sans `META_APP_SECRET` et `WHATSAPP_WEBHOOK_VERIFY_TOKEN` sur le serveur, WhatsApp reste marqué « Bientôt » et aucun numéro ne peut être connecté : sinon la page dirait « Connecté » alors qu'aucun message n'entrerait.
+
 **La connexion d'un numéro, vérifiée.** La page Canaux → WhatsApp demande trois valeurs copiées depuis le WhatsApp Manager de Meta : l'identifiant du numéro, celui du compte WhatsApp Business, et un jeton d'accès permanent. Ce jeton est une clé d'accès créée pour un « utilisateur système », un compte technique de l'entreprise chez Meta, qui n'expire pas. Avant d'afficher « Connecté », SOFIA vérifie auprès de Meta que le jeton est accepté, que le numéro existe et qu'il appartient bien à ce compte, puis abonne l'app de BotFlow aux messages de ce compte. Chaque refus est expliqué en clair : jeton expiré ou incomplet, numéro introuvable, autorisations manquantes. Le jeton est chiffré dans la base et ne s'affiche plus jamais. Un même numéro ne peut pas être connecté à deux établissements, et un établissement de démonstration ne peut pas être relié à un vrai numéro. La page affiche ensuite le numéro, le nom vu par les clientes et la note de qualité que Meta donne au numéro (elle baisse quand des clientes bloquent ou signalent des messages). La déconnexion efface le jeton et libère le numéro.
 
 **Les messages des clientes.** Un premier message crée la fiche de la cliente (source WhatsApp, avec son numéro et le nom de son profil WhatsApp) et ouvre la conversation dans l'inbox. Si le numéro est déjà connu de l'établissement, par exemple importé de son fichier clients, la conversation rejoint la fiche existante sans écraser ce que l'équipe y a saisi. L'équipe est prévenue à chaque nouvelle conversation.
 
 **Les réponses de SOFIA.** Quand SOFIA est active et que l'équipe n'a pas pris la main, elle répond sur WhatsApp. Les clientes écrivent souvent en plusieurs messages courts : SOFIA attend deux secondes et demie, puis répond une seule fois à l'ensemble, plutôt qu'à chaque morceau. Les messages vocaux, photos sans légende, documents et positions ne sont jamais envoyés à SOFIA, qui ne lit que du texte : ils apparaissent dans l'inbox (« Message vocal reçu ») et l'équipe est prévenue.
+
+**Les rendez-vous.** Comme sur le site, SOFIA propose les créneaux libres et réserve elle-même. L'email de confirmation et l'invitation d'agenda partent juste après sa réponse.
+
+**Les clientes au numéro masqué.** Depuis 2026, une cliente peut prendre un nom d'utilisateur WhatsApp. Meta n'envoie alors plus toujours son numéro, mais un identifiant propre à l'entreprise. SOFIA ouvre la conversation avec cet identifiant et y répond ; la fiche n'a pas de téléphone tant que la cliente ne le donne pas.
 
 **Les statuts d'envoi.** Chaque message envoyé suit le parcours que Meta rapporte : envoyé, remis, lu. Un statut arrivé en retard ne fait jamais reculer un message (un « remis » reçu après un « lu » est ignoré). Si WhatsApp n'a pas pu remettre un message, il passe en échec avec la raison, la conversation est marquée « humain requis » et l'équipe est prévenue.
 
@@ -43,7 +49,7 @@ Les tests n'appellent jamais Meta : un faux serveur Graph, l'API de Meta par laq
 
 ## Ce qui n'est volontairement pas encore là
 
-La connexion par l'Embedded Signup de Meta, où la cliente connecte son numéro en trois clics sans manipuler de jeton, demande le statut de Tech Provider. Le formulaire actuel convient pour ton propre numéro et tes premières clientes, que tu peux accompagner. SOFIA n'affiche pas encore les médias reçus et ne transcrit pas les messages vocaux : c'est la première amélioration à prévoir, le vocal étant très courant, surtout au Portugal. L'écran d'envoi des modèles de messages arrive avec les relances de la Phase 8. Comme sur le widget, SOFIA ne propose pas de créneau avant l'agenda de la Phase 7.
+La connexion par l'Embedded Signup de Meta, où la cliente connecte son numéro en trois clics sans manipuler de jeton, demande le statut de Tech Provider. Le formulaire actuel convient pour ton propre numéro et tes premières clientes, que tu peux accompagner. SOFIA n'affiche pas encore les médias reçus et ne transcrit pas les messages vocaux : c'est la première amélioration à prévoir, le vocal étant très courant, surtout au Portugal. L'écran d'envoi des modèles de messages arrive avec les relances de la Phase 8.
 
 ## Ce que tu dois faire
 
@@ -56,5 +62,7 @@ Une fois pour toutes, dans ton app Meta (developers.facebook.com, app de type Bu
 | 3 | App Meta → WhatsApp → Configuration → Webhook | URL de rappel `https://sofia.botflow-ia.fr/api/webhooks/whatsapp`, jeton de vérification identique à celui de Vercel, puis abonne le champ `messages` |
 | 4 | Paramètres de l'entreprise Meta → Utilisateurs système | Crée un utilisateur système administrateur, donne-lui l'accès à ton compte WhatsApp Business, et génère un jeton sans expiration avec `whatsapp_business_messaging` et `whatsapp_business_management` |
 | 5 | SOFIA → Canaux → WhatsApp | Colle l'identifiant du numéro, celui du compte et le jeton : le statut doit passer à « Connecté » |
+
+Passe aussi l'app en mode « Live » : Meta indique que certains envois n'arrivent pas en mode développement. Ajoute un moyen de paiement : depuis le 1er octobre 2026, Meta facture les réponses au-delà de 1 000 par mois et par numéro.
 
 Commence par ton propre numéro professionnel, avec SOFIA activée sur ton établissement, pendant une semaine, avant celui d'une cliente. Garde le jeton uniquement dans SOFIA : si tu dois le recopier, génère-en un nouveau plutôt que de le stocker ailleurs.

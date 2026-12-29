@@ -1,21 +1,24 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { z } from "zod";
 
+import type { DemoTrial } from "@/lib/demo";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import { visitorContactSchema, visitorMessageSchema } from "@/lib/validation/widget";
-import { conversationReference, fillText, isOriginAllowed, pickWidgetLanguage, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
+import { ALREADY_ON_FILE, conversationReference, fillText, isOriginAllowed, pickWidgetLanguage, WIDGET_TEXTS, type WidgetLanguage } from "@/lib/widget";
 import { getLlmProvider } from "@/server/ai/config";
+import { extractEmails, extractPhones } from "@/server/ai/guards";
 import { handleInboundMessage, type InboundOutcome } from "@/server/ai/orchestrator";
 import type { LlmProvider } from "@/server/ai/provider";
 import { withTenant, type Transaction } from "@/server/db/context";
-import { consentRecords, conversations, integrations, leads, messages } from "@/server/db/schema";
+import { businessProfiles, consentRecords, conversations, integrations, leads, messages } from "@/server/db/schema";
 import { recordAudit, recordEvent } from "@/server/observability/audit";
 import { logger } from "@/server/observability/logger";
 import { generateToken, sha256Hex } from "@/server/security/crypto";
 import { consumeRateLimit, type RateLimitPolicyName } from "@/server/security/rate-limit";
 import type { RequestMeta } from "@/server/security/request";
-import { consumeDemoAiBudget } from "@/server/demo/sandbox";
+import { consumeDemoAiBudget, readDemoTrial } from "@/server/demo/trial";
 import { notify } from "@/server/services/notifications";
 
 import { isWidgetOpen, type PublicWidget } from "./public";
@@ -29,9 +32,9 @@ import { isWidgetOpen, type PublicWidget } from "./public";
  * establishment.
  */
 
-export type WidgetErrorCode = "not_found" | "closed" | "session" | "invalid" | "rate_limited" | "still_answering";
+export type WidgetErrorCode = "not_found" | "closed" | "session" | "invalid" | "rate_limited" | "still_answering" | "trial_over";
 
-const STATUS: Record<WidgetErrorCode, number> = { not_found: 404, closed: 403, session: 401, invalid: 400, rate_limited: 429, still_answering: 409 };
+const STATUS: Record<WidgetErrorCode, number> = { not_found: 404, closed: 403, session: 401, invalid: 400, rate_limited: 429, still_answering: 409, trial_over: 403 };
 
 export class WidgetError extends Error {
   readonly status: number;
@@ -63,6 +66,8 @@ export interface VisitorState {
   needsContact: boolean;
   contactKnown: boolean;
   reference: string;
+  /** Free answers left, on the public demo only. */
+  trial: DemoTrial | null;
 }
 
 /** An answer still being written after this long is considered lost: the visitor may write again. */
@@ -121,6 +126,78 @@ function toVisitorMessage(row: { id: string; direction: "INBOUND" | "OUTBOUND"; 
   };
 }
 
+// ─── Contact details written in the conversation ────────────────────────────
+
+/** The phone number and email a visitor wrote in a message, leaving out the establishment's own. */
+export function readContactDetails(body: string, country: string, own: { phones: Array<string | null | undefined>; email: string | null | undefined }) {
+  const ownPhones = own.phones.map((phone) => (phone ? normalizePhone(phone, country) : null));
+  const phone =
+    extractPhones(body)
+      .map((candidate) => normalizePhone(candidate.value, country))
+      .find((candidate) => candidate !== null && !ownPhones.includes(candidate)) ?? null;
+  const email = extractEmails(body).find((candidate) => candidate !== own.email?.toLowerCase() && z.email().safeParse(candidate).success) ?? null;
+  return { phone, email };
+}
+
+async function isPointedOut(tx: Transaction, conversationId: string) {
+  const [note] = await tx
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.conversationId, conversationId), eq(messages.authorType, "SYSTEM"), sql`starts_with(${messages.body}, ${ALREADY_ON_FILE})`))
+    .limit(1);
+  return Boolean(note);
+}
+
+/**
+ * "Je m'appelle Julie, 06 12 34 56 78": what she wrote fills the blanks of her
+ * file, so nobody asks again. A number that already belongs to another file is
+ * only pointed out to the team: writing it is no proof of being that client.
+ */
+async function keepWrittenContact(tx: Transaction, widget: PublicWidget, conversation: { id: string; leadId: string }, body: string, now: Date) {
+  const [profile] = await tx
+    .select({ phone: businessProfiles.phone, whatsappNumber: businessProfiles.whatsappNumber, email: businessProfiles.email })
+    .from(businessProfiles)
+    .where(eq(businessProfiles.organizationId, widget.organizationId))
+    .limit(1);
+  const written = readContactDetails(body, widget.country, { phones: [profile?.phone, profile?.whatsappNumber], email: profile?.email });
+  if (!written.phone && !written.email) return;
+
+  const [lead] = await tx.select({ phone: leads.phone, email: leads.email }).from(leads).where(eq(leads.id, conversation.leadId)).limit(1);
+  if (!lead) return;
+  const isTaken = async (condition: SQL) =>
+    (
+      await tx
+        .select({ id: leads.id })
+        .from(leads)
+        .where(and(eq(leads.organizationId, widget.organizationId), ne(leads.id, conversation.leadId), condition))
+        .limit(1)
+    ).length > 0;
+
+  const changes: Partial<typeof leads.$inferInsert> = {};
+  const known: string[] = [];
+  if (written.phone && !lead.phone) {
+    if (await isTaken(eq(leads.phone, written.phone))) known.push(formatPhone(written.phone));
+    else changes.phone = written.phone;
+  }
+  if (written.email && !lead.email) {
+    if (await isTaken(eq(leads.email, written.email))) known.push(written.email);
+    else changes.email = written.email;
+  }
+  if (Object.keys(changes).length > 0) await tx.update(leads).set(changes).where(eq(leads.id, conversation.leadId));
+  // Said once: the visitor's window relies on it to stop asking.
+  if (known.length > 0 && !(await isPointedOut(tx, conversation.id))) {
+    await tx.insert(messages).values({
+      organizationId: widget.organizationId,
+      conversationId: conversation.id,
+      direction: "INBOUND",
+      authorType: "SYSTEM",
+      body: `${ALREADY_ON_FILE} : ${known.join(" · ")}. Vérifiez qu'il s'agit de la même cliente.`,
+      status: "RECEIVED",
+      createdAt: now,
+    });
+  }
+}
+
 // ─── Writing ────────────────────────────────────────────────────────────────
 
 export interface PostedMessage {
@@ -149,6 +226,10 @@ export async function postVisitorMessage(
     ? await withTenant(widget.organizationId, (tx) => findConversation(tx, widget, input.token!))
     : null;
   if (input.token && !resumed) throw new WidgetError("session");
+  // Demo only: nothing is stored that SOFIA will not answer, unless a person took the conversation over.
+  if (sofiaActive && (!resumed || resumed.handlingMode === "AI_ACTIVE") && (await readDemoTrial(widget.organizationId, now))?.remaining === 0) {
+    throw new WidgetError("trial_over");
+  }
   // Limits are checked before anything is stored: a refused message must not exist.
   if (resumed) await limit("widgetMessagesByConversation", resumed.id);
   else await limit("widgetConversationsByIp", meta.ipAddress);
@@ -254,6 +335,7 @@ export async function postVisitorMessage(
       })
       .where(eq(conversations.id, conversation!.id));
     await tx.update(leads).set({ lastInteractionAt: now, updatedAt: now }).where(eq(leads.id, conversation!.leadId));
+    await keepWrittenContact(tx, widget, conversation!, body, now);
     await recordEvent(tx, {
       organizationId: widget.organizationId,
       type: "MESSAGE_RECEIVED",
@@ -285,7 +367,8 @@ export async function answerVisitorMessage(
 ): Promise<InboundOutcome> {
   const now = options.now ?? new Date();
   const budget = await consumeRateLimit("widgetAiRepliesByOrganization", widget.organizationId);
-  if (!budget.allowed || !(await consumeDemoAiBudget(now))) {
+  const demo = budget.allowed ? await consumeDemoAiBudget(widget.organizationId, now) : "ok";
+  if (!budget.allowed || demo !== "ok") {
     await withTenant(widget.organizationId, async (tx) => {
       const [conversation] = await tx
         .select({ humanRequestedAt: conversations.humanRequestedAt })
@@ -297,8 +380,11 @@ export async function answerVisitorMessage(
       await notify(tx, {
         organizationId: widget.organizationId,
         type: "HUMAN_REQUESTED",
-        title: "Limite quotidienne de SOFIA atteinte sur le site",
-        body: "SOFIA a déjà répondu au maximum de messages du widget pour aujourd'hui : répondez à cette cliente.",
+        title: demo === "trial_over" ? "Essai terminé : SOFIA ne répond plus" : "Limite quotidienne de SOFIA atteinte sur le site",
+        body:
+          demo === "trial_over"
+            ? "Les réponses gratuites de cette démo sont utilisées : répondez vous-même à cette cliente."
+            : "SOFIA a déjà répondu au maximum de messages de votre site pour aujourd'hui : répondez à cette cliente.",
         linkUrl: `/inbox?conversation=${conversationId}`,
         entityType: "conversation",
         entityId: conversationId,
@@ -331,6 +417,7 @@ export async function listVisitorMessages(
   if (!isPlausibleToken(input.token)) throw new WidgetError("session");
   const since = input.since ? new Date(input.since) : null;
   const sinceValid = since && !Number.isNaN(since.getTime()) ? since : null;
+  const trial = await readDemoTrial(widget.organizationId, now);
 
   return withTenant(widget.organizationId, async (tx) => {
     const conversation = await findConversation(tx, widget, input.token!);
@@ -381,10 +468,12 @@ export async function listVisitorMessages(
 
     const sofiaActive = widget.sofiaStatus === "ACTIVE";
     const humanActive = conversation.handlingMode === "HUMAN_ACTIVE";
-    const contactKnown = Boolean(lead?.phone || lead?.email);
+    const contactKnown = Boolean(lead?.phone || lead?.email) || (await isPointedOut(tx, conversation.id));
     const lastAction = (lastAnswer?.aiMetadata as { action?: { type?: string } } | null)?.action?.type;
+    // SOFIA already gave up on this message: the window stops showing her writing and offers to leave contact details.
+    const handedToTeam = Boolean(conversation.humanRequestedAt && lastVisible && conversation.humanRequestedAt >= lastVisible.createdAt);
     const awaitingReply =
-      sofiaActive && !humanActive && lastVisible?.direction === "INBOUND" && now.getTime() - lastVisible.createdAt.getTime() < ANSWER_WINDOW_MS;
+      sofiaActive && !humanActive && !handedToTeam && lastVisible?.direction === "INBOUND" && now.getTime() - lastVisible.createdAt.getTime() < ANSWER_WINDOW_MS;
     const teamAnswers = !sofiaActive || humanActive || Boolean(conversation.humanRequestedAt);
     return {
       messages: rows.map(toVisitorMessage),
@@ -395,6 +484,7 @@ export async function listVisitorMessages(
         contactKnown,
         needsContact: !contactKnown && (teamAnswers || lastAction === "handoff" || lastAction === "booking_request"),
         reference: conversationReference(conversation.id),
+        trial,
       },
     };
   });

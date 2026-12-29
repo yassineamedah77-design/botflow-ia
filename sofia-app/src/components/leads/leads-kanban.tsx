@@ -158,7 +158,7 @@ function KanbanColumn({
       ref={setNodeRef}
       aria-labelledby={`column-${column.status}`}
       className={cn(
-        "flex w-[17rem] shrink-0 snap-start flex-col rounded-2xl border border-transparent bg-muted/50 p-2 transition-colors",
+        "flex w-[17rem] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-canvas p-2 transition-colors",
         isOver && "border-sofia/40 bg-sofia-soft/60",
       )}
     >
@@ -214,7 +214,7 @@ function KanbanCard({ lead, currency, now, onMove }: { lead: LeadListRow; curren
 
 function CardBody({ lead, currency, now, className }: { lead: LeadListRow; currency: string; now: Date; className?: string }) {
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-3 pr-9 shadow-xs transition-shadow hover:shadow-sm", className)}>
+    <div className={cn("rounded-lg border border-border bg-card p-3 pr-9 transition-colors hover:border-input", className)}>
       <div className="flex items-start gap-2.5">
         <LeadAvatar name={lead.name} seed={lead.id} className="size-7 text-[0.625rem]" />
         <div className="min-w-0 flex-1">

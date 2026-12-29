@@ -156,7 +156,7 @@ export function NotificationBell({
           {feed.unread > 0 ? (
             <span
               aria-hidden
-              className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-sofia px-1 text-[0.625rem] leading-none font-semibold text-sofia-foreground tabular-nums ring-2 ring-background"
+              className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-sofia-strong px-1 text-[0.625rem] leading-none font-semibold text-sofia-foreground tabular-nums ring-2 ring-background"
             >
               {feed.unread > 9 ? "9+" : feed.unread}
             </span>

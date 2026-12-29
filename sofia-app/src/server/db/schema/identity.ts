@@ -57,6 +57,8 @@ export const organizations = pgTable(
     plan: plan().notNull().default("STARTER"),
     trialEndsAt: timestamptz(),
     sofiaStatus: sofiaStatus().notNull().default("INACTIVE"),
+    /** SOFIA writes appointments in the agenda herself. Off: she collects the request and the team confirms. */
+    sofiaBooksDirectly: boolean().notNull().default(true),
     timezone: text().notNull().default("Europe/Paris"),
     defaultLanguage: text().notNull().default("fr"),
     /** Languages SOFIA may answer in. The customer's language is detected within this list. */

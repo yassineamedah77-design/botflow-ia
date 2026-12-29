@@ -24,9 +24,9 @@ export type BlogBlock =
 export const posts: BlogPost[] = [
   {
     slug: "whatsapp-business-clinique-esthetique-rgpd",
-    title: "WhatsApp Business pour cliniques esthétiques : guide d'installation conforme RGPD 2026",
+    title: "WhatsApp Business et RGPD : guide pour clinique esthétique",
     description:
-      "Installer WhatsApp Business dans votre clinique esthétique sans risque RGPD : Business App vs Cloud API, vérification Meta, opt-in, templates approuvés, intégration Planity/Treatwell. Setup pas-à-pas.",
+      "Installer WhatsApp Business dans une clinique esthétique et respecter le RGPD : application ou API, vérification Meta, accord des clientes, modèles de messages.",
     date: "2026-05-19",
     readingMin: 11,
     cluster: "Réduction no-show",
@@ -235,7 +235,6 @@ export const posts: BlogPost[] = [
         type: "ul",
         items: [
           "Article pillar du cluster : « Comment réduire les no-show dans votre clinique esthétique » — méthode complète J-3/J-1/H-2.",
-          "Cas client : « Comment Spa Marés a divisé ses no-show par 5 en 30 jours » (à paraître).",
         ],
       },
     ],
@@ -244,7 +243,7 @@ export const posts: BlogPost[] = [
     slug: "reduire-no-show-clinique-esthetique",
     title: "Comment réduire les no-show dans votre clinique esthétique : guide complet 2026",
     description:
-      "Les no-show coûtent en moyenne 18% du CA d'une clinique esthétique. Méthode complète 2026 : confirmation WhatsApp J-3/J-1/H-2, reprogrammation 1 clic, liste d'attente IA, relance sous 30 min. Cas pratique chiffré.",
+      "Les no-show coûtent en moyenne 18% du CA d'une clinique esthétique. Méthode complète 2026 : confirmation WhatsApp J-3/J-1/H-2, reprogrammation 1 clic, liste d'attente IA, relance sous 30 min.",
     date: "2026-05-19",
     readingMin: 14,
     cluster: "Réduction no-show",
@@ -427,11 +426,6 @@ export const posts: BlogPost[] = [
         text:
           "Dans les 30 minutes suivant l'heure du rendez-vous manqué, Sofia envoie un message empathique (jamais culpabilisant) : \"Tout va bien Camille ? On vous attendait à 14h30, je voulais m'assurer que rien de fâcheux n'est arrivé. Si vous souhaitez reprogrammer, voici 3 créneaux la semaine prochaine.\" Pas de reproche, pas d'amende sur la première offense, juste une porte ouverte.",
       },
-      {
-        type: "p",
-        text:
-          "Cas pratique : clinique Spa Marés (Lisboa, 3 praticien(ne)s, 320 rendez-vous/mois). Avant Sofia : 22% de no-show, aucune relance, 45% des clientes manquantes ne revenaient jamais. Après 30 jours : 4,5% de no-show grâce à la séquence WhatsApp, et 72% des clientes qui manquaient quand même étaient reprogrammées dans la semaine grâce à la relance 30 minutes. Effet net sur le CA mensuel : +14 200 €.",
-      },
       { type: "h2", text: "7. Outils 2026 : Sofia et alternatives" },
       {
         type: "p",
@@ -486,7 +480,7 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Le bénéfice immédiat tombe entre J-15 et J-30. La cliente sent immédiatement la différence de service : rappels personnalisés, reprogrammation fluide, sentiment d'être attendue. Effet collatéral mesuré : +12 à 18 points de NPS dans les 60 jours.",
+          "Le bénéfice immédiat tombe entre J-15 et J-30. La cliente sent immédiatement la différence de service : rappels personnalisés, reprogrammation fluide, sentiment d'être attendue.",
       },
     ],
   },

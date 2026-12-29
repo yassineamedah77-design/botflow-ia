@@ -14,7 +14,8 @@ import { isValidSignature, parseWebhookPayload } from "./webhook";
  * single byte of it is trusted.
  */
 
-const MAX_BODY_BYTES = 512 * 1024;
+/** Meta sends up to 3 MB in one delivery. */
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
 
 /** The challenge to echo back, or null when the request is not Meta's check of our subscription. */
 export function verifySubscription(params: URLSearchParams): string | null {

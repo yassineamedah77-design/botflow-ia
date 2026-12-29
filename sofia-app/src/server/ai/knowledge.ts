@@ -12,6 +12,7 @@ import {
   faqs,
   knowledgeChunks,
   knowledgeDocuments,
+  organizations,
   practitionerServices,
   practitioners,
   promotions,
@@ -46,6 +47,8 @@ export interface KnowledgeSnapshot {
     defaultLanguage: string;
     allowedLanguages: string[];
     currency: string;
+    /** Reads phone numbers written without their country code. */
+    country: string;
     isDemo: boolean;
   };
   profile: {
@@ -73,6 +76,8 @@ export interface KnowledgeSnapshot {
   /** Running promotions only. */
   promotions: Array<{ title: string; description: string | null; serviceName: string | null; endsOn: string | null }>;
   documentCount: number;
+  /** SOFIA writes appointments in the agenda herself; otherwise the team confirms each request. */
+  directBooking: boolean;
 }
 
 export interface SearchHit {
@@ -90,6 +95,7 @@ export interface SnapshotOrganization {
   defaultLanguage: string;
   allowedLanguages: string[];
   currency: string;
+  country: string;
   isDemo: boolean;
 }
 
@@ -98,6 +104,7 @@ export async function loadKnowledgeSnapshot(tx: Transaction, organization: Snaps
   const today = isoDayInZone(now, organization.timezone);
   const horizon = isoDayInZone(now, organization.timezone, 366);
 
+  const [settings] = await tx.select({ sofiaBooksDirectly: organizations.sofiaBooksDirectly }).from(organizations).where(eq(organizations.id, organizationId)).limit(1);
   const [profile] = await tx.select().from(businessProfiles).where(eq(businessProfiles.organizationId, organizationId)).limit(1);
 
   const hours = await tx
@@ -175,6 +182,7 @@ export async function loadKnowledgeSnapshot(tx: Transaction, organization: Snaps
       defaultLanguage: organization.defaultLanguage,
       allowedLanguages: organization.allowedLanguages,
       currency: organization.currency,
+      country: organization.country,
       isDemo: organization.isDemo,
     },
     profile: profile
@@ -219,6 +227,8 @@ export async function loadKnowledgeSnapshot(tx: Transaction, organization: Snaps
       endsOn: promotion.endsAt ? isoDayInZone(promotion.endsAt, organization.timezone, -1) : null,
     })),
     documentCount: documents?.value ?? 0,
+    // Without opening hours there is no slot to offer.
+    directBooking: Boolean(settings?.sofiaBooksDirectly) && hours.length > 0,
   };
 }
 

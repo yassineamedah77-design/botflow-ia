@@ -114,15 +114,15 @@ export function SofiaActivation({
           <p className="leading-relaxed text-muted-foreground">
             {widget.connected ? (
               <>
-                Widget installé sur <span className="font-medium text-foreground">{widget.seenOn}</span>. SOFIA y répond dès qu&apos;elle est active.
+                SOFIA est installée sur <span className="font-medium text-foreground">{widget.seenOn}</span>. Elle y répond dès qu&apos;elle est active.
               </>
             ) : (
               <>
-                Le widget n&apos;est pas encore installé sur votre site.{" "}
+                SOFIA n&apos;est pas encore sur votre site.{" "}
                 <Link href="/channels/website" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
                   L&apos;installer
                 </Link>{" "}
-                : SOFIA y répondra dès qu&apos;il sera en place.
+                : elle y répondra dès que la bulle sera en place.
               </>
             )}
           </p>

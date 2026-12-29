@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { visitorContactSchema, widgetSettingsSchema } from "@/lib/validation/widget";
+import { visitorContactSchema, widgetSettingsSchema, widgetSiteSchema } from "@/lib/validation/widget";
 import {
   conversationReference,
   DEFAULT_WIDGET_SETTINGS,
@@ -14,6 +14,7 @@ import {
   whatsappDigits,
   WIDGET_TEXTS,
 } from "@/lib/widget";
+import { installationMessage, widgetSnippet } from "@/lib/widget-install";
 import { WIDGET_LOADER } from "@/server/widget/loader";
 
 describe("allowed domains", () => {
@@ -49,7 +50,7 @@ describe("widget settings", () => {
   it("completes and cleans what is stored", () => {
     expect(readWidgetSettings(null)).toEqual(DEFAULT_WIDGET_SETTINGS);
     expect(readWidgetSettings({ accentColor: "red", position: "top", allowedDomains: ["WWW.Eclat.fr", "eclat.fr", "*"], enabled: false })).toMatchObject({
-      accentColor: "#d97757",
+      accentColor: "#e0552b",
       position: "right",
       allowedDomains: ["eclat.fr"],
       enabled: false,
@@ -69,9 +70,23 @@ describe("widget settings", () => {
     expect(valid.success && valid.data).toMatchObject({ allowedDomains: ["eclat.fr", "boutique.eclat.fr"], accentColor: "#b5593a", greeting: null });
     const domain = widgetSettingsSchema.safeParse({ ...valid.data, allowedDomains: ["mon site"] });
     expect(domain.success).toBe(false);
-    expect(JSON.stringify(domain.error)).toContain("n'est pas un nom de domaine valide");
+    expect(JSON.stringify(domain.error)).toContain("n'est pas une adresse de site valide");
     expect(widgetSettingsSchema.safeParse({ ...valid.data, privacyUrl: "http://eclat.fr/privacy" }).success).toBe(false);
     expect(widgetSettingsSchema.safeParse({ ...valid.data, accentColor: "orange" }).success).toBe(false);
+  });
+
+  it("asks for the address of the website, pasted as it is", () => {
+    expect(widgetSiteSchema.parse({ allowedDomains: ["https://www.Institut-Eclat.fr/contact"] })).toEqual({ allowedDomains: ["institut-eclat.fr"] });
+    const empty = widgetSiteSchema.safeParse({ allowedDomains: [""] });
+    expect(empty.error?.issues[0]).toMatchObject({ path: ["allowedDomains"], message: "Indiquez l'adresse de votre site." });
+  });
+
+  it("writes the message to whoever looks after the website, with the code in it", () => {
+    const snippet = widgetSnippet("https://sofia.botflow-ia.fr", "sof_abcdefghijklmnop");
+    expect(snippet).toBe('<script src="https://sofia.botflow-ia.fr/widget.js" data-sofia="sof_abcdefghijklmnop" async></script>');
+    expect(installationMessage({ snippet, site: "institut-eclat.fr" }).body).toContain("à notre site institut-eclat.fr ?");
+    expect(installationMessage({ snippet, site: null }).body).toContain(`juste avant la balise </body> :\n\n${snippet}`);
+    expect(installationMessage({ snippet, site: null }).body).toContain("à notre site ?");
   });
 
   it("asks a visitor for a phone or an email", () => {
@@ -96,6 +111,10 @@ describe("chat window", () => {
     expect(Object.keys(WIDGET_TEXTS.en).sort()).toEqual(keys);
     // European Portuguese: equipa, never the Brazilian equipe.
     expect(JSON.stringify(WIDGET_TEXTS.pt)).not.toMatch(/\bequipe\b|agendar|celular/);
+    for (const texts of Object.values(WIDGET_TEXTS)) {
+      expect(fillText(texts.trialLeft, { count: 7, limit: 20 })).toMatch(/7.*20/);
+      expect(fillText(texts.trialOverText, { limit: 20, assistant: "Sofia" })).not.toContain("{");
+    }
     expect(fillText(WIDGET_TEXTS.fr.greetingAi, { org: "Maison Éclat", assistant: "Sofia" })).toBe(
       "Bonjour ! Je suis Sofia, l'assistante virtuelle de Maison Éclat. Comment puis-je vous aider ?",
     );
@@ -103,11 +122,11 @@ describe("chat window", () => {
 
   it("keeps text readable on the establishment's color (highest contrast wins)", () => {
     // SOFIA's terracotta: dark text reaches 5.8:1, white only 3.1:1.
-    expect(readableTextColor("#d97757")).toBe("#161514");
+    expect(readableTextColor("#e0552b")).toBe("#171415");
     expect(readableTextColor("#b5593a")).toBe("#ffffff");
-    expect(readableTextColor("#161514")).toBe("#ffffff");
-    expect(readableTextColor("#f5e663")).toBe("#161514");
-    expect(readableTextColor("#ffffff")).toBe("#161514");
+    expect(readableTextColor("#171415")).toBe("#ffffff");
+    expect(readableTextColor("#f5e663")).toBe("#171415");
+    expect(readableTextColor("#ffffff")).toBe("#171415");
   });
 
   it("builds WhatsApp links and conversation references", () => {

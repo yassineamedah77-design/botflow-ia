@@ -2,9 +2,10 @@ import { cn } from "cn";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
 
+import { AnimatedCircularProgressBar } from "@/components/magicui/animated-circular-progress-bar";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { SETUP_ITEMS, setupProgress, type SetupChecklistState } from "@/lib/onboarding";
+import { isSoon, SETUP_ITEMS, setupProgress, type SetupChecklistState } from "@/lib/onboarding";
 
 /** Onboarding checklist (specification §15), computed from real data only. */
 export function SetupChecklist({ state, className }: { state: SetupChecklistState; className?: string }) {
@@ -41,7 +42,7 @@ export function SetupChecklist({ state, className }: { state: SetupChecklistStat
                 {item.label}
                 <span className="sr-only">{checked ? " — terminé" : " — à faire"}</span>
               </Link>
-              {item.phase && !checked ? <span className="text-[0.6875rem] text-muted-foreground">Phase {item.phase}</span> : null}
+              {isSoon(item, state) && !checked ? <span className="text-[0.6875rem] text-muted-foreground">Bientôt</span> : null}
             </li>
           );
         })}
@@ -55,14 +56,16 @@ export function SetupProgress({ state }: { state: SetupChecklistState }) {
   const { done, total, next } = setupProgress(state);
   const percent = Math.round((done / total) * 100);
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
+    <div className="flex flex-col gap-4 rounded-xl bg-muted p-4 sm:flex-row sm:items-center sm:px-5">
       <div className="flex min-w-0 flex-1 items-center gap-4">
-        <span
-          className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
-          style={{ background: `conic-gradient(var(--sofia) ${percent * 3.6}deg, var(--muted) 0deg)` }}
-          aria-hidden
-        >
-          <span className="flex size-8.5 items-center justify-center rounded-full bg-card">
+        <span className="relative shrink-0" aria-hidden>
+          <AnimatedCircularProgressBar
+            value={percent}
+            gaugePrimaryColor="var(--sofia)"
+            gaugeSecondaryColor="var(--sand)"
+            className="size-12 text-[0px]"
+          />
+          <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums">
             {done}/{total}
           </span>
         </span>
@@ -74,7 +77,7 @@ export function SetupProgress({ state }: { state: SetupChecklistState }) {
               <>
                 {" "}
                 Prochaine étape : <span className="font-medium text-foreground">{next.label}</span>
-                {next.phase ? ` (disponible en phase ${next.phase})` : ""}.
+                {isSoon(next, state) ? " (bientôt)" : ""}.
               </>
             ) : null}
           </p>

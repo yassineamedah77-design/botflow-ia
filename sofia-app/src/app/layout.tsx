@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import { connection } from "next/server";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -7,14 +7,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+// The typeface of botflow-ia.fr: the agency and its product read as one house.
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin", "latin-ext"],
   display: "swap",
 });
@@ -31,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf8f5",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
@@ -41,7 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // by src/proxy.ts can only be applied to dynamically rendered HTML.
   await connection();
   return (
-    <html lang="fr" className={`${inter.variable} ${dmSans.variable} h-full`}>
+    <html lang="fr" className={`${geist.variable} h-full`}>
       <body className="min-h-full">
         <TooltipProvider delayDuration={250}>{children}</TooltipProvider>
         <Toaster position="top-right" />
