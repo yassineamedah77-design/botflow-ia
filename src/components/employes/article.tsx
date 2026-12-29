@@ -31,6 +31,9 @@ export type Article = {
   campaign: string;
 };
 
+/** Titres : un mot composé (« no-show ») ne se coupe pas en fin de ligne. */
+const whole = (t: string) => t.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} style={{ whiteSpace: "nowrap" }}>{w}</span> : w));
+
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 export function articleMetadata(a: Article): Metadata {
@@ -117,7 +120,7 @@ export function ArticlePage({ a }: { a: Article }) {
         <header className="em-dark em-art-hero">
           <div className="em-wrap">
             <nav className="em-crumbs" aria-label="Fil d'Ariane"><Link href="/">Employé IA</Link><span aria-hidden>/</span><span aria-current="page">{a.crumb}</span></nav>
-            <h1 className="em-display">{a.h1}</h1>
+            <h1 className="em-display">{whole(a.h1)}</h1>
             <p className="em-lead">{a.lead}</p>
             <p className="em-byline">Par {FOUNDER.name}, fondateur de BotFlow IA. Mis à jour le <time dateTime={a.updated}>{day(a.updated)}</time>.</p>
           </div>
@@ -125,9 +128,9 @@ export function ArticlePage({ a }: { a: Article }) {
         <div className="em-light">
           <div id="contenu" className="em-wrap em-art">
             <article className="em-prose">
-              {a.sections.map((s) => <section key={s.id} id={s.id}><h2>{s.title}</h2>{s.body}</section>)}
+              {a.sections.map((s) => <section key={s.id} id={s.id}><h2>{whole(s.title)}</h2>{s.body}</section>)}
               <section id="questions">
-                <h2>{a.faqTitle}</h2>
+                <h2>{whole(a.faqTitle)}</h2>
                 <div className="em-faq">
                   {a.faq.map((i) => <details key={i.q}><summary>{i.q}</summary><p>{i.a}</p></details>)}
                 </div>
@@ -141,8 +144,8 @@ export function ArticlePage({ a }: { a: Article }) {
               <nav aria-label="Sommaire">
                 <p>Sur cette page</p>
                 <ul>
-                  {a.sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
-                  <li><a href="#questions">{a.faqTitle}</a></li>
+                  {a.sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{whole(s.title)}</a></li>)}
+                  <li><a href="#questions">{whole(a.faqTitle)}</a></li>
                 </ul>
               </nav>
               <div className="em-askcard">

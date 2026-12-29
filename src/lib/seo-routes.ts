@@ -19,6 +19,7 @@ export const staticRoutes: RouteEntry[] = [
   // Pages de fond : une par expression recherchée
   { path: "/services/agent-ia-chatbot", priority: 0.9, changeFrequency: "monthly", updated: "2026-12-26" },
   { path: "/assistant-ia", priority: 0.9, changeFrequency: "monthly", updated: "2026-12-26" },
+  { path: "/solutions/no-show-killer", priority: 0.8, changeFrequency: "monthly", updated: "2026-12-29" },
   // Outils
   { path: "/calculateur", priority: 0.8, changeFrequency: "monthly", updated: "2026-08-26" },
   // Blog (hub)
