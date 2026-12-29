@@ -6,6 +6,7 @@ export type BlogPost = {
   title: string;
   description: string;
   date: string; // ISO
+  updated?: string; // ISO, date de la dernière correction du texte
   readingMin: number;
   cluster: string;
   body: BlogBlock[];
@@ -28,12 +29,13 @@ export const posts: BlogPost[] = [
     description:
       "Installer WhatsApp Business dans une clinique esthétique et respecter le RGPD : application ou API, vérification Meta, accord des clientes, modèles de messages.",
     date: "2026-05-19",
+    updated: "2026-12-29",
     readingMin: 11,
     cluster: "Réduction no-show",
     faq: [
       {
         q: "WhatsApp Business gratuit ou payant ?",
-        a: "WhatsApp Business App (smartphone) est gratuit, mais limité à un seul appareil et sans automatisation avancée. WhatsApp Business Cloud API (la version pro pour cliniques) facture les conversations : environ 0,07 € par conversation initiée par l'entreprise (24h glissantes) et 0,03 € pour celles initiées par la cliente. Pour 500 conversations mensuelles, comptez 25 à 40 €/mois. Ajouter le coût du fournisseur d'accès (Twilio, 360dialog, Sinch) : 10 à 30 €/mois.",
+        a: "L'application WhatsApp Business (smartphone) est gratuite, mais sans automatisation avancée. La version professionnelle, WhatsApp Business Cloud API, est payante : depuis juillet 2025, Meta facture au message envoyé, selon sa catégorie et le pays. Consultez la grille de Meta avant de chiffrer, et ajoutez l'abonnement du fournisseur d'accès (Twilio, 360dialog, Sinch).",
       },
       {
         q: "Puis-je utiliser mon numéro personnel pour WhatsApp Business ?",
@@ -49,7 +51,7 @@ export const posts: BlogPost[] = [
       },
       {
         q: "Combien de temps prend le setup complet ?",
-        a: "Configuration App seule : 30 minutes. Configuration Cloud API avec vérification Meta Business : 3 à 7 jours (vérification compte business + Facebook page + numéro). Intégration agenda (Planity, Treatwell) et premiers templates : 1 à 2 jours supplémentaires. Plan réaliste : 10 jours du démarrage au premier message envoyé en production.",
+        a: "Configuration App seule : 30 minutes. Pour la Cloud API, la vérification de l'entreprise par Meta prend de quelques jours à plusieurs semaines. Le raccordement de l'agenda dépend du logiciel. Les 10 étapes de ce guide supposent une vérification rapide.",
       },
       {
         q: "Quels templates de message Meta valide-t-elle pour cliniques esthétiques ?",
@@ -60,18 +62,18 @@ export const posts: BlogPost[] = [
       {
         type: "quote",
         text:
-          "TL;DR — WhatsApp Business est devenu indispensable pour les cliniques esthétiques (98% d'ouverture en 3 min). Deux versions : App (gratuite, smartphone, limitée) et Cloud API (pro, automatisable, payante au message). Conformité RGPD = numéro dédié + base légale claire + opt-out + registre des traitements + BSP européen. Setup complet en 10 jours, premier message en production le 11e jour.",
+          "TL;DR — WhatsApp Business permet à la cliente de répondre tout de suite, dans la même conversation. Deux versions : App (gratuite, smartphone, limitée) et Cloud API (pro, automatisable, payante au message). Conformité RGPD = numéro dédié + base légale claire + opt-out + registre des traitements + BSP européen. Comptez une dizaine de jours si Meta vérifie vite votre entreprise.",
       },
-      { type: "h2", text: "1. Pourquoi WhatsApp Business est devenu critique en clinique esthétique" },
+      { type: "h2", text: "1. Pourquoi utiliser WhatsApp Business en clinique esthétique" },
       {
         type: "p",
         text:
-          "L'email est mort pour les rappels de rendez-vous. Taux d'ouverture moyen 22% en France, lu en moyenne 6 heures après réception, souvent jamais. Le SMS reste utile mais sans interaction : la cliente lit, oublie, ne peut pas répondre facilement. WhatsApp, lui, ouvre à 98% dans les 3 minutes et permet une conversation bidirectionnelle immédiate.",
+          "Un email de rappel peut rester non lu. Un SMS est lu, puis oublié, et y répondre n'est pas toujours possible. WhatsApp permet à la cliente de répondre tout de suite, dans la même conversation : elle confirme, pose une question ou prévient d'un empêchement.",
       },
       {
         type: "p",
         text:
-          "Pour une clinique esthétique, l'impact est triple : confirmation des rendez-vous (réduction no-show), reprogrammation 1 clic (récupération des annulations), nurturing prospects Instagram (qualification des DM en réservation). Une seule plateforme couvre la chaîne complète de la prise de contact à la fidélisation.",
+          "Pour une clinique esthétique, l'intérêt est triple : confirmer les rendez-vous, recevoir à temps les demandes de report, et répondre aux questions avant la réservation.",
       },
       { type: "h2", text: "2. WhatsApp Business App vs Cloud API : laquelle choisir" },
       {
@@ -89,7 +91,7 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Solution professionnelle hébergée chez Meta, accessible via un fournisseur d'accès (Business Solution Provider — BSP). Ouvre la voie à : multi-utilisateurs simultanés, automatisations conditionnelles, intégration native CRM/agenda, IA conversationnelle. Tarification à la conversation (environ 0,07 € par conversation initiée par l'entreprise). C'est le choix obligatoire dès qu'une clinique veut une vraie séquence J-3/J-1/H-2 automatisée.",
+          "Solution professionnelle hébergée chez Meta, accessible via un fournisseur d'accès (Business Solution Provider — BSP). Ouvre la voie à : multi-utilisateurs simultanés, automatisations conditionnelles, raccordement au CRM et à l'agenda quand ils le permettent, IA conversationnelle. Tarification au message envoyé, selon sa catégorie et le pays. C'est le choix obligatoire dès qu'une clinique veut une vraie séquence J-3/J-1/H-2 automatisée.",
       },
       {
         type: "ul",
@@ -131,7 +133,7 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Lors de la prise de rendez-vous (téléphone, Planity, Instagram), informer explicitement : « Nous utilisons WhatsApp Business pour les rappels et la gestion de votre rendez-vous. Vos données sont traitées en Europe. Vous pouvez vous désinscrire à tout moment en répondant STOP. » Ajouter ce paragraphe dans les CGV et la politique de confidentialité du site.",
+          "Lors de la prise de rendez-vous (téléphone, Planity, Instagram), informer explicitement : « Nous utilisons WhatsApp Business pour les rappels et la gestion de votre rendez-vous. Vous pouvez vous désinscrire à tout moment en répondant STOP. » Ajouter ce paragraphe dans les CGV et la politique de confidentialité du site.",
       },
       { type: "h3", text: "Pilier 3 — Opt-out en 1 message" },
       {
@@ -177,21 +179,21 @@ export const posts: BlogPost[] = [
         text:
           "Astuce : pour les promotions, passer par un template de notification générique (« Nouveau soin disponible chez X ») + lien vers page web où l'offre détaillée est présentée. Meta valide plus facilement.",
       },
-      { type: "h2", text: "6. Intégration Planity, Treatwell et CRM" },
+      { type: "h2", text: "6. Relier votre agenda et votre CRM" },
       {
         type: "p",
         text:
-          "Le BSP fournit un webhook ou une API. La logique métier consiste à connecter cette API à votre agenda et à votre CRM via n8n, Make ou Zapier.",
+          "Le BSP fournit un webhook (un signal envoyé automatiquement à un autre outil) ou une API (un accès technique). La logique métier consiste à connecter cet accès à votre agenda et à votre CRM via n8n, Make ou Zapier.",
       },
       {
         type: "p",
         text:
-          "Flux typique pour une clinique : (1) Planity envoie un webhook « nouveau RDV » → n8n récupère les données cliente (nom, soin, date, praticienne), (2) n8n envoie un message WhatsApp template « Confirmation » via BSP, (3) à J-3, J-1 et H-2, n8n redéclenche des templates spécifiques, (4) si la cliente répond, le message arrive dans une interface unifiée (BSP ou Sofia) avec contexte CRM.",
+          "Flux typique pour une clinique : (1) votre agenda signale le nouveau rendez-vous à n8n, l'outil qui enchaîne les étapes, (2) n8n envoie la confirmation WhatsApp via le BSP, (3) à J-3, J-1 et H-2, n8n envoie les rappels, (4) si la cliente répond, le message arrive dans la messagerie de votre fournisseur. Cela suppose un agenda qui sait envoyer cette information, comme Google Agenda.",
       },
       {
         type: "p",
         text:
-          "Connecteurs natifs disponibles : 360dialog s'intègre avec n8n via API REST documentée. Treatwell expose une API depuis 2023 (limitée mais suffisante pour les triggers RDV). Planity nécessite encore une intégration via un connecteur custom ou Zapier.",
+          "360dialog se raccorde à n8n par son API documentée. Côté agenda, nous n'avons trouvé d'accès technique public ni chez Planity ni chez Treatwell. Demandez-leur ce qui est possible avant de choisir votre outil.",
       },
       { type: "h2", text: "7. Les 5 erreurs qui coûtent cher" },
       {
@@ -204,7 +206,7 @@ export const posts: BlogPost[] = [
           "Ne pas tester les templates avant production — 1 typo dans un rappel = mauvaise image. Tester avec 5 numéros internes avant rollout.",
         ],
       },
-      { type: "h2", text: "8. Setup pas-à-pas : 10 étapes en 10 jours" },
+      { type: "h2", text: "8. Mise en place pas à pas : les 10 étapes" },
       {
         type: "ol",
         items: [
@@ -215,26 +217,26 @@ export const posts: BlogPost[] = [
           "Jour 5 — Rédiger les 6 premiers templates : confirmation, rappel J-3, rappel J-1, rappel H-2, relance no-show, reprogrammation. Soumettre à Meta.",
           "Jour 6-7 — Mettre à jour CGV + politique de confidentialité + formulaire Planity (mention opt-in WhatsApp). Mettre à jour le registre des traitements.",
           "Jour 8 — Recevoir validation Meta des templates. Tester avec 5 numéros internes (membres équipe + amis).",
-          "Jour 9 — Configurer n8n ou Make : webhook Planity/Treatwell → API BSP. Tester end-to-end avec un faux rendez-vous.",
+          "Jour 9 — Relier votre agenda au fournisseur WhatsApp avec n8n ou Make, si votre agenda le permet. Tester de bout en bout avec un faux rendez-vous.",
           "Jour 10 — Mise en production sur un type de soin pilote (par exemple Hydrafacial). Mesurer le taux d'ouverture et de réponse.",
-          "Jour 11+ — Étendre à tous les soins, ajouter relance 30 min après no-show, activer liste d'attente intelligente.",
+          "Jour 11+ — Étendre à tous les soins et ajouter une relance après chaque absence.",
         ],
       },
       {
         type: "p",
         text:
-          "Si vous voulez éviter ce parcours, Sofia (notre agent IA conversationnel) est livrée pré-intégrée avec 360dialog, templates validés, conformité RGPD documentée, et intégration Planity/Treatwell prête à l'emploi. Setup complet en 5 jours au lieu de 10.",
+          "Sofia, notre employée IA, répond déjà aux clientes sur le site de la clinique, donne vos prix et réserve sur vos créneaux libres. Elle ne répond pas encore sur WhatsApp. Si vous utilisez Planity, elle n'écrit pas dans votre agenda : réglez-la sur « Votre équipe confirme », elle vous transmet la demande complète et votre équipe l'inscrit dans Planity.",
       },
       {
         type: "cta",
-        href: "/solutions/no-show-killer",
-        label: "Découvrir Sofia : WhatsApp Business clé-en-main pour cliniques esthétiques →",
+        href: "/",
+        label: "Découvrir Sofia, employée IA pour PME →",
       },
       { type: "h2", text: "Pour aller plus loin" },
       {
         type: "ul",
         items: [
-          "Article pillar du cluster : « Comment réduire les no-show dans votre clinique esthétique » — méthode complète J-3/J-1/H-2.",
+          "Article principal sur le sujet : « Comment réduire les no-show dans votre clinique esthétique » — méthode complète J-3/J-1/H-2.",
         ],
       },
     ],
@@ -243,41 +245,42 @@ export const posts: BlogPost[] = [
     slug: "reduire-no-show-clinique-esthetique",
     title: "Comment réduire les no-show dans votre clinique esthétique : guide complet 2026",
     description:
-      "Les no-show coûtent en moyenne 18% du CA d'une clinique esthétique. Méthode complète 2026 : confirmation WhatsApp J-3/J-1/H-2, reprogrammation 1 clic, liste d'attente IA, relance sous 30 min.",
+      "Réduire les no-show en clinique esthétique : rappels avant la visite, report facile, liste d'attente et relance après une absence. Méthode complète 2026.",
     date: "2026-05-19",
+    updated: "2026-12-29",
     readingMin: 14,
     cluster: "Réduction no-show",
     faq: [
       {
         q: "Quel est le taux de no-show moyen en clinique esthétique ?",
-        a: "Le taux moyen constaté en France et au Portugal est de 12 à 22% selon le type de soin et la clientèle. La médecine esthétique (botox, injections) tourne autour de 8-14%, les soins instituts (Hydrafacial, peelings) entre 15 et 22%, et les premières consultations entre 20 et 30%. Au-delà de 15%, le manque à gagner devient critique.",
+        a: "Il varie beaucoup selon le soin, la clientèle et le délai entre la réservation et la visite. Plutôt qu'une moyenne, mesurez votre propre taux sur les 3 derniers mois : rendez-vous manqués divisés par rendez-vous prévus.",
       },
       {
         q: "Pourquoi WhatsApp marche mieux que SMS ou email pour les rappels ?",
-        a: "Le taux d'ouverture WhatsApp est de 98% dans les 3 minutes, contre 20-30% pour l'email et 70% pour le SMS. Surtout, WhatsApp permet une conversation bidirectionnelle : la cliente peut confirmer, déplacer ou annuler en un message, sans appeler. C'est cette friction réduite qui transforme un rappel passif en interaction active.",
+        a: "WhatsApp permet une conversation : la cliente peut confirmer, demander un report ou annuler en un message, sans appeler. Un rappel qui permet de répondre laisse moins de place à l'oubli silencieux.",
       },
       {
         q: "Est-ce conforme RGPD d'envoyer des rappels WhatsApp à mes clientes ?",
-        a: "Oui, à condition d'avoir une base légale (intérêt légitime ou consentement explicite), d'informer la cliente lors de la prise de rendez-vous, et d'utiliser WhatsApp Business API (pas WhatsApp personnel). Un opt-out simple doit être proposé. La CNIL a confirmé en 2024 que les rappels de rendez-vous médicaux sont couverts par l'intérêt légitime.",
+        a: "Oui, à condition d'avoir une base légale (intérêt légitime ou consentement explicite), d'informer la cliente lors de la prise de rendez-vous, et d'utiliser WhatsApp Business API (pas WhatsApp personnel). Un opt-out simple doit être proposé.",
       },
       {
         q: "Combien coûte un système anti no-show automatisé ?",
-        a: "Pour une clinique de 1 à 5 praticien(ne)s, comptez un investissement initial entre 1 200 et 3 500 € (paramétrage + intégration agenda + scénarios IA) puis 80 à 200 €/mois (licences, messages WhatsApp Business, monitoring). ROI moyen atteint dès le 2e mois : si vous évitez 1 no-show sur 2 et qu'un rendez-vous moyen vaut 180 €, l'outil est largement rentabilisé.",
+        a: "Cela dépend de l'outil. Sofia coûte 1 490 € HT d'installation (990 € HT pour les 3 places pilotes), puis 290 € HT par mois, sans engagement. Comparez ce montant à ce que vous coûtent vos absences.",
       },
       {
         q: "La cliente peut-elle reprogrammer toute seule en 1 clic ?",
-        a: "Oui, c'est la clé du système. Le rappel envoyé 48h avant inclut 3 boutons : Confirmer / Déplacer / Annuler. Si elle clique sur Déplacer, l'IA lui propose 3 créneaux compatibles avec son historique et l'agenda en temps réel. Validation en 2 messages. Aucun appel téléphonique, aucun email perdu.",
+        a: "Oui, si votre logiciel de réservation le permet. Sinon, indiquez dans le rappel comment vous joindre. Avec Sofia, la demande de report est transmise à votre équipe.",
       },
       {
         q: "Que faire des créneaux libérés au dernier moment ?",
-        a: "Un système de liste d'attente intelligente détecte les annulations et envoie automatiquement une proposition aux 3 à 5 clientes en attente, classées par priorité (récurrence, valeur, géolocalisation). Le créneau est attribué à la première qui valide. Taux de remplissage observé : 45 à 60% des créneaux annulés sont récupérés en moins d'une heure.",
+        a: "Prévenez en premier les clientes de votre liste d'attente qui peuvent venir vite. La première qui confirme prend la place.",
       },
     ],
     body: [
       {
         type: "quote",
         text:
-          "TL;DR — Les no-show coûtent en moyenne 18% du CA d'une clinique esthétique. Une stratégie en 5 piliers (confirmation WhatsApp séquencée J-3/J-1/H-2, reprogrammation en 1 clic, liste d'attente intelligente, relance sous 30 minutes, scoring clientes à risque) réduit le taux de no-show de 60 à 80% en 30 jours. ROI observé : payback en moins de 2 mois pour les cliniques de 1 à 5 praticien(ne)s.",
+          "TL;DR — Un rendez-vous manqué est un créneau perdu. Voici une méthode : rappels avant la visite, report facile, liste d'attente et relance après une absence. Dans des rendez-vous de santé, un rappel par message augmente la présence de 14 % (revue Cochrane, 2013, 7 essais).",
       },
       { type: "h2", text: "1. Combien vous coûtent vos no-show réellement" },
       {
@@ -288,12 +291,12 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Prenez le nombre de rendez-vous prévus le mois dernier. Soustrayez ceux honorés. Divisez par le total. Si vous obtenez 15%, vous avez perdu 15% de votre capacité disponible. Sur une clinique qui facture 60 000 € par mois en théorie, ce sont 9 000 € qui s'évaporent.",
+          "Prenez le nombre de rendez-vous prévus le mois dernier. Soustrayez ceux honorés. Divisez par le total. Si vous obtenez 15%, vous avez perdu 15% de votre capacité disponible. Exemple : sur une clinique qui facture 60 000 € par mois en théorie, ce sont 9 000 € qui s'évaporent.",
       },
       {
         type: "p",
         text:
-          "Mais le coût caché va plus loin. Un créneau vide ce n'est pas seulement un soin non facturé, c'est aussi : le temps de votre secrétaire pour relancer (15-30 min par no-show), la frustration de l'esthéticienne préparée pour rien, la cabine inutilisée chauffée et éclairée, le matériel ouvert (Hydrafacial, peeling) parfois perdu. Comptez 1,3x à 1,5x le prix du soin pour avoir le coût total.",
+          "Mais le coût caché va plus loin. Un créneau vide ce n'est pas seulement un soin non facturé, c'est aussi : le temps de votre équipe pour relancer, la frustration de l'esthéticienne préparée pour rien, la cabine inutilisée chauffée et éclairée, le matériel ouvert (Hydrafacial, peeling) parfois perdu. Dans l'exemple ci-dessous, nous comptons 1,4 fois le prix du soin : adaptez ce coefficient à votre clinique.",
       },
       {
         type: "h3",
@@ -312,7 +315,7 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Une clinique avec 400 rendez-vous mensuels, 18% de no-show et un prix moyen de 95 € perd environ 9 576 € par mois. Soit 115 000 € par an. C'est le salaire chargé d'une praticienne junior à temps plein.",
+          "Exemple : une clinique avec 400 rendez-vous mensuels, 18% de no-show et un prix moyen de 95 € perd environ 9 576 € par mois, soit près de 115 000 € par an.",
       },
       { type: "h2", text: "2. Les 7 causes principales du no-show en esthétique" },
       {
@@ -323,7 +326,7 @@ export const posts: BlogPost[] = [
       {
         type: "ol",
         items: [
-          "Oubli pur et simple — le rendez-vous a été pris 3 semaines plus tôt, sans rappel. Première cause, 40% des cas.",
+          "Oubli pur et simple — le rendez-vous a été pris 3 semaines plus tôt, sans rappel.",
           "Empêchement de dernière minute, sans canal facile pour reporter (la cliente ne veut pas appeler).",
           "Mauvaise estimation du temps de trajet ou du timing dans la journée.",
           "Conflit d'agenda avec une obligation professionnelle ou familiale apparue après la prise du rendez-vous.",
@@ -341,7 +344,7 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Le rappel ne doit pas être une notification passive. C'est un rendez-vous à part entière, en trois temps, sur WhatsApp Business (taux d'ouverture 98% en 3 minutes vs 30% pour l'email).",
+          "Le rappel ne doit pas être une notification passive. C'est un rendez-vous à part entière, en trois temps, sur un canal où la cliente peut répondre, comme WhatsApp Business.",
       },
       {
         type: "h3",
@@ -355,7 +358,7 @@ export const posts: BlogPost[] = [
       {
         type: "quote",
         text:
-          "Exemple — \"Bonjour Camille 👋 Petit rappel : votre Hydrafacial Deluxe (60 min) avec Sofia est prévu mercredi 22 mai à 14h30. On se retrouve au 12 rue de Provence, 75009 Paris. Confirmez-vous ?\"",
+          "Exemple — \"Bonjour Camille 👋 Petit rappel : votre Hydrafacial Deluxe (60 min) avec Inès est prévu mercredi 22 mai à 14h30. On se retrouve au 12 rue de Provence, 75009 Paris. Confirmez-vous ?\"",
       },
       {
         type: "h3",
@@ -373,49 +376,36 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Deux heures avant, message d'ancrage : adresse cliquable Google Maps, info parking ou métro le plus proche, photo de la façade ou de la cabine prête. Cette dernière touche transforme un rendez-vous abstrait en expérience visualisée. Effet psychologique : le no-show devient mentalement impossible.",
+          "Deux heures avant, message d'ancrage : adresse cliquable Google Maps, info parking ou métro le plus proche, photo de la façade ou de la cabine prête. La cliente sait où aller et à quoi s'attendre.",
       },
-      { type: "h2", text: "4. Reprogrammation en 1 clic vs appel téléphonique" },
+      { type: "h2", text: "4. Un report facile plutôt qu'un appel téléphonique" },
       {
         type: "p",
         text:
-          "La majorité des no-show ne sont pas des refus, ce sont des absences \"par défaut\". La cliente n'a pas annulé parce qu'annuler demande un effort (téléphoner aux heures d'ouverture, supporter une réception qui culpabilise, expliquer). Si vous lui donnez un bouton \"Déplacer\", elle clique.",
-      },
-      {
-        type: "p",
-        text:
-          "Le système Sofia analyse l'historique de la cliente et son agenda actuel pour proposer 3 créneaux compatibles dans les 7 jours suivants. Elle choisit, le système confirme, l'agenda Planity ou Treatwell est mis à jour automatiquement. Pas d'appel, pas de friction, pas de no-show.",
-      },
-      {
-        type: "ul",
-        items: [
-          "Taux de reprogrammation observé : 55 à 70% des annulations sont reprogrammées dans les 48h.",
-          "Taux d'utilisation effectif du bouton 1 clic : 8 fois supérieur à celui d'un lien email standard.",
-          "Délai moyen entre annulation et nouveau créneau confirmé : 4 minutes.",
-        ],
-      },
-      { type: "h2", text: "5. Liste d'attente intelligente" },
-      {
-        type: "p",
-        text:
-          "Chaque créneau libéré au dernier moment est une opportunité de double conversion : récupérer le CA perdu et fidéliser une cliente qui attendait. La liste d'attente classique en cabinet (fichier Excel, secrétaire qui appelle) ne marche pas : trop lent.",
+          "Beaucoup de no-show ne sont pas des refus, ce sont des absences \"par défaut\". La cliente n'a pas annulé parce qu'annuler demande un effort (téléphoner aux heures d'ouverture, supporter une réception qui culpabilise, expliquer). Donnez-lui un moyen simple de demander un report.",
       },
       {
         type: "p",
         text:
-          "L'IA, elle, agit en temps réel. Dès qu'une annulation arrive, le système identifie les 3 à 5 clientes en attente qui correspondent au type de soin, à la praticienne disponible et à la zone géographique. Un message automatique part avec proposition du créneau. La première qui clique valide récupère le slot.",
+          "Quand une cliente veut déplacer ou annuler, Sofia transmet la demande à votre équipe avec le résumé. Elle ne modifie pas elle-même un rendez-vous déjà pris.",
+      },
+      { type: "h2", text: "5. Liste d'attente" },
+      {
+        type: "p",
+        text:
+          "Chaque créneau libéré au dernier moment est une double opportunité : récupérer le chiffre d'affaires perdu et fidéliser une cliente qui attendait.",
       },
       {
         type: "p",
         text:
-          "Critères de priorité dans le scoring : récurrence (clientes fidèles d'abord), valeur (LTV élevée), urgence exprimée (mention \"dès que possible\" dans le dernier échange), proximité géographique (clientes à moins de 10 min).",
+          "Tenez une liste des clientes prêtes à venir plus tôt, avec le soin voulu et leurs disponibilités. Dès qu'une place se libère, écrivez aux premières. Sofia ne gère pas encore cette liste.",
       },
       {
         type: "p",
         text:
-          "Taux de remplissage observé : entre 45 et 60% des créneaux annulés sont récupérés en moins d'une heure. Sur une base annuelle, c'est l'équivalent de 2 à 3 mois de chiffre d'affaires supplémentaire retrouvés.",
+          "Pour choisir qui prévenir d'abord : les clientes fidèles, celles qui ont demandé un rendez-vous \"dès que possible\", et celles qui habitent tout près.",
       },
-      { type: "h2", text: "6. Relance no-show sous 30 minutes" },
+      { type: "h2", text: "6. Relancer après une absence" },
       {
         type: "p",
         text:
@@ -424,7 +414,7 @@ export const posts: BlogPost[] = [
       {
         type: "p",
         text:
-          "Dans les 30 minutes suivant l'heure du rendez-vous manqué, Sofia envoie un message empathique (jamais culpabilisant) : \"Tout va bien Camille ? On vous attendait à 14h30, je voulais m'assurer que rien de fâcheux n'est arrivé. Si vous souhaitez reprogrammer, voici 3 créneaux la semaine prochaine.\" Pas de reproche, pas d'amende sur la première offense, juste une porte ouverte.",
+          "Une fois l'absence notée par votre équipe, Sofia peut envoyer un email une heure après (si vous avez activé cette relance et si la cliente a laissé son adresse), puis un second le lendemain, sans reproche, pour proposer de trouver un autre moment.",
       },
       { type: "h2", text: "7. Outils 2026 : Sofia et alternatives" },
       {
@@ -434,12 +424,12 @@ export const posts: BlogPost[] = [
       },
       {
         type: "h3",
-        text: "Niveau 1 — Rappels SMS automatiques (Planity, Treatwell)",
+        text: "Niveau 1 — Rappels automatiques de votre logiciel de réservation",
       },
       {
         type: "p",
         text:
-          "Toutes les plateformes de réservation envoient un SMS de rappel. Taux d'ouverture moyen, pas d'interaction possible, pas de reprogrammation 1 clic. Réduction no-show typique : 10 à 20%. Utile comme base mais insuffisant.",
+          "Les plateformes de réservation proposent souvent un rappel automatique. C'est une base utile, mais la cliente ne peut pas toujours y répondre.",
       },
       {
         type: "h3",
@@ -452,17 +442,17 @@ export const posts: BlogPost[] = [
       },
       {
         type: "h3",
-        text: "Niveau 3 — Agent IA conversationnel (Sofia, alternatives premium)",
+        text: "Niveau 3 — Agent IA conversationnel (Sofia et alternatives)",
       },
       {
         type: "p",
         text:
-          "Agent propulsé par un LLM (Claude, GPT-4) qui comprend le langage naturel, consulte votre base de soins, vérifie l'agenda en direct, et répond avec le ton de votre marque. Sofia gère la confirmation, la reprogrammation, la liste d'attente, la relance et l'enrichissement CRM en un seul flux. Bilingue FR/PT/EN. Réduction no-show observée : 60 à 80%.",
+          "Agent propulsé par un modèle de langage, qui comprend une question écrite librement. Sofia répond sur votre site en français, portugais et anglais, réserve sur vos créneaux libres et crée la fiche de la cliente. Si vous activez ces messages, elle envoie par email la confirmation, les rappels et la relance après une absence, aux clientes qui ont laissé leur adresse. WhatsApp et Instagram ne sont pas encore disponibles.",
       },
       {
         type: "cta",
-        href: "/solutions/no-show-killer",
-        label: "Découvrir Sofia : agent anti no-show pour cliniques esthétiques →",
+        href: "/",
+        label: "Découvrir Sofia, employée IA pour PME →",
       },
       { type: "h2", text: "8. Plan d'action 30 jours" },
       {
@@ -473,14 +463,14 @@ export const posts: BlogPost[] = [
           "Semaine 2 — Choisir un outil et le configurer sur 1 type de soin pilote (Hydrafacial par exemple).",
           "Semaine 2 — Préparer les 3 templates WhatsApp (J-3, J-1, H-2) au ton de votre marque.",
           "Semaine 3 — Activer la séquence sur le soin pilote. Suivre le taux de no-show jour par jour.",
-          "Semaine 4 — Étendre à tous les soins. Activer liste d'attente + relance 30 min.",
+          "Semaine 4 — Étendre à tous les soins. Ajouter la liste d'attente et la relance après une absence.",
           "Jour 30 — Comparer taux avant/après, calculer le CA récupéré, ajuster les templates qui sous-performent.",
         ],
       },
       {
         type: "p",
         text:
-          "Le bénéfice immédiat tombe entre J-15 et J-30. La cliente sent immédiatement la différence de service : rappels personnalisés, reprogrammation fluide, sentiment d'être attendue.",
+          "Après 30 jours, comparez votre taux avant et après.",
       },
     ],
   },
@@ -490,10 +480,11 @@ export const posts: BlogPost[] = [
     description:
       "Méthode pas-à-pas pour automatiser les processus d'une PME française avec l'IA : audit, choix outils n8n / Claude, ROI, sécurité RGPD. Exemples concrets.",
     date: "2026-04-12",
+    updated: "2026-12-29",
     readingMin: 9,
     cluster: "Automatisation PME",
     body: [
-      { type: "p", text: "L'automatisation IA n'est plus réservée aux grandes entreprises. En 2026, une PME peut déployer un workflow IA complet en 4 à 6 semaines, pour un budget maîtrisé et un ROI atteint dès le 3e mois. Ce guide détaille la méthode." },
+      { type: "p", text: "L'automatisation IA n'est plus réservée aux grandes entreprises. En 2026, une PME peut déployer un workflow IA complet en 4 à 6 semaines, pour un budget maîtrisé et un gain à mesurer dès le premier processus. Ce guide détaille la méthode." },
       { type: "h2", text: "Étape 1 — Identifier les tâches automatisables" },
       { type: "p", text: "Toutes les tâches ne se valent pas. Priorisez celles qui sont répétitives, structurées, avec un fort volume." },
       { type: "ul", items: [
@@ -505,13 +496,13 @@ export const posts: BlogPost[] = [
         "Génération de contenu marketing",
       ]},
       { type: "h2", text: "Étape 2 — Choisir la stack" },
-      { type: "p", text: "Pour 90% des PME, la stack idéale est n8n (orchestration) + Claude ou GPT-4 (raisonnement) + Airtable ou Notion (données). Cette combinaison couvre la majorité des cas d'usage, sans verrouillage propriétaire." },
+      { type: "p", text: "Pour beaucoup de PME, une bonne base est n8n (orchestration) + Claude ou GPT-4 (raisonnement) + Airtable ou Notion (données). Cette combinaison couvre la majorité des cas d'usage, sans verrouillage propriétaire." },
       { type: "h2", text: "Étape 3 — Cadrer un POC" },
       { type: "p", text: "Plutôt que de viser une refonte complète, commencez par un Proof of Concept sur un seul process. Délai cible : 2 à 3 semaines. Objectif : prouver le ROI avant d'étendre." },
       { type: "h2", text: "Étape 4 — Sécuriser les données" },
       { type: "p", text: "Hébergement européen (Scaleway, OVH), conformité RGPD, chiffrement bout-en-bout, aucune donnée envoyée pour entraînement. Ces points sont non-négociables pour les PME françaises." },
       { type: "h2", text: "Étape 5 — Mesurer le ROI" },
-      { type: "p", text: "Calcul simple : (heures économisées par semaine × coût horaire chargé) × 52 semaines. Comparez au coût total du projet sur 12 mois. La plupart des workflows IA atteignent un ROI supérieur à 300% la première année." },
+      { type: "p", text: "Calcul simple : (heures économisées par semaine × coût horaire chargé) × 52 semaines. Comparez au coût total du projet sur 12 mois. Si le gain ne couvre pas le coût sur 12 mois, choisissez une autre tâche." },
       { type: "cta", href: "/cas-usage/automatiser-devis-ia", label: "Voir un exemple concret : automatiser ses devis →" },
     ],
   },
@@ -547,12 +538,13 @@ export const posts: BlogPost[] = [
     description:
       "Comment déployer un agent IA Claude / GPT-4 sur votre support client : architecture RAG, intégrations Zendesk / Intercom, ROI, sécurité. PME et SaaS français.",
     date: "2026-02-15",
+    updated: "2026-12-29",
     readingMin: 8,
     cluster: "Agent IA",
     body: [
-      { type: "p", text: "Un agent IA bien conçu absorbe 60 à 80% des tickets niveau 1 en autonomie. Voici comment l'implémenter sans dégrader la qualité de service." },
+      { type: "p", text: "Un agent IA bien conçu peut répondre seul aux questions simples et répétitives. Voici comment l'implémenter sans dégrader la qualité de service." },
       { type: "h2", text: "Architecture RAG : pourquoi c'est essentiel" },
-      { type: "p", text: "Plutôt qu'un LLM brut qui invente, un agent RAG (Retrieval Augmented Generation) cherche d'abord dans votre base de connaissance (Notion, Confluence, docs), puis génère sa réponse sourcée. Conséquence : zéro hallucination, traçabilité totale." },
+      { type: "p", text: "Plutôt qu'un LLM brut qui invente, un agent RAG (Retrieval Augmented Generation) cherche d'abord dans votre base de connaissance (Notion, Confluence, docs), puis génère sa réponse sourcée. Conséquence : moins de réponses inventées, et une source à vérifier pour chacune." },
       { type: "h2", text: "Stack recommandée" },
       { type: "ul", items: [
         "Modèle : Claude Sonnet ou GPT-4o (équilibre rapidité / qualité)",
@@ -561,7 +553,7 @@ export const posts: BlogPost[] = [
         "Logs et audit : Langfuse ou Phoenix",
       ]},
       { type: "h2", text: "Délai et budget" },
-      { type: "p", text: "Comptez 3 à 5 semaines pour un agent avec intégrations CRM / ticketing. Le ROI typique : un poste support junior libéré dès 200 tickets / mois traités." },
+      { type: "p", text: "Comptez 3 à 5 semaines pour un agent avec intégrations CRM / ticketing. Mesurez le temps passé par demande avant et après pour connaître votre gain." },
       { type: "h2", text: "Pièges à éviter" },
       { type: "ol", items: [
         "Ne pas tester sur des questions réelles avant mise en production",

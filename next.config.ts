@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
       { source: "/work/acme-sales-ops", destination: "/services/prospection-ia", permanent: true },
       { source: "/work/aurora-finance-ops", destination: "/services/automatisation-pme", permanent: true },
       { source: "/work/vertex-content-engine", destination: "/services/automatisation-workflow-ia", permanent: true },
+      // Ancienne offre retirée : son prix, son engagement et ses promesses contredisaient l'offre actuelle.
+      { source: "/solutions/no-show-killer", destination: "/", permanent: true },
     ];
   },
 };

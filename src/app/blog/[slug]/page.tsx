@@ -48,7 +48,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           description: p.description,
           mainEntityOfPage: url,
           datePublished: p.date,
-          dateModified: p.date,
+          dateModified: p.updated ?? p.date,
           image: "https://www.botflow-ia.fr/opengraph-image",
           author: FOUNDER,
           publisher: ORG,
@@ -111,7 +111,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
         <div style={{ marginTop: 48, padding: 24, border: "1px solid rgba(122,252,165,.25)", borderRadius: 16, background: "rgba(122,252,165,.04)" }}>
           <strong style={{ color: "#d8f5c5" }}>Et dans votre entreprise ?</strong>
           <p style={{ marginTop: 8, color: "#cfd6cd" }}>
-            Sofia, l&apos;employée IA de BotFlow IA, répond à vos clients sur WhatsApp, Instagram et votre site, puis réserve leurs rendez-vous.
+            Sofia, l&apos;employée IA de BotFlow IA, répond à vos clients sur votre site, jour et nuit, puis réserve leurs rendez-vous. WhatsApp et Instagram arrivent.
           </p>
           <Link
             href="/"

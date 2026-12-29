@@ -22,7 +22,7 @@ export const staticRoutes: RouteEntry[] = [
   // Outils
   { path: "/calculateur", priority: 0.8, changeFrequency: "monthly", updated: "2026-08-26" },
   // Blog (hub)
-  { path: "/blog", priority: 0.7, changeFrequency: "weekly", updated: "2026-08-13" },
+  { path: "/blog", priority: 0.7, changeFrequency: "weekly", updated: "2026-12-29" },
   // Legal
   { path: "/mentions-legales", priority: 0.2, changeFrequency: "yearly", updated: "2026-12-26" },
   { path: "/politique-confidentialite", priority: 0.2, changeFrequency: "yearly", updated: "2026-12-27" },
