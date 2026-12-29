@@ -1,5 +1,5 @@
-import { and, desc, eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/calendar/[token]/route";
 import { addIsoDays, isoWeekStart } from "@/lib/appointments";
@@ -348,6 +348,27 @@ describe("linked agendas", () => {
       expect(field(invitations()[2]!.calendar!.content, "UID")).toBe(`${id}@agenda.sofia`);
       await sendCalendarInvites(organizationId);
       expect(invitations()).toHaveLength(3);
+    });
+
+    it("does not send again what another pass delivers in the meantime", async () => {
+      await setCalendarInvites(owner.ctx, owner.userId, meta);
+      await book("10:00");
+      mailbox.failNext = true;
+      await sendCalendarInvites(organizationId);
+      const ours = eq(calendarInvites.organizationId, organizationId);
+      let late: Promise<number> | undefined;
+      await withTenant(organizationId, async (tx) => {
+        await tx.select().from(calendarInvites).where(ours).for("update");
+        late = sendCalendarInvites(organizationId);
+        // It has read that nothing was sent, and now waits for the row this pass holds.
+        await vi.waitFor(async () => {
+          const waiting = await tx.execute(sql`select 1 from pg_locks where not granted and locktype = 'transactionid'`);
+          expect(waiting.rows.length).toBeGreaterThan(0);
+        });
+        await tx.update(calendarInvites).set({ sentState: sql`${calendarInvites.pendingState}`, pendingState: null, claimedAt: null }).where(ours);
+      });
+      await expect(late).resolves.toBe(0);
+      expect(invitations()).toHaveLength(0);
     });
 
     it("tries again after a failure, and never sends twice at once", async () => {

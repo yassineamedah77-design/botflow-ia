@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CALENDAR_GUIDES, CALENDAR_SOFTWARE, isCalendarSoftware, type CalendarSoftware } from "@/lib/calendars";
 import { fieldError, idleState, submittedValue, type ActionState } from "@/lib/forms/action-state";
 import { keepTogether } from "@/lib/format";
+import { useReady } from "@/lib/use-ready";
 
 export interface LinkedCalendarRow {
   id: string;
@@ -190,6 +191,7 @@ function LinkForm({ team, booksDirectly, editable, onLinked, onCancel }: { team:
   const [software, setSoftware] = useState<CalendarSoftware | null>(null);
   const [owner, setOwner] = useState(EVERYONE);
   const guide = software ? CALENDAR_GUIDES[software] : null;
+  const ready = useReady();
 
   const linked = useEffectEvent((message: string | undefined) => {
     toast.success(message ?? "Agenda relié.");
@@ -203,7 +205,7 @@ function LinkForm({ team, booksDirectly, editable, onLinked, onCancel }: { team:
   return (
     <ol className="grid gap-7">
       <Step number={1} title="Quel agenda utilisez-vous ?">
-        <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <fieldset disabled={!ready} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <legend className="sr-only">Quel agenda utilisez-vous ?</legend>
           {CALENDAR_SOFTWARE.map((value) => (
             <label

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ActionState } from "@/lib/forms/action-state";
+import { useReady } from "@/lib/use-ready";
 
 /*
  * Who writes the appointments asked for in conversation (settings and
@@ -28,6 +29,7 @@ const CHOICES = [
 
 export function BookingMode({ direct, canChange, action }: { direct: boolean; canChange: boolean; action: (direct: boolean) => Promise<ActionState> }) {
   const name = useId();
+  const ready = useReady();
   const [pending, startTransition] = useTransition();
   const [current, setCurrent] = useOptimistic(direct);
 
@@ -47,7 +49,7 @@ export function BookingMode({ direct, canChange, action }: { direct: boolean; ca
         <CardDescription className="mt-1 max-w-xl">Quand une cliente demande un rendez-vous à SOFIA dans une conversation.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5">
-        <fieldset disabled={!canChange || pending} className="grid gap-3 sm:grid-cols-2">
+        <fieldset disabled={!ready || !canChange || pending} className="grid gap-3 sm:grid-cols-2">
           <legend className="sr-only">Qui prend les rendez-vous ?</legend>
           {CHOICES.map((choice) => {
             const selected = current === choice.direct;

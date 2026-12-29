@@ -56,6 +56,35 @@ test.describe("other agendas", () => {
     await expect(recipient).toContainText(email);
   });
 
+  test("never shows a choice made too early as taken into account", async ({ page }) => {
+    await login(page, DEMO.owner);
+    await page.waitForURL("**/dashboard");
+    let release = () => {};
+    let loaded = Promise.resolve();
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      await loaded;
+      await route.continue();
+    });
+    /** Clicks a choice while the page's code is still on its way, then lets it arrive. */
+    const chooseTooEarly = async (path: string, name: string) => {
+      loaded = new Promise<void>((resolve) => (release = resolve));
+      await page.goto(path, { waitUntil: "commit" });
+      const choice = page.getByRole("radio", { name });
+      await choice.click({ force: true });
+      release();
+      await page.waitForLoadState("load");
+      await expect(choice).toBeEnabled();
+      return choice;
+    };
+
+    const team = await chooseTooEarly("/settings/sofia", "Votre équipe confirme");
+    await expect(team).not.toBeChecked();
+
+    const fresha = await chooseTooEarly("/settings/calendars", "Fresha");
+    await fresha.check();
+    await expect(page.getByTestId("calendar-guide")).toContainText("Agendas liés");
+  });
+
   test("shows a demonstration the steps, and links nothing", async ({ page }) => {
     await login(page, DEMO.owner);
     await page.waitForURL("**/dashboard");

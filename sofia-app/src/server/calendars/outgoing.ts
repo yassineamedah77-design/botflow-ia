@@ -196,7 +196,14 @@ async function claim(tx: Transaction, organizationId: string, recipient: Recipie
           claimedAt: now,
           updatedAt: now,
         },
-        setWhere: or(isNull(calendarInvites.claimedAt), lt(calendarInvites.claimedAt, new Date(now.getTime() - STUCK_AFTER))),
+        // Untouched since it was read above: another pass may have claimed it, or even delivered it, in between.
+        setWhere: invite
+          ? and(
+              eq(calendarInvites.sequence, invite.sequence),
+              eq(calendarInvites.sentState, invite.sentState),
+              or(isNull(calendarInvites.claimedAt), lt(calendarInvites.claimedAt, new Date(now.getTime() - STUCK_AFTER))),
+            )
+          : sql`false`,
       })
       .returning({ id: calendarInvites.id, sequence: calendarInvites.sequence });
     if (claimed) outgoing.push({ row, state, inviteId: claimed.id, sequence: claimed.sequence, known: Boolean(invite?.sentState) });
