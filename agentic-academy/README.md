@@ -72,6 +72,6 @@ Pousser sur `main`, activer Pages sur le dossier `agentic-academy/` (ou deplacer
 
 - **Couleurs** : variables CSS `:root` dans `index.html` (`--bg`, `--accent`, etc.)
 - **Lien Calendly** : constante `CAL` dans le `<script>` en bas de `index.html`
-- **Offres & prix** : section `#offres` — Autonome 490 EUR pour 12 mois ou 49 EUR par mois sans engagement / Coaching 1:1 sur candidature
+- **Offres & prix** : section `#offres` — Autonome 490 EUR pour 12 mois ou 49 EUR par mois / Coaching 1:1 sur candidature
 - **Curriculum** : section `#curriculum` — 9 modules
 - **Hebergeur mentions legales** : pre-rempli Vercel, a changer si autre choix
